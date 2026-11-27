@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holdpoint · dirección torre</title>
+<style>
+/* DIRECCIÓN TORRE — señalización de control aéreo.
+   CLARO:  fondo #E9ECEF  panel #FFFFFF  tinta/marco #101820  texto #101820  tenue #4A5560
+           ámbar (retenida) #FFB800 sobre texto #101820  verde (encaja) #0A7A33  rojo (no encaja) #C4171E  gris (no disponible) #4A5560
+           barra superior #101820 con texto #FFFFFF
+   OSCURO: fondo #0A0E12  panel #141A20  marco #3A4650  texto #F2F4F6  tenue #9AA6B2
+           ámbar #FFC933  verde #3DDC84  rojo #FF5A5F  gris #B4BEC8  barra superior #000000 */
+:root{--bg:#E9ECEF;--sf:#fff;--ink:#101820;--tx:#101820;--mu:#4A5560;--am:#FFB800;--amt:#101820;--ok:#0A7A33;--ko:#C4171E;--na:#4A5560;--top:#101820;--topt:#fff}
+@media all{:root{--bg:#0A0E12;--sf:#141A20;--ink:#3A4650;--tx:#F2F4F6;--mu:#9AA6B2;--am:#FFC933;--amt:#101820;--ok:#3DDC84;--ko:#FF5A5F;--na:#B4BEC8;--top:#000;--topt:#fff}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.why{max-width:1280px;margin:0 auto 16px;color:var(--mu)}
+.why b{color:var(--tx)}
+.cond{font-family:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.frame{max-width:1280px;margin:0 auto;border:3px solid var(--ink);overflow:hidden;background:var(--bg)}
+.chrome{display:flex;gap:6px;align-items:center;padding:7px 12px;background:var(--ink);color:var(--topt)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--mu)}
+.url{margin-left:12px;font:12px ui-monospace,Menlo,Consolas,monospace;opacity:.8}
+.top{display:flex;align-items:center;gap:28px;padding:0 20px;height:56px;background:var(--top);color:var(--topt);border-bottom:6px solid var(--am)}
+.brand{font-size:20px}
+.top nav{display:flex;flex:1;height:100%}
+.top nav a{display:flex;align-items:center;gap:8px;padding:0 20px;color:var(--topt);text-decoration:none;opacity:.75;font-size:15px}
+.top nav a.on{opacity:1;background:var(--am);color:var(--amt)}
+.cnt{background:var(--ko);color:#fff;padding:0 7px;font-size:13px}
+.top nav a.on .cnt{background:var(--amt);color:var(--am)}
+.user{font-size:13px;text-align:right;line-height:1.2}
+.user small{display:block;opacity:.7;font-weight:400}
+main{padding:24px 28px 40px}
+.strip{display:flex;gap:24px;align-items:baseline;margin-bottom:16px;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.strip h1{margin:0;font-size:28px}
+.strip span{color:var(--mu)}
+.card{display:grid;grid-template-columns:150px 1fr;background:var(--sf);border:3px solid var(--ink);margin-bottom:16px}
+.card.urg{border-color:var(--ko)}
+.side{background:var(--am);color:var(--amt);padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+.card.urg .side{background:var(--ko);color:#fff}
+.side .lbl{font-size:12px}
+.side .t{font:800 34px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.02em}
+.side .u{font-size:13px;border:2px solid currentColor;padding:1px 6px;display:inline-block;margin-top:6px}
+.body{padding:14px 18px}
+.l1{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tool{font:700 18px ui-monospace,Menlo,Consolas,monospace}
+.mu{color:var(--mu)}
+pre{margin:8px 0;padding:8px 12px;border-left:6px solid var(--ink);background:var(--bg);font:13px ui-monospace,Menlo,Consolas,monospace;overflow:auto}
+.v{display:flex;gap:12px;align-items:center;margin:8px 0}
+.lamp{font-size:13px;padding:3px 10px;color:#fff}
+.lamp.ok{background:var(--ok)}.lamp.ko{background:var(--ko)}.lamp.na{background:var(--na)}
+.dk .lamp{color:#101820}
+@media all{.lamp{color:#0A0E12}}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;padding:8px 16px;border:3px solid var(--ink);background:var(--sf);color:var(--tx);text-transform:uppercase;letter-spacing:.04em;font-size:13px}
+button.p{background:var(--ok);border-color:var(--ok);color:#fff}
+@media all{button.p{color:#0A0E12}}
+button.d{border-color:var(--ko);color:var(--ko);margin-left:auto}
+.mot{margin-top:10px;display:flex;gap:8px;align-items:center;border:3px solid var(--ko);padding:8px}
+.mot label{font-size:12px;color:var(--ko)}
+.mot input{flex:1;font:inherit;padding:6px 8px;border:2px solid var(--ink);background:var(--sf);color:var(--tx)}
+.mot button.c{background:var(--ko);border-color:var(--ko);color:#fff;margin:0}
+.done{border-color:var(--ink);opacity:.6;background:transparent;grid-template-columns:150px 1fr}
+.done .side{background:var(--ink);color:var(--topt)}
+.sec{margin:24px 0 10px;font-size:13px;color:var(--mu)}
+.empty{border:3px dashed var(--ink);padding:24px;text-align:center}
+.empty .cond{display:block;font-size:16px;margin-bottom:4px}
+/* separación de líneas dentro de cada petición, un poco mayor */
+.card .body{line-height:1.6}.card .v{margin:10px 0}.card pre{margin:10px 0}
+</style>
+</head>
+<body>
+<p class="why"><b>Torre.</b> Toma la metáfora del control aéreo: cada llamada es un avión retenido antes de la pista, con un panel lateral ámbar que lleva el reloj y un «semáforo» claro de veredicto. Contraste alto, bordes gruesos, etiquetas en condensada mayúscula y solo tres colores funcionales (ámbar retenida, verde aprobar o encaja, rojo urgente o no encaja).</p>
+<div class="frame">
+ <div class="chrome"><i></i><i></i><i></i><span class="url">holdpoint.local/bandeja</span></div>
+ <header class="top">
+  <span class="brand cond">▲ Holdpoint</span>
+  <nav class="cond" aria-label="Principal"><a class="on" href="#">Bandeja <span class="cnt">3</span></a><a href="#">Servidores</a><a href="#">Sesiones</a><a href="#">Ajustes</a></nav>
+  <div class="user">Lucía<small>Administradora · responsable</small></div>
+ </header>
+ <main>
+  <div class="strip"><h1 class="cond">Bandeja · retenidas</h1><span>3 llamadas en espera de autorización · actualización en vivo</span></div>
+
+  <section class="card">
+   <div class="side"><span class="lbl cond">Retenida</span><span class="t">4:12</span></div>
+   <div class="body">
+    <div class="l1"><span class="tool">borrar_tarea</span><span class="mu">gestor-tareas</span></div>
+    <div class="mu">Agente claude-code-dev · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+    <pre>{ "id": 482 }</pre>
+    <div class="v"><span class="lamp ok cond">✔ Encaja</span><span>Borra una tarea marcada como duplicada.</span><span class="mu cond">Política: pedir aprobación</span></div>
+    <div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar</button></div>
+   </div>
+  </section>
+
+  <section class="card">
+   <div class="side"><span class="lbl cond">Retenida</span><span class="t">3:40</span></div>
+   <div class="body">
+    <div class="l1"><span class="tool">editar_tarea</span><span class="mu">gestor-tareas</span></div>
+    <div class="mu">Agente claude-code-dev · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+    <pre>{ "id": 517, "fecha_entrega": "2026-12-15" }</pre>
+    <div class="v"><span class="lamp ko cond">✖ No encaja</span><span>Cambiar la fecha de entrega no tiene que ver con limpiar duplicados.</span><span class="mu cond">Política: permitir</span></div>
+    <div class="mot"><label class="cond" for="m1">Motivo</label><input id="m1" value="No está duplicada, es de otro navegador"><button class="c">Confirmar rechazo</button><button>Cancelar</button></div>
+   </div>
+  </section>
+
+  <section class="card urg">
+   <div class="side"><span class="lbl cond">Retenida</span><span class="t">0:48</span><span class="u cond">⚠ Urgente</span></div>
+   <div class="body">
+    <div class="l1"><span class="tool">crear_tarea</span><span class="mu">gestor-tareas</span></div>
+    <div class="mu">Agente claude-code-ops · Sin objetivo declarado</div>
+    <pre>{ "titulo": "Revisar backups", "token": "••••••" }</pre>
+    <div class="v"><span class="lamp na cond">? No disponible</span><span>El supervisor no respondió a tiempo.</span><span class="mu cond">Política: pedir aprobación</span></div>
+    <div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar</button></div>
+   </div>
+  </section>
+
+  <div class="sec cond">Despachadas</div>
+  <section class="card done"><div class="side"><span class="lbl cond">Caducada</span></div><div class="body"><span class="tool">archivar_tarea</span> <span class="mu">claude-code-dev · sin respuesta en 5 min</span></div></section>
+
+  <div class="sec cond">Estado secundario · bandeja vacía</div>
+  <div class="empty"><span class="cond">Pista libre</span>No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.</div>
+ </main>
+</div>
+</body>
+</html>

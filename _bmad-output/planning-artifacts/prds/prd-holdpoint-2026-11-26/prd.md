@@ -91,7 +91,7 @@ Un usuario puede entrar en el panel con su nombre y contraseña de prueba.
 
 #### FR-2: Permisos por rol
 
-El administrador gestiona servidores, políticas y la espera máxima; el responsable decide sobre las llamadas retenidas; el auditor consulta las sesiones. Un usuario con varios roles suma sus permisos.
+El administrador gestiona servidores, políticas y la espera máxima; el responsable decide sobre las llamadas retenidas y puede consultar las sesiones para tener contexto; el auditor consulta las sesiones. Un usuario con varios roles suma sus permisos.
 
 **Consecuencias (comprobables):**
 - Un usuario solo con el rol de auditor no ve las acciones de aprobar o rechazar, y la API le rechaza esas operaciones.

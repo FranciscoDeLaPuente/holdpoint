@@ -18,8 +18,8 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión). Previsto también para UX, arquitectura y revisión de código |
-| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. Previsto también para Issues y `/registro-ia` |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión). Previsto también para la arquitectura y la revisión de código |
+| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. Previsto también para Issues y `/registro-ia` |
 | Claude Haiku 5.5 | Solo como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). No generó código del repo |
 
 **Contexto avanzado**
@@ -30,6 +30,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 - En la prueba de concepto los hooks hicieron su trabajo: bloquearon cinco intentos de commit con el asunto de más de 72 caracteres, y hubo que acortarlos.
 - BMAD 6.12.4 instalado con 29 skills para Claude Code, conversación y documentos en español.
 - En la sesión 3 se usaron `bmad-product-brief`, `bmad-prd` y `bmad-review` (lentes de estructura y redacción). Cada artefacto lleva una `.memlog.md` con todas las decisiones y un anexo con el detalle técnico para los pasos siguientes. Las búsquedas y revisiones se hicieron con subagentes en contexto aislado: búsqueda de alternativas en la web, contraste del PRD con sus entradas y revisión con la lista de calidad de BMAD.
+- En la sesión 4 se usó `bmad-ux`, que separa el aspecto (`DESIGN.md`, con tokens) del comportamiento (`EXPERIENCE.md`). Las opciones visuales y las maquetas se generaron en HTML con subagentes y se comprobaron con capturas de Chrome sin interfaz. La revisión se hizo con la rúbrica de BMAD en un subagente aislado.
 - Un hook `pre-commit` de git y el `PreToolUse` de Claude Code rechazan los commits directos en `main`; los cambios se integran con `git merge --no-ff`.
 
 **Fases del ciclo de vida**
@@ -37,7 +38,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | Fase | Estado |
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
-| Diseño | Cubierta en parte: plan de arranque y estructura del repositorio. Arquitectura, modelo de datos y API con BMAD (sesiones 3 a 6) |
+| Diseño | Cubierta en parte: plan de arranque, estructura del repositorio y UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de cinco pantallas). Faltan la arquitectura, el modelo de datos y la API |
 | Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
 | Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Previstas: `/revision-adversarial` y tests E2E de la entrega final |
 | Despliegue | Prevista: docker-compose en la entrega 2 |
@@ -145,6 +146,36 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 - Eligió tres roles fijos con usuarios de prueba, retener la llamada si no hay objetivo o si el supervisor falla, y una espera máxima de 5 minutos configurable.
 
 **Commits:** `d993b5c` bloquea los commits directos en `main`; `a656e36` y `d0dfcce` anotan la decisión de seguir con Holdpoint; `f5db510` brief de producto y su anexo; `2d0d134` PRD y su anexo, en la rama `docs/brief-prd`.
+
+### 2026-11-27 · Sesión 4: UX del panel con BMAD
+
+**Qué se hizo:** con `bmad-ux`, partiendo del PRD y su anexo, la especificación de UX del panel en dos documentos. `DESIGN.md` define el aspecto: la dirección «Consola», con tokens de color en claro y oscuro y el contraste comprobado. `EXPERIENCE.md` define el comportamiento:
+- siete pantallas con rutas en inglés y permisos por rol;
+- la Bandeja en tiempo real, con contador en la pestaña, insignia y notificación del navegador;
+- los estados y los recorridos UJ-1 a UJ-4.
+
+Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre) para elegir. Después, maquetas de cinco pantallas (Bandeja, Sesión, Servidores con su alta, Servidor y Ajustes), en claro y oscuro. Una revisión con la rúbrica de BMAD dio 0 bloqueantes, 8 importantes y 14 menores; se corrigieron los 8 importantes y 11 de los menores. Todas las decisiones quedaron en la `.memlog.md`. El PRD cambió en un punto: FR-2 permite al responsable consultar las sesiones.
+
+**Herramienta y modelos:** Claude Code (CLI) en WSL con BMAD 6.12.4. Claude Opus 5.5 en la sesión (unas 120 respuestas) y en dos subagentes: la redacción de los documentos y la revisión con la rúbrica. Claude Sonnet 5.5 en los tres subagentes que generaron el HTML: las direcciones visuales y las maquetas.
+
+**Prompts clave:**
+
+1. «lanzamos /bmad-ux con Opus, partiendo del PRD y su anexo, con el mismo enfoque ligero de las sesiones anteriores.» → Sesión por el camino rápido de BMAD, sin elicitación avanzada ni party mode: dos rondas de preguntas cerradas y documentos con las suposiciones marcadas.
+2. «quiero un aviso pop-up en el navegador cuando aparezca una nueva peticion» y «al pulsar en el aviso me lleva a la pantalla de peticiones» → Notificación nativa del navegador, con permiso pedido desde un botón. Al pulsarla, el navegador vuelve a la pestaña del panel y abre la Bandeja con la petición resaltada.
+3. «has quitado todas las cajas y lineas de separacion entre los objetos de la pantalla. La pantalla de sessions era mas clara. Aqui no sabes donde empieza una cosa y termina otra» → Se encontró un fallo en el CSS de las maquetas: un comentario cerrado dos veces anulaba los colores y los bordes. Desde entonces, las maquetas se comprueban con capturas antes de darlas por buenas.
+4. «faltan las pantallas de servidores y ajustes» → Maquetas de Servidores (lista, alta, error y vacío), Servidor (clasificación, política y la marca Propuesta/Manual) y Ajustes, con el mismo estilo que el resto.
+
+**Criterio humano:**
+
+- **Dirección visual:** eligió Consola y pidió el modo oscuro. El modo oscuro es indispensable a día de hoy. El estilo elegido es claro y funcional, no desaprovecha el espacio y no carga la vista.
+- **Notificación del navegador:** es importante que el operador reciba un aviso cuando llega una petición. El tiempo de respuesta es breve y no se puede esperar que el responsable esté siempre mirando la pantalla de peticiones o la aplicación.
+- **Rutas en inglés:** el estándar es el inglés, lo que no impide que las interfaces se adapten al idioma del usuario.
+- **Más separación entre líneas** dentro de cada petición: ayuda a descansar la vista de forma barata, da claridad y mejora la localización del contenido.
+- **Cajas y separaciones:** sin ellas la pantalla se vuelve confusa, no se puede fijar la mirada en lo que se busca y los elementos se confunden unos con otros.
+- **El responsable también ve las sesiones**, aunque eso cambiaba FR-2 del PRD: el histórico de peticiones anteriores de la misma sesión le da contexto para decidir sobre una petición concreta.
+- **Pidió las maquetas de Servidores y Ajustes** para completar la visión y comprobar que las pantallas que no se habían maquetado al principio eran coherentes con el resto. También quería verificar que la información que muestran es suficiente y necesaria.
+
+**Commits:** `b0c7135` permite al responsable consultar las sesiones (PRD); `eb7b165` especificación de UX del panel, en la rama `docs/ux-panel`.
 
 ## Índice
 
