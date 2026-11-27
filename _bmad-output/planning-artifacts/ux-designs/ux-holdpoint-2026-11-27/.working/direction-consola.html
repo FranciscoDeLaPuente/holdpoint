@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holdpoint · dirección consola</title>
+<style>
+/* DIRECCIÓN CONSOLA — operaciones densa.
+   CLARO:  fondo #F4F5F7  superficie #FFFFFF  borde #D8DBE0  texto #1B1F24  tenue #5B6470  acento/foco #2F5FD0
+           encaja #14753A (fondo #E3F4E9)  no encaja #B42318 (fondo #FDE8E6)  no disponible #8A5A00 (fondo #FBF0D6)
+           urgente #B42318  código fondo #EEF0F3
+   OSCURO: fondo #0E1013  superficie #15181C  borde #2A2F36  texto #E6E8EB  tenue #8B94A0  acento #6C92F0
+           encaja #4CC27A (fondo #12281B)  no encaja #FF7B70 (fondo #34161A)  no disponible #E5B04A (fondo #33270D)
+           código fondo #1C2026 */
+:root{--bg:#F4F5F7;--sf:#fff;--bd:#D8DBE0;--tx:#1B1F24;--mu:#5B6470;--ac:#2F5FD0;--ok:#14753A;--okb:#E3F4E9;--ko:#B42318;--kob:#FDE8E6;--na:#8A5A00;--nab:#FBF0D6;--cd:#EEF0F3}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1013;--sf:#15181C;--bd:#2A2F36;--tx:#E6E8EB;--mu:#8B94A0;--ac:#6C92F0;--ok:#4CC27A;--okb:#12281B;--ko:#FF7B70;--kob:#34161A;--na:#E5B04A;--nab:#33270D;--cd:#1C2026}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.why{max-width:1280px;margin:0 auto 16px;color:var(--mu);font-size:13px}
+.why b{color:var(--tx)}
+.frame{max-width:1280px;margin:0 auto;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--sf)}
+.chrome{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--cd);border-bottom:1px solid var(--bd)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--bd)}
+.url{margin-left:12px;flex:1;max-width:420px;padding:2px 10px;border-radius:4px;background:var(--sf);color:var(--mu);font:12px ui-monospace,Menlo,Consolas,monospace}
+.app{display:grid;grid-template-columns:184px 1fr;min-height:760px}
+nav{border-right:1px solid var(--bd);padding:12px 8px;display:flex;flex-direction:column;background:var(--sf)}
+.brand{font-weight:700;letter-spacing:.02em;padding:4px 8px 14px}
+nav a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:4px;color:var(--mu);text-decoration:none}
+nav a.on{background:var(--cd);color:var(--tx);font-weight:600;box-shadow:inset 2px 0 var(--ac)}
+.badge{background:var(--ko);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700}
+.me{margin-top:auto;padding:8px;border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
+.me b{color:var(--tx);display:block}
+main{padding:16px 20px;background:var(--bg)}
+h1{font-size:16px;margin:0 0 2px}
+.sub{color:var(--mu);margin:0 0 12px}
+.live{color:var(--ok);font-weight:600}
+.row{background:var(--sf);border:1px solid var(--bd);border-radius:6px;margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.row.urg{border-color:var(--ko);box-shadow:inset 3px 0 var(--ko)}
+.meta{color:var(--mu);font-size:12px}
+.meta code,.tool{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tool{font-size:14px;font-weight:600}
+.srv{color:var(--mu);font-weight:400}
+pre{margin:4px 0;padding:4px 8px;background:var(--cd);border-radius:4px;font:12px ui-monospace,Menlo,Consolas,monospace;overflow:auto}
+.v{display:inline-flex;gap:4px;align-items:center;padding:1px 7px;border-radius:3px;font-size:12px;font-weight:600}
+.v.ok{background:var(--okb);color:var(--ok)}.v.ko{background:var(--kob);color:var(--ko)}.v.na{background:var(--nab);color:var(--na)}
+.pol{border:1px solid var(--bd);border-radius:3px;padding:1px 6px;font-size:12px;color:var(--mu)}
+.time{text-align:right;font:600 15px ui-monospace,Menlo,Consolas,monospace}
+.time.u{color:var(--ko)}
+.time small{display:block;font:11px system-ui;color:var(--mu);font-weight:400}
+.acts{grid-column:1/-1;display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd);padding-top:8px}
+button{font:inherit;padding:4px 12px;border-radius:4px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.d{color:var(--ko);border-color:var(--ko)}
+.mot{grid-column:1/-1;display:flex;gap:6px}
+.mot input{flex:1;font:inherit;padding:4px 8px;border:1px solid var(--ac);border-radius:4px;background:var(--sf);color:var(--tx)}
+.done{opacity:.7;background:transparent;border-style:dashed}
+.sec{margin:16px 0 6px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.empty{border:1px dashed var(--bd);border-radius:6px;padding:12px;color:var(--mu);text-align:center}
+/* separación de líneas dentro de cada petición, un poco mayor */
+.row{line-height:1.55;gap:9px 16px}.row pre{margin:6px 0}
+</style>
+</head>
+<body>
+<p class="why"><b>Consola.</b> Pensada para quien vigila agentes a ratos y necesita ver mucho de un vistazo: filas compactas, neutros, monoespaciada solo para herramienta y argumentos, y color reservado a los estados (veredicto y urgencia). Se acerca a Grafana o Linear: sobria, sin adornos, el contenido manda.</p>
+<div class="frame">
+ <div class="chrome"><i></i><i></i><i></i><span class="url">holdpoint.local/bandeja</span></div>
+ <div class="app">
+  <nav aria-label="Principal">
+   <div class="brand">▣ Holdpoint</div>
+   <a class="on" href="#">Bandeja <span class="badge">3</span></a>
+   <a href="#">Servidores</a><a href="#">Sesiones</a><a href="#">Ajustes</a>
+   <div class="me"><b>Lucía</b>Administradora · responsable</div>
+  </nav>
+  <main>
+   <h1>Bandeja</h1>
+   <p class="sub"><span class="live">● En vivo</span> · 3 llamadas esperando · caducan a los 5 min</p>
+
+   <section class="row">
+    <div>
+     <div class="tool">borrar_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="meta">Agente <code>claude-code-dev</code> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+     <pre>{ "id": 482 }</pre>
+     <span class="pol">Política: pedir aprobación</span>
+     <span class="v ok">✔ Encaja</span> <span class="meta">Borra una tarea marcada como duplicada.</span>
+    </div>
+    <div class="time">4:12<small>restante</small></div>
+    <div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar</button></div>
+   </section>
+
+   <section class="row">
+    <div>
+     <div class="tool">editar_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="meta">Agente <code>claude-code-dev</code> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+     <pre>{ "id": 517, "fecha_entrega": "2026-12-15" }</pre>
+     <span class="pol">Política: permitir</span>
+     <span class="v ko">✖ No encaja</span> <span class="meta">Cambiar la fecha de entrega no tiene que ver con limpiar duplicados.</span>
+    </div>
+    <div class="time">3:40<small>restante</small></div>
+    <div class="mot"><input aria-label="Motivo del rechazo" value="No está duplicada, es de otro navegador"><button class="d">Confirmar rechazo</button><button>Cancelar</button></div>
+    <div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar ▾</button></div>
+   </section>
+
+   <section class="row urg">
+    <div>
+     <div class="tool">crear_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="meta">Agente <code>claude-code-ops</code> · Sin objetivo declarado</div>
+     <pre>{ "titulo": "Revisar backups", "token": "••••••" }</pre>
+     <span class="pol">Política: pedir aprobación</span>
+     <span class="v na">? No disponible</span> <span class="meta">El supervisor no respondió a tiempo.</span>
+    </div>
+    <div class="time u">⏱ 0:48<small>¡URGENTE! caduca ya</small></div>
+    <div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar</button></div>
+   </section>
+
+   <div class="sec">Resueltas</div>
+   <section class="row done"><div><span class="tool">archivar_tarea</span> <span class="meta">· claude-code-dev</span> <pre>{ "id": 390 }</pre></div><div class="meta">Caducada · hace 6 min</div></section>
+
+   <div class="sec">Estado secundario · bandeja vacía</div>
+   <div class="empty">No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.</div>
+  </main>
+ </div>
+</div>
+</body>
+</html>

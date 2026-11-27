@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bandeja · Holdpoint (maqueta)</title>
+<style>
+/* Bandeja (/inbox) · pantalla clave.
+   Gobiernan: DESIGN.md → Colors (contraste en oscuro: sobre-acento-oscuro, sobre-urgente-oscuro), Typography, Layout & Spacing, Components (fila de petición, veredicto, política, navegación, «En vivo»);
+   EXPERIENCE.md → Information Architecture (Bandeja), Component Patterns (Fila de petición, Contador, Indicador «En vivo»), State Patterns (Vacío Bandeja, Caducada, Cancelada por el agente, Resueltas recientes),
+   Interaction Primitives (Rechazar, Aprobar para toda la sesión), Notificaciones, Roles y permisos en la UI, Key Flows UJ-2 y UJ-3.
+   Modo oscuro: @media (prefers-color-scheme:dark); la copia -oscuro.html lo fuerza con @media all. Sin JS ni red. Datos de ejemplo. */
+:root{--bg:#F4F5F7;--sf:#FFFFFF;--bd:#D8DBE0;--tx:#1B1F24;--mu:#5B6470;--cd:#EEF0F3;--ac:#2F5FD0;--sa:#FFFFFF;--ok:#14753A;--okb:#E3F4E9;--ko:#B42318;--kob:#FDE8E6;--na:#8A5A00;--nab:#FBF0D6;--ur:#B42318;--su:#FFFFFF}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1013;--sf:#15181C;--bd:#2A2F36;--tx:#E6E8EB;--mu:#8B94A0;--cd:#1C2026;--ac:#6C92F0;--sa:#0E1013;--ok:#4CC27A;--okb:#12281B;--ko:#FF7B70;--kob:#34161A;--na:#E5B04A;--nab:#33270D;--ur:#FF7B70;--su:#0E1013}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.cap{max-width:1280px;margin:0 auto 12px;color:var(--mu)}
+.cap b{color:var(--tx)}
+.frame{max-width:1280px;margin:0 auto 28px;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--sf)}
+.chrome{display:flex;gap:6px;align-items:flex-end;padding:8px 12px 0;background:var(--cd);border-bottom:1px solid var(--bd)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--bd);align-self:center;margin-bottom:6px}
+.tab{margin-left:10px;padding:6px 14px;background:var(--sf);border:1px solid var(--bd);border-bottom:0;border-radius:6px 6px 0 0;font-size:12px;min-width:190px}
+.url{margin:0 0 6px 12px;flex:1;max-width:460px;padding:2px 10px;border-radius:4px;background:var(--sf);color:var(--mu);font:12px ui-monospace,Menlo,Consolas,monospace}
+.app{display:grid;grid-template-columns:184px 1fr;min-height:700px}
+nav{border-right:1px solid var(--bd);padding:12px 8px;display:flex;flex-direction:column;background:var(--sf)}
+.brand{font-weight:700;letter-spacing:.02em;padding:4px 8px 14px}
+nav a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:4px;color:var(--mu);text-decoration:none}
+nav a.on{background:var(--cd);color:var(--tx);font-weight:600;box-shadow:inset 2px 0 var(--ac)}
+.badge{background:var(--ur);color:var(--su);border-radius:9999px;padding:0 6px;font-size:11px;font-weight:700}
+.me{margin-top:auto;padding:8px;border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
+.me b{color:var(--tx);display:block}.me u{display:block;text-decoration:none;margin-top:4px}
+main{padding:16px 20px;background:var(--bg)}
+h1{font-size:16px;line-height:1.3;margin:0 0 2px}
+.sub{color:var(--mu);margin:0 0 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.live{color:var(--ok);font-weight:600}
+.meta{color:var(--mu);font-size:12px}
+.meta code,.tool,code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tool{font-size:14px;font-weight:600}.srv{color:var(--mu);font-weight:400}
+pre{margin:6px 0;padding:4px 8px;background:var(--cd);border-radius:4px;font-size:12px;line-height:1.5;overflow:auto}
+a.lnk{color:var(--ac)}
+.v{display:inline-flex;gap:4px;align-items:center;padding:1px 7px;border-radius:3px;font-size:12px;font-weight:600}
+.v.ok{background:var(--okb);color:var(--ok)}.v.ko{background:var(--kob);color:var(--ko)}.v.na{background:var(--nab);color:var(--na)}
+.pol{border:1px solid var(--bd);border-radius:3px;padding:1px 6px;font-size:12px;color:var(--mu)}
+button{font:inherit;padding:4px 12px;border-radius:4px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--sa);font-weight:600}
+button.d{background:var(--sf);color:var(--ko);border-color:var(--ko)}
+/* petición */
+.row{background:var(--sf);border:1px solid var(--bd);border-radius:6px;margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:9px 16px;line-height:1.55}
+.row.urg{border-color:var(--ur);box-shadow:inset 3px 0 var(--ur)}
+.row.hl{outline:2px solid var(--ac);outline-offset:2px}
+.row.done{background:transparent;border-style:dashed;opacity:.7}
+.time{text-align:right;font:600 15px ui-monospace,Menlo,Consolas,monospace}
+.time.u{color:var(--ur)}
+.time small{display:block;font:11px system-ui,sans-serif;color:var(--mu);font-weight:400}
+.time.u small{color:var(--ur);font-weight:700}
+.acts,.mot,.conf{grid-column:1/-1;display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd);padding-top:8px}
+.mot input{flex:1;font:inherit;padding:4px 8px;border:1px solid var(--ac);border-radius:4px;background:var(--sf);color:var(--tx)}
+.mot label,.conf span{color:var(--mu);font-size:12px}
+.conf span{flex:1;color:var(--tx)}
+.st{font-weight:600}.st.ok{color:var(--ok)}.st.ko{color:var(--ko)}.st.mu{color:var(--mu)}.st.pe{color:var(--ac)}
+.sec{margin:16px 0 6px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.empty{border:1px dashed var(--bd);border-radius:6px;padding:12px;color:var(--mu);text-align:center}
+</style>
+</head>
+<body>
+<p class="cap"><b>Bandeja de Lucía</b> (administradora y responsable), llegada desde una notificación: <code>/inbox?call=482</code>. Urgente primero (0:48), después las que caducan antes; rechazo con motivo abierto y confirmación de «Aprobar para toda la sesión» en la propia fila. Tras ellas, «Resueltas».</p>
+<div class="frame"><div class="chrome"><i></i><i></i><i></i><span class="tab">(3) Bandeja · Holdpoint</span><span class="url">holdpoint.local/inbox?call=482</span></div><div class="app"><nav aria-label="Principal"><div class="brand">▣ Holdpoint</div><a class="on" aria-current="page" href="#">Bandeja <span class="badge">3</span></a><a href="#">Servidores</a><a href="#">Sesiones</a><a href="#">Ajustes</a><div class="me"><b>Lucía</b>Administradora · responsable<u>Salir</u></div></nav><main><h1>Bandeja</h1>
+<p class="sub"><span class="live">● En vivo</span> · 3 llamadas esperando · caducan a los 5 min · <button class="p">Activar avisos</button></p>
+<section class="row urg" aria-label="crear_tarea, urgente">
+<div><div class="tool">crear_tarea <span class="srv">· gestor-tareas</span></div>
+<div class="meta">Agente <code>claude-code-ops</code> · <a class="lnk" href="#">Sesión</a> · Sin objetivo declarado</div>
+<pre>{ "titulo": "Revisar backups", "token": "••••••" }</pre>
+<span class="pol">Política: pedir aprobación</span> <span class="v na">? No disponible</span> <span class="meta">El supervisor no respondió a tiempo.</span></div>
+<div class="time u">⏱ 0:48<small>Urgente</small></div>
+<div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d">Rechazar</button></div>
+</section><section class="row" aria-label="editar_tarea">
+<div><div class="tool">editar_tarea <span class="srv">· gestor-tareas</span></div>
+<div class="meta">Agente <code>claude-code-dev</code> · <a class="lnk" href="#">Sesión</a> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+<pre>{ "id": 517, "fecha_entrega": "2026-12-15" }</pre>
+<span class="pol">Política: permitir</span> <span class="v ko">✖ No encaja</span> <span class="meta">Cambiar la fecha de entrega no tiene que ver con limpiar duplicados.</span></div>
+<div class="time">3:40<small>restante</small></div>
+<div class="mot"><label for="m1">Motivo del rechazo (opcional)</label><input id="m1" value="Sobra: no hay que tocar fechas"><button class="d">Confirmar rechazo</button><button>Cancelar</button></div>
+<div class="acts"><button class="p">Aprobar</button><button>Aprobar para toda la sesión</button><button class="d" aria-expanded="true">Rechazar ▾</button></div>
+</section><section class="row hl" id="call-482" aria-label="borrar_tarea, llamada resaltada desde la notificación">
+<div><div class="tool">borrar_tarea <span class="srv">· gestor-tareas</span></div>
+<div class="meta">Agente <code>claude-code-dev</code> · <a class="lnk" href="#">Sesión</a> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
+<pre>{ "id": 482 }</pre>
+<span class="pol">Política: pedir aprobación</span> <span class="v ok">✔ Encaja</span> <span class="meta">Borra una tarea marcada como duplicada.</span></div>
+<div class="time">4:12<small>restante</small></div>
+<div class="conf"><span>La herramienta <code>borrar_tarea</code> quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.</span><button class="p">Aprobar para la sesión</button><button>Cancelar</button></div>
+</section>
+<div class="sec">Resueltas</div>
+<section class="row done"><div><span class="tool">archivar_tarea</span> <span class="meta">· gestor-tareas · <code>claude-code-dev</code> · <a class="lnk" href="#">Sesión</a></span><pre>{ "id": 390 }</pre></div><div class="meta" style="text-align:right"><span class="st ok">✔ Aprobada</span><br>por Lucía · hace 2 min</div></section>
+<section class="row done"><div><span class="tool">mover_tarea</span> <span class="meta">· gestor-tareas · <code>claude-code-dev</code> · <a class="lnk" href="#">Sesión</a></span><pre>{ "id": 455, "proyecto": "archivo" }</pre></div><div class="meta" style="text-align:right"><span class="st mu">⏱ Caducada</span><br>hace 6 min</div></section>
+<section class="row done"><div><span class="tool">exportar_tareas</span> <span class="meta">· gestor-tareas · <code>claude-code-ops</code> · <a class="lnk" href="#">Sesión</a></span><pre>{ "formato": "csv" }</pre></div><div class="meta" style="text-align:right"><span class="st mu">⊘ Cancelada por el agente</span><br>hace 4 min</div></section></main></div></div>
+<p class="cap"><b>Notificación del navegador (simulada).</b> Aviso de sistema por cada llamada retenida nueva; al pulsarla, el navegador pasa a la pestaña del panel ya abierta y navega a <code>/inbox?call=482</code> (el marco de arriba). Título y cuerpo según EXPERIENCE.md → Notificaciones.</p>
+<div style="max-width:1280px;margin:0 auto 28px;padding:24px;border:1px dashed var(--bd);border-radius:8px;display:flex;justify-content:flex-end"><div style="display:flex;gap:10px;align-items:flex-start;width:360px;padding:12px;background:var(--sf);border:1px solid var(--bd);border-radius:8px">
+<div style="width:32px;height:32px;border-radius:6px;background:var(--cd);display:flex;align-items:center;justify-content:center;font-weight:700">▣</div>
+<div><div style="font-weight:700">Llamada retenida: borrar_tarea</div><div class="meta" style="font-size:13px">claude-code-dev · ✔ Encaja</div><div class="meta" style="margin-top:2px">holdpoint.local</div></div></div></div>
+<p class="cap"><b>Estado vacío.</b> Sin pendientes: sin paréntesis en el título de la pestaña, sin insignia en la navegación y el texto del estado vacío.</p>
+<div class="frame"><div class="chrome"><i></i><i></i><i></i><span class="tab">Bandeja · Holdpoint</span><span class="url">holdpoint.local/inbox</span></div><div class="app"><nav aria-label="Principal"><div class="brand">▣ Holdpoint</div><a class="on" aria-current="page" href="#">Bandeja</a><a href="#">Servidores</a><a href="#">Sesiones</a><a href="#">Ajustes</a><div class="me"><b>Lucía</b>Administradora · responsable<u>Salir</u></div></nav><main><h1>Bandeja</h1><p class="sub"><span class="live">● En vivo</span> · 0 llamadas esperando · caducan a los 5 min</p><div class="empty">No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.</div></main></div></div>
+</body>
+</html>
