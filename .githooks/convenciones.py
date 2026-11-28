@@ -10,7 +10,8 @@ Un único sitio para las reglas, con tres usos:
                                      explica por stderr.
   convenciones.py commit-msg <fich>  Hook commit-msg de git (lo llama .githooks/commit-msg).
   convenciones.py pre-commit         Hook pre-commit de git: bloquea los commits directos
-                                     en main (los merges, no).
+                                     en main (los merges, no) y los que llevan secretos
+                                     según gitleaks (AD-24).
   convenciones.py rama <nombre>      Valida un nombre de rama (pruebas manuales).
   convenciones.py asunto <texto>     Valida el asunto de un commit (pruebas manuales).
 """
@@ -29,6 +30,9 @@ RAMA_PROTEGIDA = "main"
 # Salida de emergencia, solo para una persona en su terminal: el hook de Claude Code
 # bloquea cualquier comando que la mencione.
 VAR_PERMITIR_MAIN = "HOLDPOINT_PERMITIR_MAIN"
+# Igual, para saltarse gitleaks ante un falso positivo que no se pueda marcar de otra forma.
+VAR_OMITIR_GITLEAKS = "HOLDPOINT_OMITIR_GITLEAKS"
+VARS_EMERGENCIA = (VAR_PERMITIR_MAIN, VAR_OMITIR_GITLEAKS)
 
 RE_RAMA = re.compile(
     r"^(main"
@@ -55,6 +59,17 @@ AYUDA_COMMIT = (
     f"  descripción en minúscula, sin punto final; asunto de {MAX_ASUNTO} caracteres como máximo\n"
     "  ejemplo: docs(arnes): añade CLAUDE.md y registro de IA\n"
     "  Refs #n del Issue en el cuerpo, si aplica"
+)
+
+AYUDA_GITLEAKS_FALTA = (
+    "El hook pre-commit necesita gitleaks para buscar secretos (AD-24) y no está instalado.\n"
+    "  Instálalo (Linux x64) desde https://github.com/gitleaks/gitleaks/releases y déjalo en el PATH,\n"
+    "  por ejemplo en ~/.local/bin/gitleaks, y vuelve a hacer el commit."
+)
+AYUDA_GITLEAKS_SECRETO = (
+    "gitleaks ha encontrado posibles secretos en lo que vas a commitear (arriba, ocultos).\n"
+    "  Sácalos del código: los secretos solo viven en .env, que no se sube (AD-24).\n"
+    "  Si es un falso positivo, márcalo con un comentario «gitleaks:allow» en esa línea."
 )
 
 AYUDA_MAIN = (
@@ -201,9 +216,10 @@ def mensaje_commit(args):
 def revisar_comando(comando, cwd=None):
     """Lista de errores de convención en un comando de shell."""
     errores = []
-    if VAR_PERMITIR_MAIN in comando:
-        return [f"El comando menciona {VAR_PERMITIR_MAIN}: esa salida de emergencia es solo "
-                f"para una persona en su terminal.\n{AYUDA_MAIN}"]
+    for var in VARS_EMERGENCIA:
+        if var in comando:
+            return [f"El comando menciona {var}: esa salida de emergencia es solo "
+                    f"para una persona en su terminal."]
     try:
         partes = segmentos(comando)
     except ValueError:
@@ -269,10 +285,27 @@ def commit_msg(fichero):
 
 
 def pre_commit():
-    if os.environ.get(VAR_PERMITIR_MAIN) == "1":
-        return 0
-    if en_rama_protegida() and not merge_en_curso():
+    if os.environ.get(VAR_PERMITIR_MAIN) != "1" and en_rama_protegida() and not merge_en_curso():
         print(AYUDA_MAIN, file=sys.stderr)
+        return 1
+    if os.environ.get(VAR_OMITIR_GITLEAKS) == "1":
+        return 0
+    return buscar_secretos()
+
+
+def buscar_secretos():
+    """Pasa gitleaks por lo preparado para el commit; sin gitleaks, no deja hacerlo."""
+    try:
+        r = subprocess.run(
+            ["gitleaks", "git", "--pre-commit", "--staged", "--redact", "--no-banner", "--verbose"],
+            capture_output=True, text=True, timeout=120,
+        )
+    except FileNotFoundError:
+        print(AYUDA_GITLEAKS_FALTA, file=sys.stderr)
+        return 1
+    if r.returncode != 0:
+        print((r.stdout + r.stderr).strip(), file=sys.stderr)
+        print(AYUDA_GITLEAKS_SECRETO, file=sys.stderr)
         return 1
     return 0
 

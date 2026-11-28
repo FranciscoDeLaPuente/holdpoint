@@ -1,0 +1,8 @@
+# Configuración de gitleaks para Holdpoint (AD-24). Amplía las reglas por defecto; no las sustituye.
+[extend]
+useDefault = true
+
+# Falsos positivos conocidos. Cada exclusión dice por qué; no se excluye nada que se edite a mano.
+[[allowlists]]
+description = "Manifiesto del instalador de BMAD: solo contiene hashes SHA-256 de los ficheros instalados (la regla generic-api-key salta con nombres como key-screens.md)"
+paths = ['''^_bmad/_config/files-manifest\.csv$''']

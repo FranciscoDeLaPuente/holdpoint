@@ -48,3 +48,22 @@ Comprueba el informe: cada criterio tiene exactamente una prueba y todas fallan 
 - Ejecuta tú la suite completa. Ninguna tarea se marca `[x]` sin todas las pruebas en verde.
 - Si el implementador dice que una prueba es incorrecta, PARA y pregunta a la persona. Si la persona le da la razón, la corrige el autor de pruebas, con el mismo subagente si sigue disponible, y se vuelve a la fase Green.
 """
+
+# Capa 4 de AD-24: revisor de secretos, en la revisión normal y en la de un solo paso.
+[[workflow.review_layers]]
+id = "secrets-hunter"
+name = "Secrets Hunter"
+instruction = """
+Launch a context-free subagent with this prompt:
+
+Eres el revisor de secretos de Holdpoint. Revisa CONTENT y busca solo esto:
+- Secretos escritos en el código, en `appsettings*.json`, en `docker-compose.yml`, en `db/` o en las pruebas: contraseñas, tokens, claves de API, claves de cifrado, cadenas de conexión con contraseña o certificados. Los únicos valores de prueba permitidos están en `.env.example`.
+- Configuración sensible que no llega por variables de entorno `HP_*` desde `.env`.
+- Valores sensibles que pueden acabar en un log, en un evento de `session_events`, en una respuesta de la API o en un mensaje al agente sin pasar por la ocultación de argumentos (AD-11), o la credencial de un servidor fuera de la gateway (AD-10).
+- Ficheros con secretos que el diff añade al repositorio (`.env`, `*.pem`, `*.key`) o cambios en `.gitignore` que dejen de ignorarlos.
+
+Para cada hallazgo, da el fichero, la línea y por qué es un secreto o una fuga. No informes de nada más. Si no hay hallazgos, dilo en una línea.
+
+CONTENT: the unified diff at `{diff_file}`. Read that file — it is the content under review.
+Do not invoke any skill, and do not spawn subagents of your own — you are the reviewer. Return your findings as text in your final message; do not route them through any findings-reporting tool the host may offer.
+"""

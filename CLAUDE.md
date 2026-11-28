@@ -77,6 +77,7 @@ Conventional Commits: `<tipo>(<ámbito opcional>): <descripción>`.
 - Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, y cualquier `git commit` estando en `main`.
 - Hook `commit-msg` de git: valida todos los commits, también los manuales.
 - Hook `pre-commit` de git: rechaza los commits directos en `main`, también los manuales. Solo una persona, en su terminal, puede saltárselo con `HOLDPOINT_PERMITIR_MAIN=1`; el hook de Claude Code bloquea cualquier comando que mencione esa variable.
+- Hook `pre-commit` de git, también: pasa gitleaks por lo que se va a commitear y rechaza los secretos (AD-24). Necesita gitleaks instalado; sin él no hay commit. La salida de emergencia es `HOLDPOINT_OMITIR_GITLEAKS=1`, con la misma regla que la de `main`.
 
 Los hooks de git (`commit-msg` y `pre-commit`) se activan una vez tras clonar con `git config core.hooksPath .githooks`.
 
