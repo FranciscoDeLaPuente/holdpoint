@@ -154,7 +154,7 @@ Cada tabla tiene un único servicio escritor (AD-3), y la migración lo impone c
 | `sessions` | gateway | bff | |
 | `tool_calls` | gateway | bff | |
 | `held_calls` | la gateway inserta; los dos cambian el estado | los dos | Excepción 1 de AD-3, solo con las transiciones de AD-4. El bff escribe `decided_by`, `decided_at`, `rejection_reason` y `session_grant`; la gateway escribe `lease_until` y `decided_at` al caducar o cancelar |
-| `session_grants` | bff | gateway | Excepción 3 de AD-3. `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` |
+| `session_grants` | bff | gateway | Escritor único: el bff, en la transacción de `Approved` (AD-3, AD-4). `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` |
 | `session_events` | los dos, solo insertan | bff | Excepción 2 de AD-3. El bff inserta `CallApproved` y `CallRejected`; la gateway, el resto |
 
 ## Tablas

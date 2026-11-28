@@ -130,7 +130,7 @@ Se ejecuta al final de la sesión 1, de la prueba de concepto, del brief y el PR
 | 29-30 nov | 6. BMAD: épicas e historias, y tickets en GitHub Issues | Épica 0 (base) y una épica por historia imprescindible; comprobación de readiness de BMAD **antes** de crear los Issues; Issues de épica, historia y ticket por capa (backend, frontend y bd) |
 | 1-2 dic | 7. Coherencia y README | `README.md` compuesto y `Prompts.md` al día |
 | 3 dic | 8. Entrega | Rama `feature/entrega-1-fp` desde `main` y Typeform |
-| Desde el 4 dic | Entrega 2 | Fusionar `poc/pasarela` en `main`, empezar el esqueleto y crear el Project de GitHub |
+| Desde el 4 dic | Entrega 2 (fecha por confirmar) | Fusionar `poc/pasarela` en `main` y crear el Project de GitHub. Corte mínimo: validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo e historia 1 de extremo a extremo; el resto del esqueleto entra con la primera historia que lo usa (PRD, §7.1) |
 
 **Contenido de `docs/entrada-bmad.md`.** Lo redacta el agente de la sesión 2 como entrada del brief: resumen de la visión, resultados de la prueba de concepto y limitaciones encontradas (SDK, tiempos de espera), alcance y fuera de alcance del MVP, las cinco historias, las reglas de «Alcance y calendario» y lo que exige la entrega 1 (modelo de datos, API y tickets de backend, frontend y base de datos). Se guarda en `main`, porque es documentación y BMAD trabaja allí.
 

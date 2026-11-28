@@ -93,10 +93,10 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Rule:**
   - **Escritor único.** Cada tabla tiene un servicio escritor ([docs/modelo-datos.md](../../../../docs/modelo-datos.md#propiedad)); el resto solo la leen.
   - **Permisos de PostgreSQL.** Cada servicio se conecta con su propio rol (`hp_gateway`, `hp_bff`). La migración concede `INSERT`/`UPDATE` solo al escritor de cada tabla y `SELECT` a los lectores.
-  - **Excepciones.** Hay tres, y son las únicas:
+  - **Excepciones.** Hay dos, y son las únicas:
     1. En `held_calls`, los dos servicios cambian el estado, y solo con las transiciones de AD-4.
     2. En `session_events`, solo se inserta, y cada servicio inserta los eventos de los hechos que él decide: el bff, `CallApproved` y `CallRejected`; la gateway, todos los demás.
-    3. `session_grants` la escribe el bff, en la misma transacción que `Approved`.
+  - **Permiso de sesión.** `session_grants` tiene un único escritor, el bff, que la escribe en la misma transacción que `Approved` (AD-4).
   - **Herramientas.** Los ajustes del administrador van en `tool_settings` (bff), separados de lo que declara el servidor (`tools`, gateway).
 
 ### AD-4 — Máquina de estados de la llamada retenida
@@ -377,7 +377,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Binds:** NFR-2 (y se apoya en AD-10, AD-11 y AD-14)
 - **Prevents:** un secreto en el historial de un repositorio público (irreversible), un agente que lee y copia los secretos locales, o código que se salta las variables de entorno.
 - **Rule:**
-  - **Dónde viven los secretos.** Solo en `.env` (local, en `.gitignore`) y en las variables de entorno `HP_*` de los contenedores. Nunca en `appsettings*.json`, `docker-compose.yml`, `db/`, las pruebas ni el código. En el repositorio, solo `.env.example` con valores de prueba.
+  - **Dónde viven los secretos.** Solo en `.env` (local, en `.gitignore`) y en las variables de entorno `HP_*` de los contenedores. Nunca en `appsettings*.json`, `docker-compose.yml`, `db/`, las pruebas ni el código. En el repositorio, solo `.env.example` con valores de prueba, que empiezan por `prueba-` y tienen poca entropía (por ejemplo `prueba-token-agente-dev`); `.gitleaks.toml` solo los excluye por ese patrón, así que un secreto real pegado ahí sigue saltando.
   - **Cuatro capas:**
 
     | Capa | Qué | Dónde |
@@ -404,7 +404,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
 | Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
 | Configuración | `appsettings.json` sin secretos más variables de entorno `HP_*` desde `.env` (AD-24); en el repositorio, solo `.env.example` |
-| Pruebas | **TDD obligatorio** en todas las historias: Red, green, refactor — in that order; no task complete without passing tests. Una prueba por criterio de aceptación (AC-n), escrita antes del código por un subagente aislado que solo lee la especificación; el implementador no puede cambiarla. Lo hace cumplir la personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo). Las de integración (repositorios de `Data/` y `Adapters/`, consultas de `db/`, transiciones de AD-4 y AD-17) van contra PostgreSQL y Redis reales con Testcontainers, solo en Linux; en Windows, CI ejecuta solo las unitarias. El bff en memoria (`Microsoft.AspNetCore.Mvc.Testing`) sustituye la gateway por un doble de prueba |
+| Pruebas | **TDD obligatorio** en todas las historias: Red, green, refactor — in that order; no task complete without passing tests. Una prueba por criterio de aceptación (AC-n), escrita antes del código por un subagente aislado que solo lee la especificación; el implementador no puede cambiarla. Lo hace cumplir la personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. En las historias de infraestructura (compose, CI, migraciones), la prueba de cada criterio es una comprobación automática en `tests/` (un script de humo) que falla antes de que exista la pieza: el ciclo es el mismo. Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo). Las de integración (repositorios de `Data/` y `Adapters/`, consultas de `db/`, transiciones de AD-4 y AD-17) van contra PostgreSQL y Redis reales con Testcontainers, solo en Linux; en Windows, CI ejecuta solo las unitarias. El bff en memoria (`Microsoft.AspNetCore.Mvc.Testing`) sustituye la gateway por un doble de prueba |
 | Textos del panel | Ficheros JSON con una clave por texto y una función `t()` propia, sin librería de internacionalización (NFR-5, AD-16) |
 | Panel | TypeScript, React Router, TanStack Query para el bff, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes. Componentes reutilizables en tres capas (`ui/`, `components/`, `pages/`) con catálogo en Storybook (AD-23) |
 
@@ -519,8 +519,8 @@ flowchart LR
   | `delete_task` | `readOnlyHint: false`, `destructiveHint: true` | `Destructive` |
 
 - **Supervisor simulado.** Sus reglas están en la configuración del supervisor, en orden y gana la primera que coincide: herramienta, patrón sobre el objetivo y, opcionalmente, un argumento presente → veredicto y explicación. Sin regla que coincida, `DoesNotFit` con «Simulado: ninguna regla cubre esta llamada.». Las reglas de la demo: `delete_task` con un objetivo que contiene «duplicad» → `Fits`; `edit_task` con el argumento `due_date` y un objetivo que contiene «duplicad» → `DoesNotFit` (UJ-3).
-- **Claude Code.** `deploy/claude-code/.mcp.json` usa la expansión de variables de Claude Code para el token (`"Authorization": "Bearer ${HP_AGENT_TOKEN}"`); ningún token de agente se escribe en el fichero.
-- **Variables de entorno.** Todas viven en `.env` (copia de `.env.example`, con valores de prueba):
+- **Claude Code.** `deploy/claude-code/.mcp.json` usa la expansión de variables de Claude Code para el token (`"Authorization": "Bearer ${HP_AGENT_TOKEN}"`); ningún token de agente se escribe en el fichero. Junto a él, un `CLAUDE.md` de ejemplo para el proyecto del agente con una instrucción: «Al empezar una tarea, declara tu objetivo con `declare_goal` y pasa el identificador que devuelve en cada llamada» (riesgo del PRD, §10).
+- **Variables de entorno.** Todas viven en `.env` (copia de `.env.example`, con valores de prueba que empiezan por `prueba-`, AD-24). La copia la hace una persona: Claude Code no lee ni escribe `.env`.
 
   | Variable | Servicio | Por defecto | Secreto |
   | --- | --- | --- | --- |
@@ -620,7 +620,7 @@ tests/
   supervisor-cases/             # pares objetivo + llamada para SM-3 y SM-C1
 deploy/
   nginx/
-  claude-code/                  # .mcp.json y managed-settings.json de ejemplo, con sus rutas en Linux y Windows
+  claude-code/                  # .mcp.json, managed-settings.json y CLAUDE.md de ejemplo, con sus rutas en Linux y Windows
 .github/workflows/              # compilación y unitarias en Linux y Windows; E2E en Linux
 ```
 

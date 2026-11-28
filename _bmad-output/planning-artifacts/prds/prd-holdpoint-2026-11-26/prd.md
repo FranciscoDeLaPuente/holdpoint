@@ -339,6 +339,8 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 | 4. Supervisor de intención | FR-18 a FR-20 y el conjunto de casos de SM-3 y SM-C1 |
 | 5. Reproducir una sesión | FR-21 a FR-23 |
 
+**Secuencia.** Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo y la historia 1 de extremo a extremo.
+
 ### 7.2 Fuera
 
 - Transporte stdio: solo HTTP.

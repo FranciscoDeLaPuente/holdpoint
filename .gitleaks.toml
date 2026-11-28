@@ -2,7 +2,11 @@
 [extend]
 useDefault = true
 
-# Falsos positivos conocidos. Cada exclusión dice por qué; no se excluye nada que se edite a mano.
+# Falsos positivos conocidos. Cada exclusión dice por qué y es lo más estrecha posible.
 [[allowlists]]
 description = "Manifiesto del instalador de BMAD: solo contiene hashes SHA-256 de los ficheros instalados (la regla generic-api-key salta con nombres como key-screens.md)"
 paths = ['''^_bmad/_config/files-manifest\.csv$''']
+
+[[allowlists]]
+description = "Valores de prueba (AD-24): empiezan por prueba- y tienen poca entropía. Solo excluye ese patrón exacto; cualquier otro valor sigue saltando, también en el fichero de ejemplo"
+regexes = ['''^prueba-[a-z0-9-]+$''']
