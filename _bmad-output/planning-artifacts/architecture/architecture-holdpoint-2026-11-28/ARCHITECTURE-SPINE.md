@@ -212,9 +212,9 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Binds:** all
 - **Prevents:** migraciones en carrera y esquemas divergentes entre servicios.
 - **Rule:**
-  - **Dueño.** `Holdpoint.Data.Migrations` define todo el esquema con migraciones de EF Core, y también los roles y los `GRANT` de AD-3.
+  - **Dueño.** Las migraciones SQL de `db/migrations/` (AD-22) definen todo el esquema, y también los roles y los `GRANT` de AD-3. Las aplica `Holdpoint.Data.Migrations`, un ejecutable con DbUp.
   - **Cuándo se aplica.** Lo ejecuta el servicio `migrations`, que termina antes de que arranquen `gateway` y `bff`.
-  - **Servicios.** Cada uno tiene su propio `DbContext`, solo con sus tablas, y nunca migra.
+  - **Servicios.** Cada uno accede solo a sus tablas, con su rol y con las consultas de su carpeta de `db/queries/` (AD-22), y nunca migra.
 
 ### AD-13 — Tablas de estado y registro de eventos de solo inserción
 
@@ -233,7 +233,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Binds:** FR-1, FR-2, FR-10
 - **Prevents:** que cada servicio autentique a su manera, o que una operación quede sin control de rol.
 - **Rule:**
-  - **Navegador → bff.** Cookie de ASP.NET Core (`HttpOnly`, `Secure` fuera de desarrollo, `SameSite=Strict`), con los roles como claims. Cada endpoint y el hub declaran el rol que exigen. Las claves de Data Protection se guardan en PostgreSQL (tabla del bff), para que sobrevivan a reinicios y las compartan las réplicas.
+  - **Navegador → bff.** Cookie de ASP.NET Core (`HttpOnly`, `Secure` fuera de desarrollo, `SameSite=Strict`), con los roles como claims. Cada endpoint y el hub declaran el rol que exigen. Las claves de Data Protection se guardan en PostgreSQL (tabla del bff, con un `IXmlRepository` propio, AD-22), para que sobrevivan a reinicios y las compartan las réplicas.
   - **Agente → gateway.** `Authorization: Bearer <token>`. Sin token válido, `401` y no ve herramientas.
   - **Servicio → servicio** (bff → gateway, gateway → supervisor). Cabecera `X-Holdpoint-Service-Key`, y solo en puertos de la red interna (AD-15).
   - **Usuarios y agentes de prueba.** Vienen de la configuración: cuatro usuarios (uno por rol y uno con los tres) y los agentes. Las contraseñas se guardan con el `PasswordHasher` de ASP.NET Core y los tokens, con su SHA-256. No hay tablas de usuarios ni de agentes.
@@ -317,18 +317,43 @@ Solo se permiten las dependencias de las flechas del diagrama:
     | Presentación | `Presentation/` | Los contratos que ve el panel: `record` de petición y respuesta (`ServerDto`, `HeldCallDto`…), que son los que describe el OpenAPI (AD-20). Usan los enumerados de `Domain` | Lógica: solo tipos |
     | Transformers | `Transformers/` | Escritos a mano, una clase estática por recurso (`ServerTransformer.ToDto(…)`): funciones puras que pasan los modelos de los servicios a contratos y al revés, incluido `serverTime` | Entrada y salida, reglas de negocio o librerías de mapeo |
     | Servicios | `Services/` | La lógica de aplicación: transiciones de AD-4, llamadas a la gateway (AD-10), avisos de Redis (AD-2) | Conocer los contratos de presentación |
-    | Datos | `Data/` | `DbContext` con las tablas del bff (AD-12) y sus consultas | Salir de los servicios: las entidades nunca llegan a un controller ni al panel |
+    | Datos | `Data/` | Repositorios que ejecutan con Dapper las consultas de `db/queries/bff/` (AD-22) y los modelos de fila que devuelven | Salir de los servicios: las entidades nunca llegan a un controller ni al panel |
 
   - **Dependencias permitidas.** Controllers → Servicios, Transformers y Presentación. Transformers → Presentación, modelos de los servicios y `Domain`. Servicios → Datos y `Domain`. Presentación → `Domain` (solo los enumerados). Nadie depende de Controllers.
   - **Tiempo real.** `PanelHub` es parte de Controllers: envía contratos de Presentación construidos por los Transformers, los mismos que devuelve la API REST.
   - **Pruebas.** Los Transformers tienen pruebas unitarias sin E/S. Los controllers se prueban con el bff en memoria, junto con la prueba de contrato de AD-20.
   - **Alcance.** Solo el bff. La gateway sigue con puertos y adaptadores (Core y Adapters) y el supervisor, con un solo endpoint, es una capa fina.
 
+### AD-22 — Todo el SQL vive en `db/`, fuera del código
+
+- **Binds:** all
+- **Prevents:** consultas escondidas en el código que nadie revisa, SQL generado que no se puede leer, o dos versiones de la misma consulta.
+- **Rule:**
+  - **Dónde.** Todo el SQL del sistema está en `db/`, en la raíz del repositorio, y en ningún otro sitio:
+
+    ```text
+    db/
+      migrations/          # esquema, índices, roles y GRANT: V001__initial_schema.sql, V002__…
+      queries/
+        gateway/           # p. ej. decision_context_read.sql, held_calls_expire.sql, tool_calls_claim_forward.sql
+        bff/               # p. ej. held_calls_approve.sql, sessions_list.sql, data_protection_keys_insert.sql
+    ```
+
+  - **Una consulta, un fichero.** Nombre en inglés (AD-16) con la forma `<tabla>_<operación>.sql`. Cada fichero empieza con un comentario en español: qué hace, qué AD o FR la gobierna, sus parámetros y lo que devuelve.
+  - **Parámetros.** Siempre con nombre (`@id`), nunca concatenando texto.
+  - **Ejecución.** Gateway y bff ejecutan las consultas con Dapper sobre Npgsql, cada uno con su rol de PostgreSQL (AD-3). Cada servicio incrusta como recursos solo su carpeta de `db/queries/` y la carga entera al arrancar en un catálogo (`SqlCatalog`): si el código pide un nombre que no existe, el servicio no arranca.
+  - **Sin SQL en el código.** Ningún literal de C# contiene SQL. Dos pruebas lo garantizan:
+    - en cada servicio, todo fichero de su carpeta lo usa el código, y todo nombre que usa el código existe;
+    - en CI, una búsqueda en `src/` de `SELECT `, `INSERT INTO`, `UPDATE ` y `DELETE FROM` dentro de literales falla si encuentra alguno.
+  - **Migraciones.** El servicio `migrations` aplica `db/migrations/` con DbUp, en orden y una sola vez, y anota las aplicadas en `schema_versions` (AD-12). Una migración aplicada no se modifica: cada cambio es un fichero nuevo. Las contraseñas de los roles llegan como variables de DbUp desde `.env`, nunca escritas en el fichero.
+  - **Data Protection.** Las claves de la cookie (AD-14) se guardan con un `IXmlRepository` propio del bff que usa sus consultas de `db/queries/bff/`, sin EF Core.
+
 ## Consistency Conventions
 
 | Concern | Convention |
 | --- | --- |
-| Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo tres: `session_events.seq` (orden del registro), `settings.id` (`int`, siempre `1`, porque la tabla tiene una sola fila) y `data_protection_keys` (esquema estándar de ASP.NET Core) |
+| SQL | Solo en `db/`, un fichero por consulta, ejecutado con Dapper; ningún literal SQL en el código (AD-22) |
+| Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo tres: `session_events.seq` (orden del registro), `settings.id` (`int`, siempre `1`, porque la tabla tiene una sola fila) y `schema_versions`, la tabla de DbUp |
 | Claves foráneas | Nombre literal de la tabla referenciada más `_id`: `sessions_id`, `tools_id`, `tool_calls_id` |
 | Codificación y orden | UTF8 y ICU `und` como intercalación por defecto, fijados al inicializar PostgreSQL (ver [Despliegue](#despliegue)) |
 | Comparación de texto | Exacta (distingue mayúsculas y acentos), salvo `servers.name`, con la intercalación ICU no determinista `ci_ai` ([docs/modelo-datos.md](../../../../docs/modelo-datos.md)). Una columna nueva que se compare sin mayúsculas ni acentos lo decide de forma explícita. `tools.name` es siempre exacta, porque es el identificador MCP |
@@ -369,11 +394,11 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | --- | --- |
 | .NET (LTS); imágenes `mcr.microsoft.com/dotnet/sdk` y `aspnet` | 10.0.404 SDK / 10.0.15 runtime |
 | ModelContextProtocol.AspNetCore | 2.4.0 |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
-| Microsoft.EntityFrameworkCore.Design y dotnet-ef | 10.0.15 |
+| Npgsql | 10.0.3 |
+| Dapper | 2.1.100 |
+| dbup-postgresql | 7.0.1 |
 | Microsoft.AspNetCore.SignalR.StackExchangeRedis | 10.0.15 |
 | StackExchange.Redis | 2.7.27 |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 |
 | Microsoft.AspNetCore.OpenApi | 10.0.15 |
 | Microsoft.Extensions.ApiDescription.Server | 10.0.15 |
 | OllamaSharp | 5.5.2 |
@@ -489,10 +514,11 @@ Además, las tablas sueltas `settings` y `data_protection_keys`.
 
 ```text
 Holdpoint.sln
+db/                             # todo el SQL (AD-22): migrations/ y queries/{gateway,bff}/
 global.json                     # SDK 10.0.404 y Microsoft Testing Platform
 src/
   Holdpoint.Domain/             # reglas compartidas (AD-9)
-  Holdpoint.Data.Migrations/    # único dueño del esquema y de los roles (AD-12)
+  Holdpoint.Data.Migrations/    # ejecutable con DbUp que aplica db/migrations (AD-12, AD-22)
   Holdpoint.Gateway/            # Core/ (motor de decisión) y Adapters/
   Holdpoint.Bff/                # BFF del panel (AD-21): Controllers/, Presentation/, Transformers/, Services/, Data/
   Holdpoint.Supervisor/
@@ -526,6 +552,7 @@ deploy/
 | NFR-5 Idioma | todos | AD-16 |
 | Contrato OpenAPI de la API REST del bff | bff, `docs/openapi.yaml`, CI | AD-9, AD-20 |
 | Capas del bff y contratos del panel | bff | AD-21 |
+| SQL del sistema | `db/`, gateway, bff, migrations | AD-12, AD-22 |
 
 ## Deferred
 

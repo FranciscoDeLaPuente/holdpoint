@@ -3,13 +3,13 @@
 Detalle del modelo de datos de Holdpoint para el MVP. Las reglas que lo gobiernan están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md), y este documento las cita por su `AD-n`. Los nombres van en inglés (AD-16), con su equivalencia en el glosario del PRD en [Glossary → Code](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#glossary--code).
 
 Base de datos: PostgreSQL 18. Las convenciones valen para todas las tablas:
-- Identificadores UUID v7 (`uuid`), salvo tres excepciones: `session_events.seq` (`bigint`, da el orden del registro), `settings.id` (`int`, siempre `1`, porque es una tabla de una sola fila) y `data_protection_keys`, que sigue el esquema estándar de ASP.NET Core.
+- Identificadores UUID v7 (`uuid`), salvo tres excepciones: `session_events.seq` (`bigint`, da el orden del registro), `settings.id` (`int`, siempre `1`, porque es una tabla de una sola fila) y `schema_versions`, la tabla con la que DbUp anota las migraciones aplicadas (AD-22).
 - Codificación UTF8, que admite cualquier alfabeto, y orden por defecto con ICU `und` (raíz de Unicode, sin idioma concreto): no depende de la versión de glibc del contenedor y ordena bien nombres de varios alfabetos. Se fija al crear la base de datos (ver Despliegue en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#despliegue)).
 - Comparación de texto exacta, que distingue mayúsculas y acentos (la intercalación por defecto), salvo en `servers.name`, que usa la intercalación `ci_ai`: ICU no determinista, `CREATE COLLATION ci_ai (provider = icu, locale = 'und-u-ks-level1', deterministic = false)`, creada por la migración. Con ella, «Gestor», «gestor» y «géstor» son iguales.
 - Fechas en UTC (`timestamptz`), puestas por PostgreSQL con `clock_timestamp()` (AD-18).
 - Enumerados como `smallint`, con el valor de cada número declarado en [Enumerados](#enumerados) y un `CHECK` con el rango válido. Empiezan en 1: el 0 no es válido, para que un valor sin asignar no se guarde como si lo fuera.
 - Claves foráneas con el nombre literal de la tabla a la que apuntan más `_id` (`sessions_id` apunta a `sessions`), y con `ON DELETE RESTRICT`: el MVP no borra servidores, herramientas ni sesiones, y el registro de eventos nunca se borra (AD-13).
-- El esquema, los roles y los permisos los define solo `Holdpoint.Data.Migrations` (AD-12).
+- El esquema, los roles y los permisos los definen solo las migraciones SQL de `db/migrations/`, que aplica el servicio `migrations` con DbUp (AD-12, AD-22). Las consultas de cada servicio están en `db/queries/`.
 
 Los usuarios y los agentes no están en la base de datos: vienen de la configuración (AD-14). Por eso las columnas que dicen quién hizo algo guardan su nombre como `text`.
 
@@ -120,7 +120,7 @@ erDiagram
   }
 ```
 
-Además está la tabla `data_protection_keys`, que pertenece al bff: el esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`, para las claves de la cookie (AD-14).
+Además están `data_protection_keys`, del bff, para las claves de la cookie (AD-14), y `schema_versions`, de DbUp, con las migraciones aplicadas.
 
 ## Relaciones
 
@@ -148,6 +148,7 @@ Cada tabla tiene un único servicio escritor (AD-3), y la migración lo impone c
 | `tool_settings` | bff | gateway | Solo hay fila si el administrador cambió algo |
 | `settings` | bff | gateway | Una sola fila (`id = 1`), creada por la migración con `max_wait_minutes = 5` |
 | `data_protection_keys` | bff | bff | |
+| `schema_versions` | migrations | migrations | La crea DbUp con las migraciones aplicadas (AD-22). Ningún servicio la lee |
 | `sessions` | gateway | bff | |
 | `tool_calls` | gateway | bff | |
 | `held_calls` | la gateway inserta; los dos cambian el estado | los dos | Excepción 1 de AD-3, solo con las transiciones de AD-4. El bff escribe `decided_by`, `decided_at`, `rejection_reason` y `session_grant`; la gateway escribe `lease_until` y `decided_at` al caducar o cancelar |
@@ -349,16 +350,18 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 
 ### `data_protection_keys`
 
-Claves de la cookie del panel (AD-14). Esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`; solo la usa el bff.
+Claves de la cookie del panel (AD-14). Las guarda y las lee el `IXmlRepository` propio del bff, con sus consultas de `db/queries/bff/` (AD-22).
 
 | Columna | Tipo | Nulo | Restricciones | Descripción |
 | --- | --- | --- | --- | --- |
-| `id` | `int` | No | PK, identidad | |
-| `friendly_name` | `text` | Sí | | Nombre de la clave |
-| `xml` | `text` | Sí | | Clave serializada |
+| `id` | `uuid` | No | PK | |
+| `friendly_name` | `text` | No | UNIQUE | Nombre que da ASP.NET Core a la clave |
+| `xml` | `text` | No | | Clave serializada |
+| `created_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
 
 **Índices:**
 - `data_protection_keys_pkey` (`id`): clave primaria
+- `data_protection_keys_friendly_name_key` (`friendly_name`), único
 
 ## Enumerados
 
