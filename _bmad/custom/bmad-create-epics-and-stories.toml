@@ -1,0 +1,22 @@
+# Personalización de equipo de bmad-create-epics-and-stories.
+#
+# Por qué existe: en BMAD 6.12.4 el paso 1 de esta skill busca el PRD y la arquitectura con
+# patrones antiguos y no recursivos ({planning_artifacts}/*prd*.md y *architecture*.md), y no
+# encuentra los que bmad-prd y bmad-architecture guardan en sus carpetas por ejecución. Es un fallo
+# conocido y sin arreglar en la 6.12: issues #2885 y #3189 de bmad-code-org/BMAD-METHOD. La UX sí la
+# encuentra (pareja DESIGN.md y EXPERIENCE.md).
+#
+# Qué hace: carga siempre el PRD, la arquitectura y sus complementos de docs/ (modelo de datos, API y
+# contrato OpenAPI), que ninguna búsqueda de BMAD encontraría y que necesitan los tickets.
+# Cuándo quitarla: cuando una versión estable de BMAD corrija la búsqueda del paso 1.
+
+[workflow]
+
+persistent_facts = [
+  "Documentos de entrada de este proyecto (BMAD 6.12.4 no los encuentra solo por el fallo de los issues #2885 y #3189): el PRD es _bmad-output/planning-artifacts/prds/prd-holdpoint-*/prd.md y la arquitectura es _bmad-output/planning-artifacts/architecture/architecture-holdpoint-*/ARCHITECTURE-SPINE.md. En el paso 1, trátalos como el PRD y el documento de arquitectura que busca la skill. La arquitectura se completa con docs/modelo-datos.md, docs/api.md y docs/openapi.yaml, que también son entrada. El reparto de los FR en épicas está en el PRD, §7.1, y la forma de los Issues en CLAUDE.md («De BMAD a Issues»).",
+  "file:_bmad-output/planning-artifacts/prds/prd-holdpoint-*/prd.md",
+  "file:_bmad-output/planning-artifacts/architecture/architecture-holdpoint-*/ARCHITECTURE-SPINE.md",
+  "file:docs/modelo-datos.md",
+  "file:docs/api.md",
+  "file:docs/openapi.yaml",
+]

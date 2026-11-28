@@ -23,21 +23,7 @@ La entrega 1 es solo documentación, sin código:
 
 ## Alcance y calendario
 
-El calendario es justo: hay siete días para documentar con BMAD, del 26 de noviembre al 2 de diciembre. BMAD tiende a ampliar el alcance buscando calidad, y eso acaba en una bola de nieve. Estas reglas valen para todas las sesiones y van también en `CLAUDE.md`:
-
-1. **El alcance es el de la visión:** las cinco historias imprescindibles del MVP. Nada nuevo entra sin el visto bueno explícito de Francisco.
-2. **Lo que BMAD proponga fuera de alcance va a una lista de líneas futuras** en el PRD, no a la UX, la arquitectura ni las épicas.
-3. **Documentos proporcionados:** cada artefacto cubre solo lo que necesitan las cinco historias y la entrega 1. Mejor corto y coherente que completo.
-4. **Las fechas mandan.** Si una sesión se alarga, se recorta profundidad o alcance, nunca la fecha de entrega.
-5. **Sin extras por defecto:** en BMAD se elige el camino más ligero que produzca brief, PRD, UX, arquitectura e historias, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
-
-**Si hay riesgo, se recorta en este orden:**
-
-1. Las deseables (freno automático por bucle y hook de Claude Code) quedan fuera del todo.
-2. La UX se queda en un listado de pantallas con su contenido, sin maquetas.
-3. La historia 5 se simplifica: un listado de la sesión en lugar de reproducción paso a paso.
-4. La historia 2 se simplifica: políticas manuales, sin propuesta inicial según el riesgo de cada herramienta.
-5. La aprobación en tiempo real (historia 3) y el supervisor (historia 4) no se recortan: son el núcleo y lo que diferencia el producto.
+El calendario es justo: hay siete días para documentar con BMAD, del 26 de noviembre al 2 de diciembre. BMAD tiende a ampliar el alcance buscando calidad, y eso acaba en una bola de nieve. Las reglas de alcance y el orden de recorte viven en un solo sitio, [`CLAUDE.md`](../CLAUDE.md#alcance-y-calendario), para que no se desfasen: el alcance es el de la visión, concretado en el PRD, que manda; nada nuevo entra sin el visto bueno de Francisco; y si hay riesgo se recorta primero la práctica de ingeniería, luego las historias 5 y 2, y nunca la aprobación en tiempo real ni el supervisor.
 
 ## Decisiones tomadas
 
@@ -51,7 +37,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | Modelos | Opus para razonar (brief, PRD, UX, arquitectura y revisión de código) y Sonnet para generar código y tareas mecánicas (Issues, `/registro-ia`). En la prueba de concepto se empieza con Sonnet y se pasa a Opus si se atasca. Se fija en la cabecera de subagentes, comandos o skills (`model:`), y `/registro-ia` toma el modelo real de las transcripciones. |
 | Artefactos de BMAD | Se quedan en su carpeta estándar (`_bmad-output/`) y con su estructura. `README.md` se compone a partir de ellos, y `docs/` solo guarda lo que BMAD no genera. |
 | Entrada de BMAD | La redacta el agente de la prueba de concepto al terminarla, con la visión y lo aprendido. |
-| Tickets | En GitHub Issues, creados por el agente a partir de las épicas e historias de BMAD: una épica por cada historia imprescindible, más una épica 0 con la base (validación de AD-5 y AD-6, esqueleto conectado, acceso y roles, servidor de ejemplo), sin funcionalidad de negocio; el reparto de los FR está en el PRD (§7.1). Siguiendo la plantilla del README: épica = Issue padre (`epica`), historia = sub-issue (`historia`) y un ticket por capa que toca cada historia (`backend`, `frontend` o `bd`). La épica 0 y la historia 1 al hito «Entrega 2»; el resto, a «Entrega final». |
+| Tickets | En GitHub Issues, creados por el agente a partir de las épicas e historias de BMAD: una épica por cada historia imprescindible, más una épica 0 con la base (validación de AD-5 y AD-6, esqueleto conectado, acceso y roles, servidor de ejemplo), sin funcionalidad de negocio; el reparto de los FR está en el PRD (§7.1). Siguiendo la plantilla del README: épica = Issue padre (`epica`), historia = sub-issue (`historia`) y un ticket por capa que toca cada historia (`backend`, `frontend` o `bd`). Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final». |
 | Seguimiento | Hitos de GitHub por entrega: Entrega 1, Entrega 2 y Entrega final. Desde la entrega 2, un Project de GitHub mínimo y público, con la columna de estado por defecto y sus flujos automáticos. BMAD manda sobre el estado de las historias y el tablero solo lo refleja. |
 | Registro de IA | `Prompts.md` lo mantiene el agente: un hook captura cada prompt y la skill `/registro-ia` redacta las entradas. El registro en bruto no se sube al repo. |
 | Material del curso | Las lecciones de LIDR no se suben al repo. |
@@ -74,7 +60,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 └── poc/                ← solo en la rama poc/pasarela hasta el 4 dic
 ```
 
-`src/`, `tests/` y `deploy/` llegan en la entrega 2. Cómo se reparten por dentro (pasarela, API, panel, servidor de ejemplo) lo decide la arquitectura de BMAD.
+`src/`, `tests/`, `db/`, `deploy/` y `.github/` llegan en la entrega 2; su reparto está en la arquitectura de BMAD (Structural Seed).
 
 ## Registro de IA
 
@@ -130,7 +116,7 @@ Se ejecuta al final de la sesión 1, de la prueba de concepto, del brief y el PR
 | 29-30 nov | 6. BMAD: épicas e historias, y tickets en GitHub Issues | Épica 0 (base) y una épica por historia imprescindible; comprobación de readiness de BMAD **antes** de crear los Issues; Issues de épica, historia y ticket por capa (backend, frontend y bd) |
 | 1-2 dic | 7. Coherencia y README | `README.md` compuesto y `Prompts.md` al día |
 | 3 dic | 8. Entrega | Rama `feature/entrega-1-fp` desde `main` y Typeform |
-| Desde el 4 dic | Entrega 2 (fecha por confirmar) | Fusionar `poc/pasarela` en `main` y crear el Project de GitHub. Corte mínimo: validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo e historia 1 de extremo a extremo; el resto del esqueleto entra con la primera historia que lo usa (PRD, §7.1) |
+| Desde el 4 dic | Entrega 2 (fecha por confirmar) | Fusionar `poc/pasarela` en `main` y crear el Project de GitHub. Corte mínimo: validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo y épica 1 (registrar un servidor) de extremo a extremo; el resto del esqueleto entra con la primera historia que lo usa (PRD, §7.1) |
 
 **Contenido de `docs/entrada-bmad.md`.** Lo redacta el agente de la sesión 2 como entrada del brief: resumen de la visión, resultados de la prueba de concepto y limitaciones encontradas (SDK, tiempos de espera), alcance y fuera de alcance del MVP, las cinco historias, las reglas de «Alcance y calendario» y lo que exige la entrega 1 (modelo de datos, API y tickets de backend, frontend y base de datos). Se guarda en `main`, porque es documentación y BMAD trabaja allí.
 

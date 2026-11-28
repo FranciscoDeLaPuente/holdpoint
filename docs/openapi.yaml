@@ -61,7 +61,7 @@ paths:
             example:
               name: gestor-tareas
               url: http://sample-server:8080/mcp
-              credential: token-de-prueba
+              credential: prueba-token-servidor-ejemplo
       responses:
         '201':
           description: Servidor registrado, con sus herramientas activas
@@ -203,7 +203,7 @@ paths:
                   tool: delete_task
                   server: gestor-tareas
                   arguments:
-                    id: 517
+                    id: 491
                   policy: 3
                   verdict:
                     value: 1
@@ -268,7 +268,7 @@ paths:
                   status: 3
                   heldAt: '2026-12-10T09:19:58.004Z'
                   expiresAt: '2026-12-10T09:24:58.004Z'
-                  decidedBy: Marta
+                  decidedBy: Lucía
                   decidedAt: '2026-12-10T09:21:39.870Z'
                   rejectionReason: No está duplicada, es de otro navegador
                   sessionGrant: false
@@ -348,7 +348,7 @@ paths:
                 - seq: 1053
                   toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
                   type: 7
-                  actor: Marta
+                  actor: Lucía
                   payload:
                     reason: No está duplicada, es de otro navegador
                   occurredAt: '2026-12-10T09:21:39.870Z'
@@ -358,7 +358,7 @@ paths:
                   actor: system
                   payload:
                     code: 15
-                    message: 'Rechazada por Marta: No está duplicada, es de otro navegador'
+                    message: 'Rechazada por Lucía: No está duplicada, es de otro navegador'
                   occurredAt: '2026-12-10T09:21:39.902Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
