@@ -2,12 +2,12 @@
 title: "DESIGN: Holdpoint"
 status: final
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 sources:
   - ../../prds/prd-holdpoint-2026-11-26/prd.md
   - ../../prds/prd-holdpoint-2026-11-26/addendum.md
 name: Holdpoint
-description: Panel web de escritorio de Holdpoint, dirección «Consola». Denso y técnico, neutros, monoespaciada para herramientas y argumentos, y color solo para los estados. Sin librería de componentes fijada.
+description: Panel web de escritorio de Holdpoint, dirección «Consola». Denso y técnico, neutros, monoespaciada para herramientas y argumentos, y color solo para los estados. Componentes propios sin librería, con catálogo en Storybook (arquitectura, AD-23); estos tokens son la fuente del tema.
 colors:
   # Modo claro
   fondo: '#F4F5F7'
@@ -214,12 +214,14 @@ components:
 
 Holdpoint es una torre de control: el panel sirve para vigilar agentes a ratos y decidir rápido con contexto. La dirección elegida es **Consola**, densa y técnica, cercana a Grafana o Linear: neutros en todo el chrome, monoespaciada solo para lo que viene del agente (herramienta y argumentos) y color reservado a los estados. Sin ilustraciones, degradados ni adornos. Se descartaron las direcciones Sereno y Torre por ser menos densas.
 
-No se fija librería de componentes: la decide la arquitectura, que mapea estos tokens sobre la que elija.
+Componentes propios sin librería, con catálogo en Storybook ([arquitectura, AD-23](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-23--panel-por-componentes-reutilizables)); estos tokens son la fuente del tema.
 
 Maquetas, en claro y oscuro:
 
 - Dirección Consola: [claro](mockups/direction-consola.html) · [oscuro](mockups/direction-consola-oscuro.html).
+- Entrar: [claro](mockups/key-login.html) · [oscuro](mockups/key-login-oscuro.html).
 - Bandeja: [claro](mockups/key-inbox.html) · [oscuro](mockups/key-inbox-oscuro.html).
+- Sesiones: [claro](mockups/key-sessions.html) · [oscuro](mockups/key-sessions-oscuro.html).
 - Sesión: [claro](mockups/key-session.html) · [oscuro](mockups/key-session-oscuro.html).
 - Servidores y alta: [claro](mockups/key-servers.html) · [oscuro](mockups/key-servers-oscuro.html).
 - Servidor: [claro](mockups/key-server.html) · [oscuro](mockups/key-server-oscuro.html).
@@ -289,8 +291,9 @@ Anatomía visual; el comportamiento está en [EXPERIENCE.md](EXPERIENCE.md#compo
   - **Resuelta** (`fila-peticion-resuelta`): sin acciones, texto en tenue y su estado. Sin opacidad.
 - **Insignia de veredicto:** siempre icono y texto («✔ Encaja», «✖ No encaja», «? No disponible»), seguida de la explicación en `meta`.
 - **Etiqueta de política:** «Política: permitir | bloquear | pedir aprobación», con borde y sin color de estado.
+- **Etiqueta «En curso»** (Sesiones y Sesión): mismo estilo que `etiqueta-politica`, con borde y sin color de estado.
 - **Selectores de política y clasificación:** control nativo con el estilo de `campo-texto`. A su lado, la marca «Propuesta» o «Manual» (`marca-politica`, sin color propio) y, tras guardar, «✔ Guardado» en `meta` y `{colors.encaja}`.
-- **Línea de tiempo de la Sesión:** línea vertical en `{colors.borde}`. Cada llamada es un bloque `fila-peticion` sin acciones, con sus eventos como pares etiqueta/valor (Política, Veredicto, Decisión, Resultado). Argumentos y respuesta en `bloque-codigo` plegable. El error que recibió el agente lleva la marca «Error de herramienta» en `{colors.no-encaja}`. Arriba, el resumen: una banda de `superficie` con pares etiqueta/valor.
+- **Línea de tiempo de la Sesión:** línea vertical en `{colors.borde}`. Cada llamada es un bloque `fila-peticion` sin acciones, con sus eventos como pares etiqueta/valor (Política, Veredicto, Decisión, Resultado). Argumentos y respuesta en `bloque-codigo` plegable. El error que recibió el agente lleva la marca «Error para el agente» en `{colors.no-encaja}`, y el que marcó el propio servidor (`isError`), «Error del servidor» con el mismo estilo. «Retenida por la política» o «Retenida por el supervisor» va en `meta` al principio de la Decisión, y la marca «Permiso de sesión», junto a la política, en `marca-politica`. Arriba, el resumen: una banda de `superficie` con pares etiqueta/valor.
 - **Navegación:** `navegacion-elemento-activo`; la Bandeja lleva `insignia-contador`.
 - **Indicador de conexión:** «● En vivo» (`indicador-en-vivo`) o «● Reconectando» (`indicador-reconectando`). La banda «Sin conexión en tiempo real» usa `{colors.no-disponible-fondo}`.
 - **Estado de la llamada retenida:** icono y texto con los tokens `estado-*`.
