@@ -120,7 +120,7 @@ erDiagram
   }
 ```
 
-Además está la tabla `data_protection_keys`, que pertenece a la api: el esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`, para las claves de la cookie (AD-14).
+Además está la tabla `data_protection_keys`, que pertenece al bff: el esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`, para las claves de la cookie (AD-14).
 
 ## Relaciones
 
@@ -139,20 +139,20 @@ Además está la tabla `data_protection_keys`, que pertenece a la api: el esquem
 
 ## Propiedad
 
-Cada tabla tiene un único servicio escritor (AD-3), y la migración lo impone con roles de PostgreSQL (`hp_gateway`, `hp_api`).
+Cada tabla tiene un único servicio escritor (AD-3), y la migración lo impone con roles de PostgreSQL (`hp_gateway`, `hp_bff`).
 
 | Tabla | Escribe | Lee | Notas |
 | --- | --- | --- | --- |
-| `servers` | gateway | api, sin `credential_encrypted` | `hp_api` no tiene `SELECT` sobre esa columna (AD-10) |
-| `tools` | gateway | api | Lo que declara el servidor. Se actualiza al volver a leer las herramientas |
-| `tool_settings` | api | gateway | Solo hay fila si el administrador cambió algo |
-| `settings` | api | gateway | Una sola fila (`id = 1`), creada por la migración con `max_wait_minutes = 5` |
-| `data_protection_keys` | api | api | |
-| `sessions` | gateway | api | |
-| `tool_calls` | gateway | api | |
-| `held_calls` | la gateway inserta; los dos cambian el estado | los dos | Excepción 1 de AD-3, solo con las transiciones de AD-4. La api escribe `decided_by`, `decided_at`, `rejection_reason` y `session_grant`; la gateway escribe `lease_until` y `decided_at` al caducar o cancelar |
-| `session_grants` | api | gateway | Excepción 3 de AD-3. `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` |
-| `session_events` | los dos, solo insertan | api | Excepción 2 de AD-3. La api inserta `CallApproved` y `CallRejected`; la gateway, el resto |
+| `servers` | gateway | bff, sin `credential_encrypted` | `hp_bff` no tiene `SELECT` sobre esa columna (AD-10) |
+| `tools` | gateway | bff | Lo que declara el servidor. Se actualiza al volver a leer las herramientas |
+| `tool_settings` | bff | gateway | Solo hay fila si el administrador cambió algo |
+| `settings` | bff | gateway | Una sola fila (`id = 1`), creada por la migración con `max_wait_minutes = 5` |
+| `data_protection_keys` | bff | bff | |
+| `sessions` | gateway | bff | |
+| `tool_calls` | gateway | bff | |
+| `held_calls` | la gateway inserta; los dos cambian el estado | los dos | Excepción 1 de AD-3, solo con las transiciones de AD-4. El bff escribe `decided_by`, `decided_at`, `rejection_reason` y `session_grant`; la gateway escribe `lease_until` y `decided_at` al caducar o cancelar |
+| `session_grants` | bff | gateway | Excepción 3 de AD-3. `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` |
+| `session_events` | los dos, solo insertan | bff | Excepción 2 de AD-3. El bff inserta `CallApproved` y `CallRejected`; la gateway, el resto |
 
 ## Tablas
 
@@ -241,7 +241,7 @@ Sesión de un agente (AD-6).
 | `agent_name` | `text` | No | UNIQUE parcial (`agent_name`) `WHERE kind = 2` (`Implicit`) | Agente autenticado por su token (FR-10). Una sesión implícita por agente. `SessionResolver` solo acepta identificadores de sesión del mismo agente |
 | `current_goal` | `text` | Sí | CHECK `(kind = 1) = (current_goal IS NOT NULL)`, con 1 = `Declared` | Último objetivo declarado (FR-9). Siempre `NULL` en `Implicit` |
 | `started_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
-| `last_activity_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | La api la usa para calcular `isActive`: hay actividad en los últimos 15 minutos o alguna llamada en curso |
+| `last_activity_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | El bff la usa para calcular `isActive`: hay actividad en los últimos 15 minutos o alguna llamada en curso |
 
 **Índices:**
 - `sessions_pkey` (`id`): clave primaria
@@ -339,8 +339,8 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 | `PolicyApplied` (3) | gateway | `{ classification, policy, policySource, sessionGrantApplied }` |
 | `VerdictIssued` (4) | gateway | `{ verdict, explanation }`, o `{ verdict: null, skipReason }`, con `VerdictSkipReason` |
 | `CallHeld` (5) | gateway | `{ expiresAt }` |
-| `CallApproved` (6) | api | `{ sessionGrant }` |
-| `CallRejected` (7) | api | `{ reason }` |
+| `CallApproved` (6) | bff | `{ sessionGrant }` |
+| `CallRejected` (7) | bff | `{ reason }` |
 | `CallExpired` (8) | gateway | `{}` |
 | `CallCancelledByAgent` (9) | gateway | `{ cause }`, con `CancellationCause` |
 | `CallAbandoned` (10) | gateway | `{}`: aprobada o en curso, pero ya nadie la esperaba (AD-17, AD-18) |
@@ -349,7 +349,7 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 
 ### `data_protection_keys`
 
-Claves de la cookie del panel (AD-14). Esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`; solo la usa la api.
+Claves de la cookie del panel (AD-14). Esquema estándar de `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`; solo la usa el bff.
 
 | Columna | Tipo | Nulo | Restricciones | Descripción |
 | --- | --- | --- | --- | --- |

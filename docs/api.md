@@ -1,17 +1,17 @@
 # API
 
-Contratos entre las piezas de Holdpoint para el MVP. Los tres endpoints principales, uno por cada historia del núcleo, están también en formato OpenAPI 3.1 en [openapi.yaml](openapi.yaml). El código es la fuente de verdad del contrato (AD-20): desde la entrega 2, `openapi.yaml` lo genera la api, y la parte REST de este documento se reduce a la lista de rutas y roles. Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
+Contratos entre las piezas de Holdpoint para el MVP. Los tres endpoints principales, uno por cada historia del núcleo, están también en formato OpenAPI 3.1 en [openapi.yaml](openapi.yaml). El código es la fuente de verdad del contrato (AD-20): desde la entrega 2, `openapi.yaml` lo genera el bff, y la parte REST de este documento se reduce a la lista de rutas y roles. Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
 
 | Superficie | Quién la usa | Puerto | Autenticación |
 | --- | --- | --- | --- |
 | [MCP de la gateway](#mcp-de-la-gateway) | Agentes | `gateway:8080/mcp`, publicado | `Authorization: Bearer` (AD-14) |
-| [API REST del panel](#api-rest-del-panel) | Panel | `panel:8081/api`, publicado (nginx → api) | Cookie y rol |
+| [API REST del panel](#api-rest-del-panel) | Panel | `panel:8081/api`, publicado (nginx → bff) | Cookie y rol |
 | [Tiempo real](#tiempo-real) | Panel | `panel:8081/hubs/panel` | La misma cookie |
-| [Internas](#internas) | api → gateway, gateway → supervisor | `gateway:8090`, `supervisor`, solo en la red interna | `X-Holdpoint-Service-Key` |
+| [Internas](#internas) | bff → gateway, gateway → supervisor | `gateway:8090`, `supervisor`, solo en la red interna | `X-Holdpoint-Service-Key` |
 
 Convenciones:
 - JSON en camelCase.
-- **Enumerados como números**, con el valor que declara [Enumerados](modelo-datos.md#enumerados) y que define `Holdpoint.Domain` (AD-9). Gateway, api y supervisor usan esa biblioteca, y el panel, su fichero generado `enums.ts`. En este documento se escribe el nombre del enumerado y, si hace falta, el valor: `verdict: Verdict` o `status=1` (`Pending`).
+- **Enumerados como números**, con el valor que declara [Enumerados](modelo-datos.md#enumerados) y que define `Holdpoint.Domain` (AD-9). Gateway, bff y supervisor usan esa biblioteca, y el panel, su fichero generado `enums.ts`. En este documento se escribe el nombre del enumerado y, si hace falta, el valor: `verdict: Verdict` o `status=1` (`Pending`).
 - Fechas en ISO 8601 UTC.
 - Errores con `ProblemDetails` (RFC 9457): `{ type, title, status, detail, code, codeDesc }`, más `reason` y `reasonDesc` en los fallos de conexión. `code` y `reason` son números y `codeDesc` y `reasonDesc` su texto declarado ([Códigos de error](#códigos-de-error)). El panel traduce por el número; `detail` es solo para diagnóstico.
 
@@ -194,7 +194,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 
 ## Tiempo real
 
-Hub de SignalR `/hubs/panel`, con la misma cookie. El panel lo abre al entrar, sea cual sea la pantalla, porque el contador de pendientes y los avisos funcionan en todas. Con varias réplicas de la api, el backplane va en Redis.
+Hub de SignalR `/hubs/panel`, con la misma cookie. El panel lo abre al entrar, sea cual sea la pantalla, porque el contador de pendientes y los avisos funcionan en todas. Con varias réplicas del bff, el backplane va en Redis.
 
 | Servidor → cliente | Grupo | Datos | Cuándo |
 | --- | --- | --- | --- |
@@ -212,7 +212,7 @@ Los usuarios con rol Approver entran en `approvers` al conectar. Al reconectar, 
 
 Los mensajes de Redis y quién los publica están en AD-2. Todos llevan `{ "id": "<uuid>" }` y solo hacen de timbre.
 
-### Gateway (para la api), en `:8090`
+### Gateway (para el bff), en `:8090`
 
 | Método y ruta | Cuerpo → respuesta |
 | --- | --- |

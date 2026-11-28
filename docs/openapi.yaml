@@ -9,7 +9,7 @@ info:
     tiempo real y las API internas, está en docs/api.md.
 
     El código es la fuente de verdad (AD-20). Hasta la entrega 2 este fichero
-    está escrito a mano y es el objetivo; desde entonces lo genera la api al
+    está escrito a mano y es el objetivo; desde entonces lo genera el bff al
     compilar, una prueba de contrato lo comprueba en CI y no se edita a mano.
 
     Convenciones:
@@ -24,7 +24,7 @@ info:
       un rol: sin sesión responde 401 y sin el rol, 403.
 servers:
   - url: http://localhost:8081
-    description: Panel en local con Docker Compose (nginx hace de proxy de /api hacia la api)
+    description: Panel en local con Docker Compose (nginx hace de proxy de /api hacia el bff)
 tags:
   - name: servers
     description: Historia 1. Registrar un servidor MCP y ver sus herramientas
@@ -43,7 +43,7 @@ paths:
       operationId: registerServer
       summary: Registrar un servidor MCP
       description: |
-        Rol: administrador (FR-3). La api reenvía el alta a la gateway por la
+        Rol: administrador (FR-3). El bff reenvía el alta a la gateway por la
         red interna (AD-10). La gateway se conecta al servidor, lee sus
         herramientas con `tools/list`, calcula su clasificación y guarda todo
         en una sola transacción. Si algo falla, no se guarda nada.
@@ -157,7 +157,7 @@ paths:
         Con `sessionGrant: true`, la herramienta queda permitida el resto de
         la sesión (FR-15); el supervisor sigue revisando cada llamada.
 
-        Después del COMMIT, la api avisa a la gateway por Redis, y la gateway
+        Después del COMMIT, el bff avisa a la gateway por Redis, y la gateway
         reenvía la llamada al servidor y devuelve el resultado al agente
         (AD-17). Esta respuesta no espera a ese resultado.
       parameters:
