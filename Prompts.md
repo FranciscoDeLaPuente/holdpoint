@@ -12,14 +12,16 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | Claude Code (CLI) en WSL | Trabajo en el repositorio: arnés, prueba de concepto, documentación con BMAD y, en la entrega 2, el código |
 | GitHub CLI (`gh`), lanzado desde Claude Code | Etiquetas, Issues y hitos del repositorio (la API de hitos con `gh api`) |
 | `tmux` y `claude -p`, lanzados desde Claude Code | Probar la pasarela con un Claude Code real, en modo no interactivo y en una sesión interactiva |
-| BMAD Method 6.12.4 (módulo BMM) | Método para brief, PRD, UX, arquitectura, épicas e historias, a partir de la sesión 3 |
+| BMAD Method 6.12.4 (módulo BMM) | Método para brief, PRD, UX, arquitectura, épicas e historias, a partir de la sesión 3; en la revisión de coherencia, también su mesa de agentes (party mode) y la personalización de `bmad-build` |
+| gitleaks 8.30.1, desde los hooks de git | Rechazar cualquier commit con secretos; se pasó también por todo el historial del repositorio |
+| Chromium sin interfaz, desde un script del arnés | Comprobar las maquetas y generar las capturas de las pantallas para el README |
 
 **Modelos**
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154). Previsto también para la revisión de código |
-| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. Previsto también para Issues y `/registro-ia` |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores). Previsto también para la revisión de código |
+| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). Previsto también para Issues y `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
@@ -33,17 +35,23 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 - En la sesión 4 se usó `bmad-ux`, que separa el aspecto (`DESIGN.md`, con tokens) del comportamiento (`EXPERIENCE.md`). Las opciones visuales y las maquetas se generaron en HTML con subagentes y se comprobaron con capturas de Chrome sin interfaz. La revisión se hizo con la rúbrica de BMAD en un subagente aislado.
 - En la sesión 5 se usó `bmad-architecture` en modo guiado: las decisiones de peso se presentaron con sus alternativas y las eligió Francisco. Cada decisión, versión y suposición quedó en la `.memlog.md`. Las versiones y el soporte del SDK de MCP se comprobaron en la web con subagentes. La revisión final la hicieron cinco subagentes en paralelo y aislados: contraste con el PRD, contraste con la UX, lista de calidad de BMAD, verificación de tecnologías y un ataque adversarial. Esa revisión encontró que la revisión 2026-07-28 de MCP elimina `Mcp-Session-Id`, y la decisión de sesión se rehízo.
 - Un hook `pre-commit` de git y el `PreToolUse` de Claude Code rechazan los commits directos en `main`; los cambios se integran con `git merge --no-ff`.
+- En la revisión de coherencia se añadieron:
+  - **TDD obligatorio** con `bmad-customize`: una personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. Un subagente aislado escribe una prueba por criterio de aceptación y la ve fallar; otro implementa sin tocarlas; el orquestador comprueba los hashes de las pruebas y ejecuta la suite.
+  - **Protección de secretos en cuatro capas:** `permissions.deny` y bloqueo por shell en Claude Code, gitleaks en el hook `pre-commit`, gitleaks en CI (entrega 2) y un revisor `secrets-hunter` añadido a la revisión de BMAD.
+  - **Revisiones con subagentes aislados:** cuatro revisores en paralelo (producto, PRD frente a UX, arquitectura y datos con API) y, al final, la mesa de los cinco agentes de BMAD (`bmad-party-mode`) limitada a pulir, con la regla de calendario y alcance.
+  - **Un script del arnés** (`.claude/scripts/capturas-ux.py`) que regenera las capturas del README desde las maquetas.
+  - Los hooks se aplicaron también al propio agente: bloquearon dos comandos que nombraban la salida de emergencia y uno cuyo mensaje de commit nombraba el fichero de entorno, y un asunto de 73 caracteres.
 
 **Fases del ciclo de vida**
 
 | Fase | Estado |
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
-| Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de cinco pantallas), arquitectura con BMAD (19 decisiones), modelo de datos (`docs/modelo-datos.md`) y API (`docs/api.md`) |
+| Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`) |
 | Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
-| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Previstas: `/revision-adversarial` y tests E2E de la entrega final |
+| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final |
 | Despliegue | Diseñado: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura). Se implementa en la entrega 2 |
-| Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y registro automático de la IA |
+| Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
 
 ## Registro por hitos
 
@@ -219,6 +227,59 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Commits:** `fdbbad3` arquitectura, modelo de datos y API; `84630ac` el PRD y la UX remiten a las decisiones de arquitectura, en la rama `docs/arquitectura`.
 
+### 2026-11-28 · Revisión de coherencia antes de las historias
+
+**Qué se hizo:** una sesión propia, en la rama `docs/revision-coherencia`, para revisar y alinear todo lo documentado antes de generar las épicas e historias.
+
+- **Revisión inicial y correcciones del modelo:**
+  - nombres de las herramientas en inglés;
+  - recarga de la Bandeja cada 15 s;
+  - épica 0 de esqueleto;
+  - modelo de datos con todas las columnas, restricciones e índices;
+  - claves foráneas con el nombre de la tabla;
+  - enumerados numéricos con una sola definición en `Holdpoint.Domain`;
+  - errores con `code`/`codeDesc` y `reason`/`reasonDesc`;
+  - intercalación sin mayúsculas ni acentos en `servers.name`, y UTF8 con orden ICU;
+  - qué hace la gateway con cada método MCP.
+- **Arquitectura:** cinco decisiones nuevas:
+  - AD-20, el código genera el contrato OpenAPI;
+  - AD-21, la api pasa a ser el BFF del panel, en capas;
+  - AD-22, todo el SQL en `db/`, con Dapper y DbUp, sin EF Core;
+  - AD-23, panel por componentes reutilizables con Storybook;
+  - AD-24, protección de secretos en cuatro capas.
+- **Proceso:** TDD obligatorio impuesto a `bmad-build`; tres endpoints en OpenAPI; maquetas de Entrar y Sesiones con `bmad-ux`, y capturas de las ocho pantallas para el README.
+- **Segunda revisión.** Cuatro subagentes revisaron en paralelo producto, PRD frente a UX, arquitectura y datos con API, y encontraron unos 70 huecos. Francisco decidió los ocho que eran suyos y el resto se corrigió en cinco bloques. Para terminar, una mesa de los cinco agentes de BMAD (party mode), con la regla de calendario y alcance y sin añadir capacidades, propuso siete correcciones de viabilidad, que se aplicaron.
+
+**Herramienta y modelos:** Claude Code (CLI) en WSL con BMAD 6.12.4 (`bmad-customize`, `bmad-ux`, `bmad-party-mode`) y gitleaks.
+- Claude Opus 5.5 en la sesión (616 respuestas) y en seis subagentes (197): los cuatro revisores y los dos editores de los bloques de datos y de UX.
+- Claude Sonnet 5.5 en el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas).
+
+**Prompts clave:**
+
+1. «los valores definidos para una columna, enumerdos, debenser numero con valor declarado de cada numero» → enumerados `smallint` desde 1 con su tabla de valores. Siguiente prompt: «lo enumerados pasan al API. en la biblioteca de domino se incorporan los enumerados […] Todos comparten la misma definición y conocen su significado» → una sola definición en `Holdpoint.Domain` y un `enums.ts` generado para el panel (AD-9).
+2. «quiero Separar todas las SQL del código. deben tener una parte propia, donde poder consultarlas y revisarlas sin ir a buscarlas por el código» → AD-22: `db/migrations` con DbUp y `db/queries` con Dapper, y EF Core fuera.
+3. «queiro que las pruebas las genere una subagente aislado del contexto. Quiero una prueba por cada criterio de aceptación. COn el ciclo completo de TDD […]» → personalización de `bmad-build` y `bmad-build-auto` con las fases Red y Green-Refactor y la comprobación por hashes.
+4. «haz otra revision deoherencia. busca huecos he incoherencias. Antes de generar las stories todo tiene que estar lo mas alienado posible […]» → cuatro revisores en paralelo, unos 70 hallazgos y cinco bloques de corrección.
+5. «pidele a BMAD que haga un party mode de revision de coherencia […] que no intenten añadir nuevas capabilities ni aumentar el esfuerzo […]» → siete correcciones de viabilidad, entre ellas secuenciar la épica 0 y fijar el corte de la entrega 2.
+
+**Criterio humano:**
+
+- **Claves foráneas con el nombre de la tabla:** es más claro y simplifica mucho aplicar scripts sobre el modelo de datos; son totalmente reconocibles y manipulables.
+- **Enumerados numéricos:** los números son deterministas, sin mayúsculas, minúsculas, acentos ni idioma. Además son más fáciles para aplicar filtros y más eficientes en índices y búsquedas.
+- **Errores con código numérico y descripción:** un proceso automático distingue el código sin posibilidad de fallo; la descripción puede cambiar, el código se mantiene.
+- **El código como fuente de verdad del OpenAPI:** es más fiable. El contrato sale del código: no miente si difiere, no engaña ni se desfasa.
+- **BFF en capas:** orden, separación y legibilidad. Dividir responsabilidades; las capas hay que mantenerlas, pero con agentes mantenerlas es barato.
+- **El SQL fuera del código:** el SQL directo es más eficiente y más transparente: sabes exactamente lo que hace, sin una capa de conversión que cambia cosas y provoca errores invisibles. Sacarlo del código ayuda a controlarlo, revisarlo y refactorizarlo, y aligera mucho una migración a otro motor.
+- **Panel por componentes con catálogo:** obliga a reutilizar sin reinventar. Es como centralizar código: se cambia en uno y el efecto llega a todos.
+- **Pruebas de un subagente aislado:** para que no se vean afectadas por la implementación. Si el subagente ve la implementación, crea pruebas que la confirman. Se quiere probar el «qué» (los criterios de aceptación), no el «cómo».
+- **Secretos con gitleaks obligatorio:** la fuga de secretos es un error de seguridad gravísimo, y en desarrollo es habitual dejar claves olvidadas. El primer enemigo de la seguridad es la vagancia y la desidia; hay que bloquearlo o se vuelve un caos. Aquí la disciplina no es negociable.
+- **Mesa de agentes de BMAD:** los agentes de BMAD generaron los documentos de partida y son los que los van a implementar. Su visión es necesaria para que las fases siguientes vayan lo más suaves posible.
+- **Maquetas que faltaban hechas por BMAD y no a mano:** así se garantiza la coherencia con el resto de la UX.
+- **Issues según la plantilla del README:** épica, historia y un ticket por capa (backend, frontend, bd), porque hay que seguir el README de la entrega.
+- **Otras correcciones de Francisco:** pidió ver los índices y los valores por defecto, que no encontraba; quitar los punto y coma del diagrama Mermaid; y dejar en líneas futuras, en lugar de construirla, la política propuesta configurable.
+
+**Commits:** 26 en la rama `docs/revision-coherencia`, del `9052da9` al `456fa1d`. Entre ellos: `f319971` y `422c167` modelo de datos y API; `8b2d7fc` OpenAPI; `47b8e8c`, `8da569c`, `0812be3`, `35b0c9b` y `d6b3ee7` AD-20 a AD-24; `222a6bc` y `1f3a4b0` TDD en BMAD; `8e9e6c4` protección de secretos; `b09da2c` maquetas; `8d8ee5a`, `06d7fcb`, `4acf51c` y `fe70d4f` los bloques de la segunda revisión; `456fa1d` la mesa de BMAD.
+
 ## Índice
 
 1. [Descripción general del producto](#1-descripción-general-del-producto)
@@ -257,15 +318,15 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 2:** (sesión 5) «con biblioteca. pregunta 7 un único servicio que escribe en cada tabla, la pasarela como dueña de servidores y credenciales, y la credencial cifrada.» → biblioteca de dominio compartida y propiedad de los datos (AD-3, AD-9, AD-10).
 
-**Prompt 3:**
+**Prompt 3:** (revisión de coherencia) «quiero Separación de capa de presentacion, transformers y controllers. bff» → la api pasa a ser el BFF del panel, con controllers, presentación, transformers, servicios y datos (AD-21).
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
 **Prompt 1:** (sesión 1, Claude Code) «Lee docs/plan-arranque.md y ejecuta la sesión 1. Antes de tocar nada, dame el plan paso a paso y dime qué necesitas de mí […]» → estructura del repositorio y arnés del proyecto.
 
-**Prompt 2:**
+**Prompt 2:** (revisión de coherencia) «quiero Separar todas las SQL del código. deben tener una parte propia […]» → carpeta `db/` con migraciones y consultas, sin EF Core (AD-22).
 
-**Prompt 3:**
+**Prompt 3:** (revisión de coherencia) «IU por componentes reutilizables» → panel en tres capas (`ui/`, `components/`, `pages/`) con catálogo en Storybook (AD-23).
 
 ### **2.4. Infraestructura y despliegue**
 
@@ -277,7 +338,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### **2.5. Seguridad**
 
-**Prompt 1:**
+**Prompt 1:** (revisión de coherencia) «como vamos a hacer la proteccion de secretos, la implementa bmad?» → protección en cuatro capas: arnés de Claude Code, gitleaks en el commit, gitleaks en CI y revisor de secretos en BMAD (AD-24).
 
 **Prompt 2:**
 
@@ -285,9 +346,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### **2.6. Tests**
 
-**Prompt 1:**
+**Prompt 1:** (revisión de coherencia) «bmad aplica tdd?» → se comprobó que BMAD declara TDD en la persona del desarrollador, pero su flujo no lo impone.
 
-**Prompt 2:**
+**Prompt 2:** (revisión de coherencia) «queiro que las pruebas las genere una subagente aislado del contexto. Quiero una prueba por cada criterio de aceptación […]» → TDD obligatorio en `bmad-build` con un autor de pruebas aislado y comprobación por hashes.
 
 **Prompt 3:**
 
@@ -297,9 +358,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (sesión 5) «11 : tabla de estado + registro de eventos. La s2 reglas tambien.» → tablas de estado más un registro de eventos de solo inserción, con el cambio y su evento en la misma transacción (AD-13, `docs/modelo-datos.md`).
 
-**Prompt 2:**
+**Prompt 2:** (revisión de coherencia) «las claves agenas se componen con el nombre literal de la tabla a la que se refieren. p.e. fk a la tabla `sessions` -> `sessions_id`» → convención de claves foráneas en todo el modelo.
 
-**Prompt 3:**
+**Prompt 3:** (revisión de coherencia) «los valores definidos para una columna, enumerdos, debenser numero con valor declarado de cada numero» → enumerados `smallint` con su tabla de valores.
 
 ---
 
@@ -307,9 +368,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (sesión 5) «9 : la 3 propuestas.» → tres canales de autenticación: cookie para el panel, Bearer para los agentes y clave interna entre servicios (AD-14, `docs/api.md`).
 
-**Prompt 2:**
+**Prompt 2:** (revisión de coherencia) «tomamos el standar de http: `code` numerico, `code_desc` texto declarado. […]» → errores con `code`/`codeDesc` y `reason`/`reasonDesc`.
 
-**Prompt 3:**
+**Prompt 3:** (revisión de coherencia) «si, aplícalo. el código es la fuente de verdad. Haz el commit» → el código genera `docs/openapi.yaml`, con un hook que avisa y una prueba de contrato en CI (AD-20).
 
 ---
 
@@ -325,7 +386,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### 6. Tickets de Trabajo
 
-**Prompt 1:**
+**Prompt 1:** (revisión de coherencia) «tenemos que seguir el readme» → épica como Issue padre, historia como sub-issue y un ticket por capa (backend, frontend, bd).
 
 **Prompt 2:**
 
