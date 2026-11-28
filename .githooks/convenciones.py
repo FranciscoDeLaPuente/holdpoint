@@ -33,6 +33,12 @@ VAR_PERMITIR_MAIN = "HOLDPOINT_PERMITIR_MAIN"
 # Igual, para saltarse gitleaks ante un falso positivo que no se pueda marcar de otra forma.
 VAR_OMITIR_GITLEAKS = "HOLDPOINT_OMITIR_GITLEAKS"
 VARS_EMERGENCIA = (VAR_PERMITIR_MAIN, VAR_OMITIR_GITLEAKS)
+# Ficheros de secretos que Claude Code no puede tocar por shell (AD-24, capa 1);
+# .env.example sí, porque solo tiene valores de prueba.
+RE_FICHERO_SECRETO = re.compile(
+    r"(?<![\w.-])\.env(?:\.(?!example\b)[\w.-]+)?(?![\w.-])"
+    r"|[\w./-]+\.(?:pem|key)\b"
+)
 
 RE_RAMA = re.compile(
     r"^(main"
@@ -220,6 +226,10 @@ def revisar_comando(comando, cwd=None):
         if var in comando:
             return [f"El comando menciona {var}: esa salida de emergencia es solo "
                     f"para una persona en su terminal."]
+    m = RE_FICHERO_SECRETO.search(comando)
+    if m:
+        return [f"El comando nombra «{m.group(0)}», un fichero con secretos: Claude Code no "
+                f"los lee ni los modifica (AD-24). Usa .env.example para los valores de prueba."]
     try:
         partes = segmentos(comando)
     except ValueError:

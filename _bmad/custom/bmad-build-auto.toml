@@ -7,9 +7,9 @@
 
 persistent_facts = [
   "TDD obligatorio. Red, green, refactor — in that order. No task complete without passing tests.",
-  "Al planificar (step-02), numera los criterios de aceptación de la spec como AC-1, AC-2… en `**Acceptance Criteria:**`, en formato Given/when/then. Cada criterio tiene que poder comprobarse con una prueba automática; si uno no puede, pregunta a la persona antes de aprobar la spec.",
+  "Al planificar (step-02), numera los criterios de aceptación de la spec como AC-1, AC-2… en `**Acceptance Criteria:**`, en formato Given/when/then. Cada criterio tiene que poder comprobarse con una prueba automática; si uno no puede, HALT con status `blocked` y blocking condition `tdd: criterio no comprobable`.",
   "Una prueba por cada criterio de aceptación, nombrada con su id (por ejemplo `AC3_rechaza_si_ya_esta_resuelta`). La escribe el autor de pruebas, un subagente aislado que solo lee la spec y su `context:`; nunca el implementador.",
-  "Las pruebas de la fase Red quedan congeladas: el implementador no las modifica, no las borra y no las marca como omitidas. Solo el autor de pruebas puede cambiarlas, y solo con el visto bueno de la persona.",
+  "Las pruebas de la fase Red quedan congeladas: el implementador no las modifica, no las borra y no las marca como omitidas. Solo el autor de pruebas puede cambiarlas, y nunca en este modo desatendido: si hace falta, HALT con status `blocked` y blocking condition `tdd: prueba discutida`.",
   "En la revisión (step-04), un hallazgo `patch` que exija cambiar una prueba se envía al autor de pruebas, no al implementador. El implementador solo corrige código de producción.",
   "Antes de marcar una tarea `[x]` y antes de cerrar la historia, ejecuta tú la suite completa. Con cualquier prueba en rojo, la tarea no está completa.",
 ]
@@ -29,7 +29,7 @@ Ejecuta el ciclo TDD en tres fases, en este orden y sin solaparlas. Anota los id
 >
 > Informa: tabla criterio → fichero y nombre de la prueba, y la salida de la ejecución en rojo.
 
-Comprueba el informe: cada criterio tiene exactamente una prueba y todas fallan por la razón esperada. Si un criterio no se puede probar o falta su prueba, PARA y pregunta a la persona: nada se implementa sin su prueba. Guarda la lista de ficheros de prueba como {test_files} y el hash SHA-256 de cada uno.
+Comprueba el informe: cada criterio tiene exactamente una prueba y todas fallan por la razón esperada. Si un criterio no se puede probar o falta su prueba, HALT con status `blocked` y blocking condition `tdd: criterio sin prueba`: nada se implementa sin su prueba. Guarda la lista de ficheros de prueba como {test_files} y el hash SHA-256 de cada uno.
 
 **2. Green y refactor: implementador.** Lanza otro subagente sin contexto previo con este prompt:
 
@@ -46,7 +46,7 @@ Comprueba el informe: cada criterio tiene exactamente una prueba y todas fallan 
 **3. Comprobación final (tú).**
 - Compara el hash de cada fichero de {test_files} con el de la fase Red. Si alguno cambió, deshaz ese cambio y vuelve al implementador con «No puedes cambiar las pruebas».
 - Ejecuta tú la suite completa. Ninguna tarea se marca `[x]` sin todas las pruebas en verde.
-- Si el implementador dice que una prueba es incorrecta, PARA y pregunta a la persona. Si la persona le da la razón, la corrige el autor de pruebas, con el mismo subagente si sigue disponible, y se vuelve a la fase Green.
+- Si el implementador dice que una prueba es incorrecta, HALT con status `blocked` y blocking condition `tdd: prueba discutida`, con el motivo del implementador y la prueba. Una persona decide después, fuera de este modo.
 """
 
 # Capa 4 de AD-24: revisor de secretos, en la revisión normal y en la de un solo paso.

@@ -7,6 +7,7 @@
 
 persistent_facts = [
   "TDD obligatorio. Red, green, refactor — in that order. No task complete without passing tests.",
+  "Toda historia o cambio con código de producción va por la ruta completa (`route: 'dispatch'`), aunque sea pequeño: la ruta de un solo paso (`oneshot`) no pasa por el ciclo TDD y solo se usa para cambios sin código de producción (documentación, configuración, textos).",
   "Al planificar (step-02), numera los criterios de aceptación de la spec como AC-1, AC-2… en `**Acceptance Criteria:**`, en formato Given/when/then. Cada criterio tiene que poder comprobarse con una prueba automática; si uno no puede, pregunta a la persona antes de aprobar la spec.",
   "Una prueba por cada criterio de aceptación, nombrada con su id (por ejemplo `AC3_rechaza_si_ya_esta_resuelta`). La escribe el autor de pruebas, un subagente aislado que solo lee la spec y su `context:`; nunca el implementador.",
   "Las pruebas de la fase Red quedan congeladas: el implementador no las modifica, no las borra y no las marca como omitidas. Solo el autor de pruebas puede cambiarlas, y solo con el visto bueno de la persona.",
