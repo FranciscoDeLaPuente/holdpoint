@@ -95,3 +95,4 @@ Los hooks de git (`commit-msg` y `pre-commit`) se activan una vez tras clonar co
 
 - Propias: `/registro-ia [hito]` actualiza `Prompts.md`; `/revision-adversarial [rama base]` hace una revisión hostil del diff de la rama, en contexto aislado con Opus, y solo informa.
 - Las de BMAD empiezan por `bmad-`. El punto de entrada es `/bmad-help`.
+- BMAD se queda en la 6.12.4, la última estable. No se actualiza a la 7 (alfa, retira `bmad-create-epics-and-stories`) hasta que sea estable y pase la entrega final. Sus fallos conocidos se parchean desde `_bmad/custom/`, nunca editando `_bmad/` ni las skills. Hoy hay uno: `bmad-create-epics-and-stories` no encuentra el PRD ni la arquitectura en sus carpetas por ejecución (issues #2885 y #3189), y `_bmad/custom/bmad-create-epics-and-stories.toml` se los da.
