@@ -26,12 +26,12 @@ Navegación lateral (Bandeja, Servidores, Sesiones, Ajustes) con el usuario, sus
 
 | Pantalla | Ruta | Rol | Contenido | FR |
 | --- | --- | --- | --- | --- |
-| Entrar | `/login` | Ninguno | Usuario, contraseña y error | FR-1 |
+| Entrar ([maqueta](mockups/key-login.html)) | `/login` | Ninguno | Usuario, contraseña y error | FR-1 |
 | Bandeja ([maqueta](mockups/key-inbox.html)) | `/inbox`, `/inbox?call={id}` | Responsable | Peticiones pendientes y «Resueltas» | FR-13 a FR-19, FR-21 |
 | Servidores ([maqueta](mockups/key-servers.html)) | `/servers` | Administrador | Nombre, URL y número de herramientas; «Registrar servidor» | FR-3 |
 | Alta de servidor ([maqueta](mockups/key-servers.html)) | `/servers/new` | Administrador | Formulario de alta | FR-3 |
 | Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
-| Sesiones | `/sessions` | Auditor o responsable | Agente, objetivo, inicio, número de llamadas y porcentaje de aprobación humana | FR-10, FR-22 |
+| Sesiones ([maqueta](mockups/key-sessions.html)) | `/sessions` | Auditor o responsable | Agente, objetivo, inicio, número de llamadas y porcentaje de aprobación humana | FR-10, FR-22 |
 | Sesión ([maqueta](mockups/key-session.html)) | `/sessions/{id}` | Auditor o responsable | Resumen y línea de tiempo | FR-9, FR-12, FR-21, FR-23 |
 | Ajustes ([maqueta](mockups/key-settings.html)) | `/settings` | Administrador | Espera máxima | FR-16 |
 
