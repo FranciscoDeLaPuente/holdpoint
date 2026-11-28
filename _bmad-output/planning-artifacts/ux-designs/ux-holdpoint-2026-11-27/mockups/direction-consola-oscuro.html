@@ -69,7 +69,7 @@ button.d{color:var(--ko);border-color:var(--ko)}
    <div class="brand">▣ Holdpoint</div>
    <a class="on" href="#">Bandeja <span class="badge">3</span></a>
    <a href="#">Servidores</a><a href="#">Sesiones</a><a href="#">Ajustes</a>
-   <div class="me"><b>Lucía</b>Administradora · responsable</div>
+   <div class="me"><b>Lucía</b>Administración · Responsable</div>
   </nav>
   <main>
    <h1>Bandeja</h1>
@@ -77,7 +77,7 @@ button.d{color:var(--ko);border-color:var(--ko)}
 
    <section class="row">
     <div>
-     <div class="tool">borrar_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="tool">delete_task <span class="srv">· gestor-tareas</span></div>
      <div class="meta">Agente <code>claude-code-dev</code> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
      <pre>{ "id": 482 }</pre>
      <span class="pol">Política: pedir aprobación</span>
@@ -89,9 +89,9 @@ button.d{color:var(--ko);border-color:var(--ko)}
 
    <section class="row">
     <div>
-     <div class="tool">editar_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="tool">edit_task <span class="srv">· gestor-tareas</span></div>
      <div class="meta">Agente <code>claude-code-dev</code> · Objetivo: «Limpia las tareas duplicadas del proyecto»</div>
-     <pre>{ "id": 517, "fecha_entrega": "2026-12-15" }</pre>
+     <pre>{ "id": 517, "due_date": "2026-12-15" }</pre>
      <span class="pol">Política: permitir</span>
      <span class="v ko">✖ No encaja</span> <span class="meta">Cambiar la fecha de entrega no tiene que ver con limpiar duplicados.</span>
     </div>
@@ -102,9 +102,9 @@ button.d{color:var(--ko);border-color:var(--ko)}
 
    <section class="row urg">
     <div>
-     <div class="tool">crear_tarea <span class="srv">· gestor-tareas</span></div>
+     <div class="tool">create_task <span class="srv">· gestor-tareas</span></div>
      <div class="meta">Agente <code>claude-code-ops</code> · Sin objetivo declarado</div>
-     <pre>{ "titulo": "Revisar backups", "token": "••••••" }</pre>
+     <pre>{ "title": "Revisar backups", "token": "••••••" }</pre>
      <span class="pol">Política: pedir aprobación</span>
      <span class="v na">? No disponible</span> <span class="meta">El supervisor no respondió a tiempo.</span>
     </div>
@@ -113,7 +113,7 @@ button.d{color:var(--ko);border-color:var(--ko)}
    </section>
 
    <div class="sec">Resueltas</div>
-   <section class="row done"><div><span class="tool">archivar_tarea</span> <span class="meta">· claude-code-dev</span> <pre>{ "id": 390 }</pre></div><div class="meta">Caducada · hace 6 min</div></section>
+   <section class="row done"><div><span class="tool">archive_task</span> <span class="meta">· claude-code-dev</span> <pre>{ "id": 390 }</pre></div><div class="meta">Caducada · hace 6 min</div></section>
 
    <div class="sec">Estado secundario · bandeja vacía</div>
    <div class="empty">No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.</div>

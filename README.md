@@ -49,6 +49,33 @@
 ### **1.4. Instrucciones de instalación:**
 > Documenta de manera precisa las instrucciones para instalar y poner en marcha el proyecto en local (librerías, backend, frontend, servidor, base de datos, migraciones y semillas de datos, etc.)
 
+El arranque del sistema con Docker Compose llega con el código, en la entrega 2. Mientras tanto, para trabajar en el repositorio hay que preparar dos cosas después de clonarlo.
+
+**1. Activar los hooks de git.** Hacen cumplir las convenciones de ramas y commits, impiden los commits directos en `main` y buscan secretos antes de cada commit:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+**2. Instalar gitleaks.** El hook `pre-commit` lo usa para rechazar cualquier commit con secretos ([arquitectura, AD-24](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-24--protección-de-secretos-en-el-repositorio-y-en-el-proceso)). Sin gitleaks, el hook no deja hacer commits. En Linux o WSL (x64), con la versión 8.30.1 y su checksum comprobado:
+
+```sh
+V=8.30.1
+B=https://github.com/gitleaks/gitleaks/releases/download/v$V
+curl -fsSLO "$B/gitleaks_${V}_linux_x64.tar.gz"
+curl -fsSL -o gitleaks_checksums.txt "$B/gitleaks_${V}_checksums.txt"
+grep " gitleaks_${V}_linux_x64.tar.gz$" gitleaks_checksums.txt | sha256sum -c -
+tar -xzf "gitleaks_${V}_linux_x64.tar.gz" gitleaks
+install -m 0755 gitleaks ~/.local/bin/gitleaks   # ~/.local/bin debe estar en el PATH
+gitleaks version
+```
+
+En otros sistemas, la [página de releases de gitleaks](https://github.com/gitleaks/gitleaks/releases) tiene los binarios y los paquetes.
+
+Los secretos solo viven en `.env`, que no se sube al repositorio. Cuando haya código (entrega 2), la copia `cp .env.example .env` la hace una persona: Claude Code no lee ni escribe `.env`. En el repositorio solo hay un `.env.example` con valores de prueba. Si gitleaks da un falso positivo, se marca con un comentario `gitleaks:allow` en esa línea. Si el falso positivo está en un fichero generado, se excluye en `.gitleaks.toml` explicando el motivo.
+
+**Si trabajas con Claude Code**, la configuración del proyecto (`.claude/settings.json`) ya impide que lea o edite `.env`, `*.pem` y `*.key`, y sus hooks aplican las mismas convenciones de ramas y commits.
+
 ---
 
 ## 2. Arquitectura del Sistema

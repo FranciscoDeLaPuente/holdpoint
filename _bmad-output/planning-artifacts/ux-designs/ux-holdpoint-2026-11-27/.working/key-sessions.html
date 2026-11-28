@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sesiones · Holdpoint (maqueta)</title>
+<style>
+/* Sesiones (/sessions) · pantalla clave.
+   Gobiernan: DESIGN.md → Colors, Typography, Components (tablas, navegación);
+   EXPERIENCE.md → Information Architecture (Sesiones), State Patterns (Vacío Sesiones, Sesión en curso, Sesión sin objetivo), Roles y permisos en la UI (auditor), Key Flow UJ-4.
+   Modo oscuro: @media (prefers-color-scheme:dark); la copia -oscuro.html lo fuerza con @media all. Sin JS ni red. Datos de ejemplo. */
+
+:root{--bg:#F4F5F7;--sf:#FFFFFF;--bd:#D8DBE0;--tx:#1B1F24;--mu:#5B6470;--cd:#EEF0F3;--ac:#2F5FD0;--sa:#FFFFFF;--ok:#14753A;--okb:#E3F4E9;--ko:#B42318;--kob:#FDE8E6;--na:#8A5A00;--nab:#FBF0D6;--ur:#B42318;--su:#FFFFFF;--bc:#7C8591}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1013;--sf:#15181C;--bd:#2A2F36;--tx:#E6E8EB;--mu:#8B94A0;--cd:#1C2026;--ac:#6C92F0;--sa:#0E1013;--ok:#4CC27A;--okb:#12281B;--ko:#FF7B70;--kob:#34161A;--na:#E5B04A;--nab:#33270D;--ur:#FF7B70;--su:#0E1013;--bc:#646D78}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.cap{max-width:1280px;margin:0 auto 12px;color:var(--mu)}
+.cap b{color:var(--tx)}
+.frame{max-width:1280px;margin:0 auto 28px;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--sf)}
+.chrome{display:flex;gap:6px;align-items:flex-end;padding:8px 12px 0;background:var(--cd);border-bottom:1px solid var(--bd)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--bd);align-self:center;margin-bottom:6px}
+.tab{margin-left:10px;padding:6px 14px;background:var(--sf);border:1px solid var(--bd);border-bottom:0;border-radius:6px 6px 0 0;font-size:12px;min-width:190px}
+.url{margin:0 0 6px 12px;flex:1;max-width:460px;padding:2px 10px;border-radius:4px;background:var(--sf);color:var(--mu);font:12px ui-monospace,Menlo,Consolas,monospace}
+.app{display:grid;grid-template-columns:184px 1fr;min-height:700px}
+nav{border-right:1px solid var(--bd);padding:12px 8px;display:flex;flex-direction:column;background:var(--sf)}
+.brand{font-weight:700;letter-spacing:.02em;padding:4px 8px 14px}
+nav a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:4px;color:var(--mu);text-decoration:none}
+nav a.on{background:var(--cd);color:var(--tx);font-weight:600;box-shadow:inset 2px 0 var(--ac)}
+.badge{background:var(--ur);color:var(--su);border-radius:9999px;padding:0 6px;font-size:11px;font-weight:700}
+.me{margin-top:auto;padding:8px;border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
+.me b{color:var(--tx);display:block}.me u{display:block;text-decoration:none;margin-top:4px}
+main{padding:16px 20px;background:var(--bg)}
+h1{font-size:16px;line-height:1.3;margin:0 0 2px}
+.sub{color:var(--mu);margin:0 0 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.live{color:var(--ok);font-weight:600}
+.meta{color:var(--mu);font-size:12px}
+.meta code,.tool,code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tool{font-size:14px;font-weight:600}.srv{color:var(--mu);font-weight:400}
+pre{margin:6px 0;padding:4px 8px;background:var(--cd);border-radius:4px;font-size:12px;line-height:1.5;overflow:auto}
+a.lnk{color:var(--ac)}
+.v{display:inline-flex;gap:4px;align-items:center;padding:1px 7px;border-radius:3px;font-size:12px;font-weight:600}
+.v.ok{background:var(--okb);color:var(--ok)}.v.ko{background:var(--kob);color:var(--ko)}.v.na{background:var(--nab);color:var(--na)}
+.pol{border:1px solid var(--bd);border-radius:3px;padding:1px 6px;font-size:12px;color:var(--mu)}
+button{font:inherit;padding:4px 12px;border-radius:4px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--sa);font-weight:600}
+button.d{background:var(--sf);color:var(--ko);border-color:var(--ko)}
+/* petición */
+.row{background:var(--sf);border:1px solid var(--bd);border-radius:6px;margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:9px 16px;line-height:1.55}
+.row.urg{border-color:var(--ur);box-shadow:inset 3px 0 var(--ur)}
+.row.hl{outline:2px solid var(--ac);outline-offset:2px}
+.row.done{background:transparent;border-style:dashed;opacity:.7}
+.time{text-align:right;font:600 15px ui-monospace,Menlo,Consolas,monospace}
+.time.u{color:var(--ur)}
+.time small{display:block;font:11px system-ui,sans-serif;color:var(--mu);font-weight:400}
+.time.u small{color:var(--ur);font-weight:700}
+.acts,.mot,.conf{grid-column:1/-1;display:flex;gap:6px;align-items:center;border-top:1px solid var(--bd);padding-top:8px}
+.mot input{flex:1;font:inherit;padding:4px 8px;border:1px solid var(--ac);border-radius:4px;background:var(--sf);color:var(--tx)}
+.mot label,.conf span{color:var(--mu);font-size:12px}
+.conf span{flex:1;color:var(--tx)}
+.st{font-weight:600}.st.ok{color:var(--ok)}.st.ko{color:var(--ko)}.st.mu{color:var(--mu)}.st.pe{color:var(--ac)}
+.sec{margin:16px 0 6px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.empty{border:1px dashed var(--bd);border-radius:6px;padding:12px;color:var(--mu);text-align:center}
+
+/* formularios y tablas */
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:6px;margin-bottom:12px;padding:12px 14px}
+.box h2{font-size:14px;margin:0 0 8px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px}
+.head h1{margin:0}
+table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd);border-radius:6px}
+.tw{border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--sf);margin-bottom:12px}
+.tw table{border:0}
+th{text-align:left;font-weight:400;font-size:12px;color:var(--mu);padding:6px 12px;border-bottom:1px solid var(--bd);background:var(--sf)}
+td{padding:9px 12px;border-bottom:1px solid var(--bd);vertical-align:top;line-height:1.55}
+tr:last-child td{border-bottom:0}
+button.s{border-color:var(--bc)}
+button[disabled]{color:var(--mu);border-color:var(--bd);background:var(--cd);cursor:not-allowed}
+.f{display:grid;grid-template-columns:140px minmax(0,420px);gap:10px 12px;align-items:center;margin-bottom:12px}
+.f label{color:var(--tx);font-weight:600}
+input,select{font:inherit;padding:4px 8px;border:1px solid var(--bc);border-radius:4px;background:var(--sf);color:var(--tx);width:100%}
+select{width:auto;min-width:150px}
+input.num{width:90px}
+.hint{grid-column:2;color:var(--mu);font-size:12px;margin-top:-6px}
+.err{border:1px solid var(--ko);box-shadow:inset 3px 0 var(--ko);background:var(--kob);color:var(--ko);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-weight:600}
+input.bad{border-color:var(--ko)}
+.errtx{grid-column:2;color:var(--ko);font-weight:600;font-size:12px;margin-top:-6px}
+.mp{color:var(--mu);font-size:12px;margin-left:6px}
+.sv{color:var(--ok);font-size:12px;margin-left:6px}
+.sel{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.cell{white-space:nowrap}
+.actions{display:flex;gap:8px;align-items:center}
+.ok{color:var(--ok)}
+.tag{border:1px solid var(--bd);border-radius:3px;padding:1px 6px;font-size:12px;color:var(--mu);margin-left:6px;white-space:nowrap}
+.n{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<p class="cap"><b>Sesiones vistas por Jorge</b> (auditor), UJ-4: la más reciente primero. Arriba, una en curso; debajo, la de la demo y las sesiones sin objetivo declarado, una por agente. Cada fila enlaza a <code>/sessions/{id}</code>.</p>
+<div class="frame"><div class="chrome"><i></i><i></i><i></i><span class="tab">Sesiones · Holdpoint</span><span class="url">holdpoint.local/sessions</span></div><div class="app"><nav aria-label="Principal"><div class="brand">▣ Holdpoint</div><a class="on" aria-current="page" href="#">Sesiones</a><div class="me"><b>Jorge</b>Auditor<u>Salir</u></div></nav><main><div class="head"><h1>Sesiones</h1></div><div class="tw"><table><thead><tr><th>Agente</th><th>Objetivo</th><th>Inicio</th><th>Llamadas</th><th>Aprobación humana</th></tr></thead><tbody><tr><td><code>claude-code-dev</code></td><td><a class="lnk" href="/sessions/s-2701">Cierra las tareas completadas de la semana</a><span class="tag">En curso</span></td><td class="cell">27 nov 2026, 10:05</td><td class="n">2</td><td><b>50 %</b> <span class="meta">· 1 de 2 llamadas retenidas</span></td></tr><tr><td><code>claude-code-dev</code></td><td><a class="lnk" href="/sessions/s-2611">Limpia las tareas duplicadas del proyecto</a></td><td class="cell">26 nov 2026, 16:40</td><td class="n">4</td><td><b>75 %</b> <span class="meta">· 3 de 4 llamadas retenidas</span></td></tr><tr><td><code>claude-code-dev</code></td><td><a class="lnk" href="/sessions/s-2609">Sin objetivo declarado</a></td><td class="cell">26 nov 2026, 09:12</td><td class="n">2</td><td><b>50 %</b> <span class="meta">· 1 de 2 llamadas retenidas</span></td></tr><tr><td><code>claude-code-dev</code></td><td><a class="lnk" href="/sessions/s-2508">Ordena las tareas del proyecto por fecha de entrega</a></td><td class="cell">25 nov 2026, 17:20</td><td class="n">6</td><td><b>17 %</b> <span class="meta">· 1 de 6 llamadas retenidas</span></td></tr><tr><td><code>claude-code-ci</code></td><td><a class="lnk" href="/sessions/s-2506">Sin objetivo declarado</a></td><td class="cell">25 nov 2026, 11:05</td><td class="n">3</td><td><b>0 %</b> <span class="meta">· 0 de 3 llamadas retenidas</span></td></tr></tbody></table></div></main></div></div>
+<p class="cap"><b>Estado vacío</b> de Sesiones, antes de que un agente use la pasarela.</p>
+<div class="frame"><div class="chrome"><i></i><i></i><i></i><span class="tab">Sesiones · Holdpoint</span><span class="url">holdpoint.local/sessions</span></div><div class="app"><nav aria-label="Principal"><div class="brand">▣ Holdpoint</div><a class="on" aria-current="page" href="#">Sesiones</a><div class="me"><b>Jorge</b>Auditor<u>Salir</u></div></nav><main><div class="head"><h1>Sesiones</h1></div><div class="empty">Todavía no hay sesiones. Aparecerán cuando un agente use la pasarela.</div></main></div></div>
+</body>
+</html>

@@ -1,0 +1,691 @@
+openapi: 3.1.0
+info:
+  title: Holdpoint, API REST del panel
+  version: 0.1.0
+  summary: 'Tres endpoints principales del MVP, uno por historia: la 1, la 3 y la 5'
+  description: |
+    Subconjunto de la API REST del panel de Holdpoint en formato OpenAPI. El
+    contrato completo, con el resto de endpoints, el MCP de la gateway, el
+    tiempo real y las API internas, está en docs/api.md.
+
+    El código es la fuente de verdad (AD-20). Hasta la entrega 2 este fichero
+    está escrito a mano y es el objetivo; desde entonces lo genera el bff al
+    compilar, una prueba de contrato lo comprueba en CI y no se edita a mano.
+
+    Convenciones:
+    - JSON en camelCase y fechas en ISO 8601 UTC.
+    - Los enumerados viajan como números. Su única definición está en
+      Holdpoint.Domain (AD-9), y cada esquema de enumerado lista el nombre de
+      cada valor en `x-enum-varnames`.
+    - Los errores siguen ProblemDetails (RFC 9457) con `code` numérico y su
+      texto declarado `codeDesc`, y `reason` y `reasonDesc` cuando falla la
+      conexión con un servidor.
+    - La autenticación es la cookie de sesión del panel. Cada endpoint exige
+      un rol: sin sesión responde 401 y sin el rol, 403.
+servers:
+  - url: http://localhost:8081
+    description: Panel en local con Docker Compose (nginx hace de proxy de /api hacia el bff)
+tags:
+  - name: servers
+    description: Historia 1. Registrar un servidor MCP y ver sus herramientas
+  - name: calls
+    description: Historia 3. Aprobar o rechazar llamadas retenidas
+  - name: sessions
+    description: Historia 5. Recorrer una sesión
+
+security:
+  - panelCookie: []
+
+paths:
+  /api/servers:
+    post:
+      tags: [servers]
+      operationId: registerServer
+      summary: Registrar un servidor MCP
+      description: |
+        Rol: administrador (FR-3). El bff reenvía el alta a la gateway por la
+        red interna (AD-10). La gateway se conecta al servidor, lee sus
+        herramientas con `tools/list`, calcula su clasificación y guarda todo
+        en una sola transacción. Si algo falla, no se guarda nada.
+
+        La credencial se cifra en la gateway y nunca vuelve en ninguna
+        respuesta: solo `hasCredential: true`. La gateway la envía al servidor
+        como `Authorization: Bearer <credencial>` y espera la conexión 10 s
+        como máximo (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterServerRequest'
+            example:
+              name: gestor-tareas
+              url: http://sample-server:8080/mcp
+              credential: token-de-prueba
+      responses:
+        '201':
+          description: Servidor registrado, con sus herramientas activas
+          headers:
+            Location:
+              description: Ruta del servidor creado
+              schema:
+                type: string
+                example: /api/servers/0193f0a2-7c1e-7d3a-9b2e-5f4c3a2b1c0d
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Server'
+              example:
+                id: 0193f0a2-7c1e-7d3a-9b2e-5f4c3a2b1c0d
+                name: gestor-tareas
+                url: http://sample-server:8080/mcp
+                hasCredential: true
+                toolsReadAt: '2026-12-10T09:15:02.481Z'
+                tools:
+                  - id: 0193f0a2-7c20-7aa1-8c3d-1e2f3a4b5c6d
+                    name: list_tasks
+                    description: Lista las tareas existentes
+                    classification: 1
+                    classificationSource: 1
+                    policy: 1
+                    policySource: 1
+                  - id: 0193f0a2-7c21-7bb2-9d4e-2f3a4b5c6d7e
+                    name: delete_task
+                    description: Borra una tarea por su id
+                    classification: 3
+                    classificationSource: 1
+                    policy: 3
+                    policySource: 1
+                  - id: 0193f0a2-7c22-7cc3-ae5f-3a4b5c6d7e8f
+                    name: edit_task
+                    description: Cambia el título o la fecha de una tarea
+                    classification: 4
+                    classificationSource: 1
+                    policy: 3
+                    policySource: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: |
+            El nombre ya existe, sin distinguir mayúsculas ni acentos
+            (`server_name_taken`), o una herramienta repite un nombre ya
+            ofrecido o reservado (`tool_conflict`, AD-19).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: Ya existe un servidor con ese nombre
+                status: 409
+                code: 4
+                codeDesc: server_name_taken
+                detail: A server named 'Gestor-Tareas' already exists
+        '422':
+          description: |
+            La gateway no pudo conectar con el servidor (`server_unreachable`)
+            o el servidor no responde como servidor MCP (`not_an_mcp_server`).
+            Siempre lleva `reason` y `reasonDesc`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: No se pudo conectar con el servidor
+                status: 422
+                code: 2
+                codeDesc: server_unreachable
+                reason: 1
+                reasonDesc: timeout
+                detail: Timeout after 10 s connecting to http://sample-server:8080/mcp
+        '503':
+          description: |
+            El bff no llega a la gateway (`gateway_unavailable`). No se guarda
+            nada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: La pasarela no está disponible
+                status: 503
+                code: 20
+                codeDesc: gateway_unavailable
+
+  /api/calls/{id}/approve:
+    post:
+      tags: [calls]
+      operationId: approveCall
+      summary: Aprobar una llamada retenida
+      description: |
+        Rol: responsable (FR-14). Pasa la llamada de `Pending` a `Approved` con
+        un único UPDATE condicionado (AD-4): solo aplica si sigue pendiente,
+        dentro de su plazo y con el agente aún esperando. Si dos responsables
+        deciden a la vez, vale la primera decisión y el segundo recibe 409 con
+        el estado real.
+
+        Con `sessionGrant: true`, la herramienta queda permitida el resto de
+        la sesión (FR-15); el supervisor sigue revisando cada llamada.
+
+        Después del COMMIT, el bff avisa a la gateway por Redis, y la gateway
+        reenvía la llamada al servidor y devuelve el resultado al agente
+        (AD-17). Esta respuesta no espera a ese resultado.
+      parameters:
+        - $ref: '#/components/parameters/CallId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveCallRequest'
+            example:
+              sessionGrant: false
+      responses:
+        '200':
+          description: Llamada aprobada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeldCallResponse'
+              example:
+                serverTime: '2026-12-10T09:21:40.112Z'
+                item:
+                  id: 0193f0b4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+                  sessionId: 0193f0ac-1111-7222-8333-444455556666
+                  agentName: claude-code-dev
+                  goal: Limpia las tareas duplicadas del proyecto
+                  tool: delete_task
+                  server: gestor-tareas
+                  arguments:
+                    id: 517
+                  policy: 3
+                  verdict:
+                    value: 1
+                    explanation: Encaja con el objetivo. Borra una tarea marcada como duplicada.
+                  status: 2
+                  heldAt: '2026-12-10T09:19:58.004Z'
+                  expiresAt: '2026-12-10T09:24:58.004Z'
+                  decidedBy: Lucía
+                  decidedAt: '2026-12-10T09:21:40.098Z'
+                  rejectionReason: null
+                  sessionGrant: false
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No existe la llamada (`call_not_found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: No existe la llamada
+                status: 404
+                code: 8
+                codeDesc: call_not_found
+        '409':
+          description: |
+            La llamada ya no está pendiente (`already_resolved`): la decidió
+            otro responsable, caducó o el agente dejó de esperar. `item` trae
+            su estado real, que puede ser `Pending` (1) si el plazo o el
+            arrendamiento ya vencieron y la gateway aún no lo ha anotado; el
+            panel lo muestra como «Caducando…». `decidedBy` solo tiene valor
+            en `Approved` (2) y `Rejected` (3).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AlreadyResolvedProblem'
+              example:
+                type: about:blank
+                title: La llamada ya está resuelta
+                status: 409
+                code: 11
+                codeDesc: already_resolved
+                serverTime: '2026-12-10T09:21:41.530Z'
+                item:
+                  id: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  sessionId: 0193f0ad-0000-7111-8222-333344445555
+                  agentName: claude-code-dev
+                  goal: Limpia las tareas duplicadas del proyecto
+                  tool: delete_task
+                  server: gestor-tareas
+                  arguments:
+                    id: 482
+                  policy: 3
+                  verdict:
+                    value: 1
+                    explanation: Encaja con el objetivo. Borra una tarea marcada como duplicada.
+                  status: 3
+                  heldAt: '2026-12-10T09:19:58.004Z'
+                  expiresAt: '2026-12-10T09:24:58.004Z'
+                  decidedBy: Marta
+                  decidedAt: '2026-12-10T09:21:39.870Z'
+                  rejectionReason: No está duplicada, es de otro navegador
+                  sessionGrant: false
+
+  /api/sessions/{id}/events:
+    get:
+      tags: [sessions]
+      operationId: listSessionEvents
+      summary: Recorrer una sesión evento a evento
+      description: |
+        Rol: auditor o responsable (FR-2, FR-23). Devuelve el registro de
+        eventos de la sesión, de solo inserción (AD-13), en el orden de `seq`.
+        Los argumentos sensibles ya llegan ocultos (AD-11). Cada llamada genera
+        sus eventos: recibida, política, veredicto y, según el caso, retención,
+        decisión, respuesta de la herramienta o error al agente.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador de la sesión
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Eventos de la sesión, en orden
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SessionEvent'
+              example:
+                - seq: 1041
+                  toolCallId: null
+                  type: 1
+                  actor: claude-code-dev
+                  payload:
+                    goal: Limpia las tareas duplicadas del proyecto
+                    previousGoal: null
+                  occurredAt: '2026-12-10T09:18:30.220Z'
+                - seq: 1047
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 2
+                  actor: claude-code-dev
+                  payload:
+                    tool: delete_task
+                    server: gestor-tareas
+                    arguments:
+                      id: 482
+                  occurredAt: '2026-12-10T09:19:57.950Z'
+                - seq: 1048
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 3
+                  actor: system
+                  payload:
+                    classification: 3
+                    policy: 3
+                    policySource: 1
+                    sessionGrantApplied: false
+                  occurredAt: '2026-12-10T09:19:57.951Z'
+                - seq: 1049
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 4
+                  actor: system
+                  payload:
+                    verdict: 1
+                    explanation: Encaja con el objetivo. Borra una tarea marcada como duplicada.
+                  occurredAt: '2026-12-10T09:19:58.003Z'
+                - seq: 1050
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 5
+                  actor: system
+                  payload:
+                    expiresAt: '2026-12-10T09:24:58.004Z'
+                  occurredAt: '2026-12-10T09:19:58.004Z'
+                - seq: 1053
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 7
+                  actor: Marta
+                  payload:
+                    reason: No está duplicada, es de otro navegador
+                  occurredAt: '2026-12-10T09:21:39.870Z'
+                - seq: 1054
+                  toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
+                  type: 12
+                  actor: system
+                  payload:
+                    code: 15
+                    message: 'Rechazada por Marta: No está duplicada, es de otro navegador'
+                  occurredAt: '2026-12-10T09:21:39.902Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No existe la sesión (`session_not_found`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: No existe la sesión
+                status: 404
+                code: 9
+                codeDesc: session_not_found
+
+components:
+  securitySchemes:
+    panelCookie:
+      type: apiKey
+      in: cookie
+      name: .Holdpoint.Auth
+      description: |
+        Cookie de ASP.NET Core (HttpOnly, SameSite=Strict, Secure fuera de
+        desarrollo) que emite POST /api/auth/login, con los roles como claims
+        (AD-14).
+
+  parameters:
+    CallId:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la llamada retenida (el de la llamada, `tool_calls.id`)
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    ValidationError:
+      description: La petición no es válida (falta un campo, tiene un tipo incorrecto o supera su longitud máxima) (`invalid_request`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: La petición no es válida
+            status: 400
+            code: 19
+            codeDesc: invalid_request
+    Unauthenticated:
+      description: Sin sesión en el panel (`unauthenticated`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Hay que iniciar sesión
+            status: 401
+            code: 13
+            codeDesc: unauthenticated
+    Forbidden:
+      description: El usuario no tiene el rol que exige la operación (`forbidden`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: No tienes permiso para esta operación
+            status: 403
+            code: 12
+            codeDesc: forbidden
+
+  schemas:
+    RegisterServerRequest:
+      type: object
+      required: [name, url, credential]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nombre del servidor. Único sin distinguir mayúsculas ni acentos
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: URL HTTP del endpoint MCP
+        credential:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          writeOnly: true
+          description: Credencial del servidor. Solo la guarda la gateway, cifrada (AD-10)
+
+    Server:
+      type: object
+      required: [id, name, url, hasCredential, toolsReadAt, tools]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        hasCredential:
+          type: boolean
+          const: true
+          description: La credencial nunca se devuelve
+        toolsReadAt:
+          type: string
+          format: date-time
+          description: Última lectura de las herramientas
+        tools:
+          type: array
+          description: Solo las herramientas activas
+          items:
+            $ref: '#/components/schemas/Tool'
+
+    Tool:
+      type: object
+      required: [id, name, description, classification, classificationSource, policy, policySource]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Nombre de la herramienta en MCP, exacto
+        description:
+          type: [string, 'null']
+        classification:
+          $ref: '#/components/schemas/Classification'
+        classificationSource:
+          $ref: '#/components/schemas/ClassificationSource'
+        policy:
+          $ref: '#/components/schemas/Policy'
+        policySource:
+          $ref: '#/components/schemas/PolicySource'
+
+    ApproveCallRequest:
+      type: object
+      required: [sessionGrant]
+      additionalProperties: false
+      properties:
+        sessionGrant:
+          type: boolean
+          description: Si es true, la herramienta queda permitida el resto de la sesión (FR-15)
+
+    HeldCallResponse:
+      type: object
+      required: [serverTime, item]
+      properties:
+        serverTime:
+          type: string
+          format: date-time
+          description: Hora de PostgreSQL, para calcular la cuenta atrás sin depender del reloj del navegador (AD-18)
+        item:
+          $ref: '#/components/schemas/HeldCall'
+
+    HeldCall:
+      type: object
+      required: [id, sessionId, agentName, goal, tool, server, arguments, policy, verdict, status, heldAt, expiresAt, decidedBy, decidedAt, rejectionReason, sessionGrant]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        agentName:
+          type: string
+        goal:
+          type: [string, 'null']
+          description: Objetivo con el que se evaluó la llamada; null en la sesión sin objetivo
+        tool:
+          type: string
+        server:
+          type: string
+        arguments:
+          type: object
+          description: Argumentos con los sensibles ya ocultos como "••••••" (AD-11)
+        policy:
+          $ref: '#/components/schemas/Policy'
+        verdict:
+          $ref: '#/components/schemas/VerdictResult'
+        status:
+          $ref: '#/components/schemas/HeldCallStatus'
+        heldAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: [string, 'null']
+          description: displayName del responsable que aprobó o rechazó, tal como era en ese momento. Solo tiene valor en Approved (2) y Rejected (3)
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        rejectionReason:
+          type: [string, 'null']
+          maxLength: 500
+          description: Motivo del rechazo; null si no se dio o venía vacío
+        sessionGrant:
+          type: boolean
+
+    VerdictResult:
+      type: object
+      required: [value, explanation]
+      properties:
+        value:
+          $ref: '#/components/schemas/Verdict'
+        explanation:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: |
+            Explicación del supervisor, en español, de una o dos frases. Nunca
+            es null: con Unavailable la pone la gateway con un texto de
+            Holdpoint.Domain («Sin objetivo declarado», «El supervisor no
+            respondió a tiempo.» o «El supervisor falló al evaluar la llamada.»).
+
+    SessionEvent:
+      type: object
+      required: [seq, toolCallId, type, actor, payload, occurredAt]
+      properties:
+        seq:
+          type: integer
+          format: int64
+          description: Orden del registro
+        toolCallId:
+          type: [string, 'null']
+          format: uuid
+          description: Llamada a la que pertenece; null en GoalDeclared
+        type:
+          $ref: '#/components/schemas/SessionEventType'
+        actor:
+          type: string
+          description: Nombre del agente, displayName del responsable o "system"
+        payload:
+          type: object
+          description: |
+            Datos del evento según su tipo. Se deja como objeto libre a
+            propósito: la forma de cada tipo está en docs/modelo-datos.md
+            (session_events). Los enumerados van como número.
+        occurredAt:
+          type: string
+          format: date-time
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status, code, codeDesc]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+          description: Solo para diagnóstico, en inglés. El panel no lo muestra
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        codeDesc:
+          type: string
+          description: Texto declarado del código, como la frase de un código HTTP
+        reason:
+          $ref: '#/components/schemas/ConnectionFailureReason'
+        reasonDesc:
+          type: string
+          description: Texto declarado del motivo
+
+    AlreadyResolvedProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetails'
+        - type: object
+          required: [serverTime, item]
+          properties:
+            serverTime:
+              type: string
+              format: date-time
+            item:
+              $ref: '#/components/schemas/HeldCall'
+
+    Classification:
+      type: integer
+      enum: [1, 2, 3, 4]
+      x-enum-varnames: [ReadOnly, Normal, Destructive, Unannotated]
+      description: Clasificación de la herramienta según sus anotaciones (AD-9)
+    ClassificationSource:
+      type: integer
+      enum: [1, 2]
+      x-enum-varnames: [Derived, Manual]
+    Policy:
+      type: integer
+      enum: [1, 2, 3]
+      x-enum-varnames: [Allow, Block, RequireApproval]
+    PolicySource:
+      type: integer
+      enum: [1, 2]
+      x-enum-varnames: [Proposed, Manual]
+    Verdict:
+      type: integer
+      enum: [1, 2, 3]
+      x-enum-varnames: [Fits, DoesNotFit, Unavailable]
+    HeldCallStatus:
+      type: integer
+      enum: [1, 2, 3, 4, 5]
+      x-enum-varnames: [Pending, Approved, Rejected, Expired, CancelledByAgent]
+    SessionEventType:
+      type: integer
+      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      x-enum-varnames: [GoalDeclared, CallReceived, PolicyApplied, VerdictIssued, CallHeld, CallApproved, CallRejected, CallExpired, CallCancelledByAgent, CallAbandoned, ToolResponded, ErrorReturned]
+    ErrorCode:
+      type: integer
+      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable]
+    ConnectionFailureReason:
+      type: integer
+      enum: [1, 2, 3, 4, 5, 6, 7, 8]
+      x-enum-varnames: [Timeout, ConnectionRefused, DnsFailure, TlsFailure, Unauthorized, HttpError, Protocol, Other]

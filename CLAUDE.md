@@ -2,7 +2,7 @@
 
 Holdpoint es una torre de control para agentes de IA: una pasarela MCP que aplica a cada llamada una política (permitir, bloquear o pedir aprobación), comprueba con un supervisor si encaja con la tarea declarada y lo registra todo para poder reproducir la sesión. Es el proyecto final (TFM) del curso AI4Devs de LIDR, de Francisco de la Puente.
 
-- Visión de producto: [docs/vision/vision-producto.md](docs/vision/vision-producto.md), con el [Alcance del MVP](docs/vision/vision-producto.md#alcance-del-mvp) (5 historias) y lo [Fuera de alcance del MVP](docs/vision/vision-producto.md#fuera-de-alcance-del-mvp).
+- Producto: el [PRD](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md) manda. La [visión](docs/vision/vision-producto.md) es la entrada histórica de la que salió.
 - Plan de sesiones y decisiones: [docs/plan-arranque.md](docs/plan-arranque.md).
 
 ## Alcance y calendario
@@ -17,19 +17,24 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | 3 dic | Rama `feature/entrega-1-fp` y Typeform |
 | 4 dic | Fecha límite de la entrega 1 |
 
-1. **El alcance es el de la visión:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco.
+1. **El alcance es el de la visión, concretado en el PRD, que manda:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco.
 2. **Lo que BMAD proponga fuera de alcance va a una lista de líneas futuras** en el PRD, no a la UX, la arquitectura ni las épicas.
 3. **Documentos proporcionados:** cada artefacto cubre solo lo que necesitan las cinco historias y la entrega 1. Mejor corto y coherente que completo.
 4. **Las fechas mandan.** Si una sesión se alarga, se recorta profundidad o alcance, nunca la fecha de entrega.
 5. **Sin extras por defecto:** en BMAD se elige el camino más ligero que produzca brief, PRD, UX, arquitectura e historias, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
 
-**Si hay riesgo, se recorta en este orden:**
+**Épicas:** una por cada historia imprescindible, más una épica 0 con la base: la validación de los supuestos de AD-5 y AD-6 como primera historia, el esqueleto conectado (compose, migraciones, `Holdpoint.Domain`, Redis y CI), el acceso y los roles (FR-1, FR-2), el servidor de ejemplo y el `managed-settings.json` de ejemplo. La épica 0 no añade funcionalidad de negocio. El reparto completo de los FR está en el PRD (§7.1).
+
+**Pruebas:** TDD obligatorio en todas las historias con código, con las pruebas escritas por un subagente aislado (arquitectura, convención «Pruebas», y `_bmad/custom/`).
+
+**Si hay riesgo, se recorta en este orden** (los pasos 1 y 2 ya se aplicaron: las deseables están en líneas futuras y la UX tiene maquetas):
 
 1. Las deseables (freno automático por bucle y hook de Claude Code) quedan fuera del todo.
 2. La UX se queda en un listado de pantallas con su contenido, sin maquetas.
-3. La historia 5 se simplifica: un listado de la sesión en lugar de reproducción paso a paso.
-4. La historia 2 se simplifica: políticas manuales, sin propuesta inicial según el riesgo de cada herramienta.
-5. La aprobación en tiempo real (historia 3) y el supervisor (historia 4) no se recortan: son el núcleo y lo que diferencia el producto.
+3. La práctica de ingeniería que no pide el PRD se simplifica antes que cualquier historia: Storybook sin una historia por estado (AD-23), la prueba de contrato del OpenAPI (AD-20) y la búsqueda de SQL en CI (AD-22).
+4. La historia 5 se simplifica: la lista de sesiones y la lista plana de los eventos de cada una, sin la línea de tiempo.
+5. La historia 2 se simplifica: políticas manuales, sin propuesta inicial según el riesgo de cada herramienta.
+6. La aprobación en tiempo real (historia 3) y el supervisor (historia 4) no se recortan: son el núcleo y lo que diferencia el producto.
 
 ## Dónde vive cada cosa
 
@@ -40,12 +45,12 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | `_bmad/` | Instalación de BMAD 6.12. No se edita a mano; la configuración propia va en `_bmad/custom/` |
 | `_bmad-output/` | Artefactos de BMAD (brief, PRD, UX, arquitectura, épicas), en su estructura estándar |
 | `docs/` | Solo lo que BMAD no genera: visión, plan, `entrada-bmad.md` y lo que falte de modelo de datos o API |
-| `.claude/` | `settings.json`, hooks y skills (las propias y las de BMAD) |
+| `.claude/` | `settings.json`, hooks, skills (las propias y las de BMAD) y herramientas para documentar en `scripts/` (`capturas-ux.py` regenera las capturas del README desde las maquetas) |
 | `.githooks/` | Convenciones de ramas y commits (`convenciones.py`) y hook `commit-msg` de git |
 | `.registro-ia/` | Prompts en bruto. En `.gitignore`: nunca se sube |
 | `poc/` | Prueba de concepto de la pasarela (ver la primera regla de «Reglas») |
 
-`src/`, `tests/` y `deploy/` llegan en la entrega 2; su reparto lo decide la arquitectura de BMAD.
+`src/`, `tests/`, `db/`, `deploy/` y `.github/` llegan en la entrega 2; su reparto está en la arquitectura de BMAD (Structural Seed).
 
 ## Reglas
 
@@ -56,6 +61,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 - **BMAD no se usa en la prueba de concepto**, que se hace en vibe coding. BMAD empieza en la sesión 3 (brief y PRD), partiendo de `docs/entrada-bmad.md`.
 - **Modelos**: Opus para razonar (brief, PRD, UX, arquitectura, revisión de código); Sonnet para generar código y tareas mecánicas. En las skills y subagentes propios se fija con `model:` en la cabecera. Las skills de BMAD (`bmad-*`) no se editan, así que su modelo se elige al abrir la sesión (`/model`).
 - **Seguimiento en GitHub**: un Issue por trabajo, con las etiquetas `poc`, `backend`, `frontend` y `bd`, y los hitos «Entrega 1», «Entrega 2» y «Entrega final». La prueba de concepto es el Issue #1 y todos los commits de `poc/pasarela` llevan `Refs #1`. Desde la entrega 2 habrá un Project de GitHub mínimo y público; BMAD manda sobre el estado de las historias y el tablero solo lo refleja.
+- **De BMAD a Issues** (siguiendo la plantilla del README, que separa historias y tickets): cada épica es un Issue padre con la etiqueta `epica`; cada historia, un sub-issue de su épica con la etiqueta `historia`; y cada historia tiene un ticket por capa que toca, como sub-issue con la etiqueta `backend`, `frontend` o `bd` y el detalle para hacerlo de principio a fin. La épica 0 y la historia 1 van al hito «Entrega 2»; el resto, a «Entrega final». La comprobación de que todo está listo para implementar se hace antes de crear los Issues.
 
 ## Ramas
 
@@ -75,6 +81,7 @@ Conventional Commits: `<tipo>(<ámbito opcional>): <descripción>`.
 - Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, y cualquier `git commit` estando en `main`.
 - Hook `commit-msg` de git: valida todos los commits, también los manuales.
 - Hook `pre-commit` de git: rechaza los commits directos en `main`, también los manuales. Solo una persona, en su terminal, puede saltárselo con `HOLDPOINT_PERMITIR_MAIN=1`; el hook de Claude Code bloquea cualquier comando que mencione esa variable.
+- Hook `pre-commit` de git, también: pasa gitleaks por lo que se va a commitear y rechaza los secretos (AD-24). Necesita gitleaks instalado; sin él no hay commit. La salida de emergencia es `HOLDPOINT_OMITIR_GITLEAKS=1`, con la misma regla que la de `main`.
 
 Los hooks de git (`commit-msg` y `pre-commit`) se activan una vez tras clonar con `git config core.hooksPath .githooks`.
 
