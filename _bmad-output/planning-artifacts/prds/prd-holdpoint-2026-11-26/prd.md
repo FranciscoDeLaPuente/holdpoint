@@ -58,6 +58,7 @@ Los protagonistas son de ejemplo. En un equipo pequeño, la misma persona suele 
 - **Rol** — Administrador, responsable o auditor. Determina qué puede hacer el usuario en el panel.
 - **Servidor** — Servidor MCP registrado detrás de la pasarela. Tiene una o varias herramientas.
 - **Herramienta** — Operación de un servidor que el agente puede llamar. Puede declarar su riesgo con las anotaciones `readOnlyHint` y `destructiveHint` de MCP.
+- **Método MCP** — Mensaje del protocolo MCP (`initialize`, `tools/list`, `tools/call`…). Son iguales en todos los servidores; no confundir con las herramientas, que son lo que ofrece cada servidor. La política solo se aplica a `tools/call`.
 - **Clasificación** — Si la herramienta es de solo lectura, destructiva, normal o sin anotar. Sale de sus anotaciones y el administrador puede corregirla.
 - **Política** — La regla de una herramienta: permitir, bloquear o pedir aprobación. Una por herramienta.
 - **Política propuesta** — La política que Holdpoint asigna a una herramienta según su clasificación, antes de que el administrador la cambie.

@@ -151,6 +151,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Clasificación efectiva** = la corrección del administrador, si existe; si no, la derivada (AD-9).
   - **Política efectiva** = la manual, si existe; si no, `Domain.ProposedPolicy(clasificación efectiva)`. La política propuesta no se guarda.
   - **`declare_goal`** no pasa por el motor ni se reenvía.
+  - **Alcance del motor.** Solo se aplica a `tools/call` de herramientas de servidores. Los demás métodos MCP los responde la gateway sin reenviarlos, y hacia los servidores no declara capacidades de cliente (`sampling`, `elicitation`, `roots`). El detalle está en [docs/api.md](../../../../docs/api.md#métodos-mcp).
 
 ### AD-8 — Supervisor como servicio sin estado
 

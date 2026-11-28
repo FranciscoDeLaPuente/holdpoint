@@ -39,6 +39,24 @@ La gateway ofrece:
   La gateway lo retira antes de reenviar la llamada al servidor.
 - **Su herramienta propia `declare_goal`.**
 
+### Métodos MCP
+
+La política solo se aplica a `tools/call` de las herramientas de los servidores (AD-7). Los demás métodos los responde la gateway sin reenviarlos al servidor.
+
+| Método | Qué hace la gateway | ¿Pasa por el motor? |
+| --- | --- | --- |
+| `initialize` | Responde ella misma, tras validar el `Bearer` (AD-14). Solo declara la capacidad `tools` | No |
+| `ping` | Responde ella misma | No |
+| `tools/list` | Responde desde la base de datos: las herramientas activas, `declare_goal` y el argumento `holdpoint_session`. No filtra por política | No |
+| `tools/call` de `declare_goal` | La atiende ella misma ([`declare_goal`](#declare_goal)) | No |
+| `tools/call` de una herramienta de un servidor | Motor de decisión (FR-11) y, si procede, reenvío | **Sí** |
+| `notifications/cancelled` | Pasa la llamada retenida a `CancelledByAgent` (AD-5) | No |
+| `resources/*`, `prompts/*`, `completion/complete` y cualquier otro | No los declara: responde «método no encontrado» (`-32601`). Fuera del alcance del MVP | No |
+
+Hacia los servidores MCP, la gateway actúa como cliente con dos reglas:
+- **No declara capacidades de cliente** (`sampling`, `elicitation`, `roots`). Si un servidor las pide, recibe «método no encontrado». Así un servidor no puede pedir al agente que genere texto o pregunte al usuario saltándose la política.
+- **Ignora `notifications/tools/list_changed`.** Las herramientas solo se releen cuando lo pide el administrador (FR-5).
+
 ### `declare_goal`
 
 | | |
