@@ -31,7 +31,7 @@ Contrato de consistencia para construir el MVP. Fija solo lo que dos piezas cons
 
 - **gateway**: puertos y adaptadores. `Core/` contiene el motor de decisión (FR-11), puro y sin E/S. `Adapters/` contiene MCP hacia el agente, MCP hacia los servidores, PostgreSQL, Redis y el cliente del supervisor.
 - **api** y **supervisor**: capas finas (endpoints → servicios → datos) sobre `Holdpoint.Domain`.
-- **Holdpoint.Domain**: biblioteca compartida con las reglas que gateway y api aplican igual (AD-9).
+- **Holdpoint.Domain**: biblioteca compartida con los enumerados de todo el sistema y las reglas que gateway y api aplican igual (AD-9).
 
 ```mermaid
 flowchart LR
@@ -47,6 +47,8 @@ flowchart LR
   migrations --> pg
   gateway -. "referencia" .-> domain[[Holdpoint.Domain]]
   api -. "referencia" .-> domain
+  supervisor -. "referencia" .-> domain
+  panel -. "enums.ts generado" .-> domain
 ```
 
 Solo se permiten las dependencias de las flechas del diagrama:
@@ -74,7 +76,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Forma del mensaje.** Lleva solo el `id` afectado.
   - **Quién publica.** Quien hace el `COMMIT` del cambio, y después del `COMMIT`.
   - **Quién recibe.** Vuelve a leer la fila en PostgreSQL antes de actuar. Una réplica de la gateway ignora los `id` que no está esperando.
-  - **Ningún flujo depende de que llegue un mensaje.** La gateway vuelve a leer sus llamadas abiertas en cada tick (AD-5), y el panel recarga sus datos al reconectar SignalR. Además, mientras la Bandeja está abierta, el panel vuelve a pedir `GET /api/calls?status=pending` cada 15 s: si se pierde un aviso con la conexión activa, la llamada aparece como mucho 15 s tarde. El aviso sigue siendo el camino normal y el que cumple FR-13.
+  - **Ningún flujo depende de que llegue un mensaje.** La gateway vuelve a leer sus llamadas abiertas en cada tick (AD-5), y el panel recarga sus datos al reconectar SignalR. Además, mientras la Bandeja está abierta, el panel vuelve a pedir `GET /api/calls?status=1` (`Pending`) cada 15 s: si se pierde un aviso con la conexión activa, la llamada aparece como mucho 15 s tarde. El aviso sigue siendo el camino normal y el que cumple FR-13.
 
 | Canal | Publica | Cuándo | Escucha |
 | --- | --- | --- | --- |
@@ -103,10 +105,10 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Rule:**
   - **Estados.** `Pending → Approved | Rejected | Expired | CancelledByAgent`. Todos los finales son definitivos.
   - **Una transición = un `UPDATE` condicionado**, en la misma transacción que su evento (AD-13). Una fila afectada significa que gana; ninguna, que no aplica, y quien la intentó vuelve a leer y responde con el estado real.
-    - `Approved` y `Rejected` (api): `WHERE status = 'Pending' AND expires_at > clock_timestamp() AND lease_until > clock_timestamp()`.
-    - `Expired` (gateway): `WHERE status = 'Pending' AND expires_at <= clock_timestamp()`.
-    - `CancelledByAgent` (gateway): `WHERE status = 'Pending'`, cuando el agente abandona la espera o cuando vence `lease_until` (AD-18).
-  - **Permiso de sesión.** Se inserta con `ON CONFLICT (session_id, tool_id) DO NOTHING` en la transacción de `Approved`. Solo afecta a las llamadas que se deciden después de su `COMMIT`; una llamada retenida nunca se vuelve a evaluar.
+    - `Approved` y `Rejected` (api): `WHERE status = 1 /* Pending */ AND expires_at > clock_timestamp() AND lease_until > clock_timestamp()`.
+    - `Expired` (gateway): `WHERE status = 1 /* Pending */ AND expires_at <= clock_timestamp()`.
+    - `CancelledByAgent` (gateway): `WHERE status = 1 /* Pending */`, cuando el agente abandona la espera o cuando vence `lease_until` (AD-18).
+  - **Permiso de sesión.** Se inserta con `ON CONFLICT (sessions_id, tools_id) DO NOTHING` en la transacción de `Approved`. Solo afecta a las llamadas que se deciden después de su `COMMIT`; una llamada retenida nunca se vuelve a evaluar.
   - **Dónde se definen.** Las transiciones válidas se definen en `Holdpoint.Domain`.
 
 ### AD-5 — Espera con la llamada abierta y progreso (camino A)
@@ -166,7 +168,9 @@ Solo se permiten las dependencias de las flechas del diagrama:
 
 - **Binds:** FR-4, FR-7, FR-8, FR-12, FR-14, FR-21
 - **Prevents:** reglas duplicadas que divergen entre la gateway y la api.
-- **Rule:** contiene exactamente las reglas que gateway y api aplican igual:
+- **Rule:** contiene los enumerados de todo el sistema y exactamente las reglas que gateway y api aplican igual:
+  - **Enumerados.** Todos los de [docs/modelo-datos.md](../../../../docs/modelo-datos.md#enumerados), como enumerados de C# con el valor explícito de cada número. Es la única definición: la base de datos y la API guardan y envían el número, y gateway, api y supervisor usan estos tipos.
+  - **Panel.** Usa `src/panel/src/domain/enums.ts`, generado desde estos enumerados por reflexión. Una prueba de `Holdpoint.Domain.Tests` falla si el fichero no coincide, y con `HP_UPDATE_ENUMS=1` lo reescribe. El fichero no se edita a mano.
   - **Clasificación** a partir de las anotaciones, evaluada en este orden (comprobado en la especificación de MCP 2026-07-28: `readOnlyHint` vale `false` por defecto y `destructiveHint` vale `true`, solo con `readOnlyHint == false`):
     1. sin `readOnlyHint` ni `destructiveHint` → `Unannotated`;
     2. `readOnlyHint: true` → `ReadOnly`;
@@ -288,9 +292,11 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Concern | Convention |
 | --- | --- |
 | Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo tres: `session_events.seq` (orden del registro), `settings.id` (`int`, siempre `1`, porque la tabla tiene una sola fila) y `data_protection_keys` (esquema estándar de ASP.NET Core) |
+| Claves foráneas | Nombre literal de la tabla referenciada más `_id`: `sessions_id`, `tools_id`, `tool_calls_id` |
+| Comparación de texto | Exacta (distingue mayúsculas y acentos), salvo `servers.name`, con la intercalación ICU no determinista `ci_ai` ([docs/modelo-datos.md](../../../../docs/modelo-datos.md)). Una columna nueva que se compare sin mayúsculas ni acentos lo decide de forma explícita. `tools.name` es siempre exacta, porque es el identificador MCP |
 | Fechas | UTC, puestas por PostgreSQL (AD-18); `timestamptz` en la base de datos e ISO 8601 en JSON |
-| Enumerados | En la base de datos, texto en PascalCase (`RequireApproval`); en JSON, camelCase (`requireApproval`, `doesNotFit`) |
-| JSON de la api | camelCase; los errores siguen `ProblemDetails` (RFC 9457) con `detail` y una extensión `code` estable, más `reason` en los fallos de conexión; la lista cerrada de `code` está en [docs/api.md](../../../../docs/api.md#códigos-de-error) |
+| Enumerados | Una sola definición, en `Holdpoint.Domain` (AD-9), con el valor de cada número declarado en [docs/modelo-datos.md](../../../../docs/modelo-datos.md#enumerados). Empiezan en 1 y un número nunca se reutiliza. Viajan como número en la base de datos (`smallint`), en la API, en SignalR, en el supervisor y en el `payload` de los eventos. El panel usa el `enums.ts` generado |
+| JSON de la api | camelCase; los errores siguen `ProblemDetails` (RFC 9457) con `detail` y las extensiones `code` (número estable) y `codeDesc` (su texto declarado), más `reason` y `reasonDesc` en los fallos de conexión; los dos enumerados, `ErrorCode` y `ConnectionFailureReason`, están en [docs/api.md](../../../../docs/api.md#códigos-de-error) |
 | Rutas | `/api/...` en inglés; las del panel, las de EXPERIENCE.md |
 | Tiempo real | Hub `/hubs/panel`, que el panel abre al entrar en cualquier pantalla; eventos `callHeld`, `callResolved` y `sessionEvent`; grupos `approvers` y `session:{id}`; al reconectar, el panel vuelve a unirse a los grupos y recarga; con la Bandeja abierta, recarga también las pendientes cada 15 s (AD-2) |
 | Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
@@ -431,6 +437,7 @@ erDiagram
   tools ||--o{ tool_calls : invocada
   tools ||--o{ session_grants : para
   tool_calls ||--o| held_calls : "si se retiene"
+  held_calls ||--o| session_grants : "concede"
   tool_calls ||--o{ session_events : genera
 ```
 
@@ -448,7 +455,7 @@ src/
   Holdpoint.Api/
   Holdpoint.Supervisor/
   Holdpoint.SampleServer/       # gestor de tareas de la demo
-  panel/                        # React + Vite + TypeScript
+  panel/                        # React + Vite + TypeScript; src/domain/enums.ts generado desde Holdpoint.Domain
 tests/
   Holdpoint.<Proyecto>.Tests/   # unitarias, una por proyecto de src/
   Holdpoint.E2E/                # agente con guion fijo contra el compose: SM-1, SM-2
