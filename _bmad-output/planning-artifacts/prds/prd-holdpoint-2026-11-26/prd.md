@@ -334,6 +334,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 - Hook de Claude Code para las herramientas propias del agente (terminal, edición de ficheros).
 - Gestión de agentes desde el panel: alta, baja y rotación de sus credenciales. En el MVP, cada agente usa una credencial de prueba fija de la configuración (FR-10).
 - Credenciales por usuario: la política depende de quién pide; puede ahorrar la aprobación de una persona, nunca la revisión del supervisor.
+- Política propuesta configurable: que el administrador cambie qué política corresponde a cada clasificación (por ejemplo, bloquear por defecto las destructivas). En el MVP es una regla fija de FR-7.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
 - Comunidad: abrir el proyecto a contribuciones, con adaptadores para más servidores y clientes MCP.
