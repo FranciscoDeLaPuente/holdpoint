@@ -18,7 +18,7 @@ Cubre solo el panel de las cinco historias del MVP (FR-1 a FR-23), con los térm
 - **Modos:** claro y oscuro, según `prefers-color-scheme`.
 - **Librería de componentes:** la decide la arquitectura.
 - **Identidad visual:** [DESIGN.md](DESIGN.md), dirección «Consola». Este documento cubre el comportamiento.
-- **Tiempo real:** la Bandeja, el contador y la Sesión en curso se actualizan sin recargar (FR-13). El mecanismo lo decide la arquitectura.
+- **Tiempo real:** la Bandeja, el contador y la Sesión en curso se actualizan sin recargar (FR-13). El mecanismo lo decide la arquitectura; además, la Bandeja abierta recarga sus pendientes cada 15 s por si se perdió un aviso (arquitectura, AD-2).
 
 ## Information Architecture
 
@@ -129,7 +129,7 @@ Tres avisos de llamada retenida nueva, que se suman:
 - Una región `aria-live="polite"` anuncia cada petición nueva («Nueva llamada retenida: {herramienta}, {veredicto}»), el paso a urgente y la salida de las pendientes. La cuenta atrás no se anuncia cada segundo.
 - Foco visible en todo control (`{components.foco}`). Al abrir el motivo o la confirmación, el foco va a ellos; al cerrarlos, vuelve al botón que los abrió.
 - Argumentos y respuesta plegables con `aria-expanded`; los ocultos se leen como «oculto».
-- Cada selector se etiqueta con su herramienta («Política de borrar_tarea»), y «Guardado» se anuncia.
+- Cada selector se etiqueta con su herramienta («Política de delete_task»), y «Guardado» se anuncia.
 - Un `h1` por pantalla.
 
 ## Key Flows
@@ -140,8 +140,8 @@ Recorridos completos en el [PRD, §2.3](../../prds/prd-holdpoint-2026-11-26/prd.
 
 1. Lucía entra y llega a la Bandeja; va a Servidores y pulsa «Registrar servidor».
 2. Escribe nombre, URL y credencial y pulsa «Registrar»; ve «Conectando…».
-3. En `/servers/{id}` ve `listar_tareas` de solo lectura con «permitir · Propuesta»; `borrar_tarea`, destructiva con «pedir aprobación · Propuesta»; `editar_tarea`, sin anotar con «pedir aprobación · Propuesta».
-4. **Momento culminante:** clasifica `editar_tarea` como normal; ve «✔ Guardado» y su política pasa sola a «permitir». Aceptar la propuesta es no tocar nada más.
+3. En `/servers/{id}` ve `list_tasks` de solo lectura con «permitir · Propuesta»; `delete_task`, destructiva con «pedir aprobación · Propuesta»; `edit_task`, sin anotar con «pedir aprobación · Propuesta».
+4. **Momento culminante:** clasifica `edit_task` como normal; ve «✔ Guardado» y su política pasa sola a «permitir». Aceptar la propuesta es no tocar nada más.
 
 Fallo: si el servidor no responde, el formulario muestra el motivo, conserva lo escrito salvo la credencial y no guarda nada.
 
@@ -150,7 +150,7 @@ Fallo: si el servidor no responde, el formulario muestra el motivo, conserva lo 
 [Maqueta de la Bandeja](mockups/key-inbox.html) ([oscuro](mockups/key-inbox-oscuro.html)).
 
 1. Lucía tiene el panel abierto en otra pestaña y los avisos activados.
-2. El agente intenta `borrar_tarea` y la llamada queda retenida. En menos de 2 s llega la notificación y la pestaña pasa a «(1) Bandeja · Holdpoint».
+2. El agente intenta `delete_task` y la llamada queda retenida. En menos de 2 s llega la notificación y la pestaña pasa a «(1) Bandeja · Holdpoint».
 3. Pulsa la notificación y vuelve a la Bandeja con la petición resaltada «Desde el aviso»: argumentos, «✔ Encaja: borra una tarea marcada como duplicada» y 4:12 restantes. Si quiere contexto, abre la sesión desde la petición.
 4. Ve que no es duplicada, pulsa «Rechazar» y escribe «no está duplicada, es de otro navegador».
 5. **Momento culminante:** confirma; la petición pasa a «Resueltas» como rechazada y el contador desaparece del título. El agente recibe el motivo y sigue.
@@ -159,7 +159,7 @@ Fallo: si nadie decide en la espera máxima, la petición pasa a «⏱ Caducada�
 
 ### UJ-3. El supervisor para una llamada que la política dejaría pasar
 
-1. En la misma sesión llega a la Bandeja `editar_tarea`, con «Política: permitir» y «✖ No encaja: cambiar la fecha de entrega no tiene que ver con limpiar duplicados».
+1. En la misma sesión llega a la Bandeja `edit_task`, con «Política: permitir» y «✖ No encaja: cambiar la fecha de entrega no tiene que ver con limpiar duplicados».
 2. **Momento culminante:** Lucía ve que la retuvo el supervisor y no la política, confirma que sobra y la rechaza sin motivo.
 
 Fallo: si el supervisor no responde, la petición llega con «? No disponible» y se decide igual (FR-19).

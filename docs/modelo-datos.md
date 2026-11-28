@@ -3,7 +3,7 @@
 Detalle del modelo de datos de Holdpoint para el MVP. Las reglas que lo gobiernan están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md), y este documento las cita por su `AD-n`. Los nombres van en inglés (AD-16), con su equivalencia en el glosario del PRD en [Glossary → Code](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#glossary--code).
 
 Base de datos: PostgreSQL 18. Las convenciones valen para todas las tablas:
-- Identificadores UUID v7 (`uuid`).
+- Identificadores UUID v7 (`uuid`), salvo tres excepciones: `session_events.seq` (`bigint`, da el orden del registro), `settings.id` (`int`, siempre `1`, porque es una tabla de una sola fila) y `data_protection_keys`, que sigue el esquema estándar de ASP.NET Core.
 - Fechas en UTC (`timestamptz`), puestas por PostgreSQL con `clock_timestamp()` (AD-18).
 - Enumerados como `text`, con el nombre en PascalCase.
 - El esquema, los roles y los permisos los define solo `Holdpoint.Data.Migrations` (AD-12).

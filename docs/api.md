@@ -150,7 +150,7 @@ Hub de SignalR `/hubs/panel`, con la misma cookie. El panel lo abre al entrar, s
 | --- | --- | --- |
 | `JoinSession(sessionId)` / `LeaveSession(sessionId)` | Auditor o Approver | Entra en el grupo `session:{id}` o sale de él |
 
-Los usuarios con rol Approver entran en `approvers` al conectar. Al reconectar, el panel vuelve a llamar a `JoinSession` y recarga por REST lo que muestra (AD-2). El panel nunca cambia una petición de un estado final a otro distinto.
+Los usuarios con rol Approver entran en `approvers` al conectar. Al reconectar, el panel vuelve a llamar a `JoinSession` y recarga por REST lo que muestra (AD-2). Mientras la Bandeja está abierta, el panel vuelve a pedir `GET /api/calls?status=pending` cada 15 s, por si se perdió un aviso (AD-2). El panel nunca cambia una petición de un estado final a otro distinto.
 
 ## Internas
 

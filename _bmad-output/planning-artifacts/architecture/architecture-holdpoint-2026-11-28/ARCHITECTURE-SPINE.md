@@ -74,7 +74,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Forma del mensaje.** Lleva solo el `id` afectado.
   - **Quién publica.** Quien hace el `COMMIT` del cambio, y después del `COMMIT`.
   - **Quién recibe.** Vuelve a leer la fila en PostgreSQL antes de actuar. Una réplica de la gateway ignora los `id` que no está esperando.
-  - **Ningún flujo depende de que llegue un mensaje.** La gateway vuelve a leer sus llamadas abiertas en cada tick (AD-5), y el panel recarga sus datos al reconectar SignalR.
+  - **Ningún flujo depende de que llegue un mensaje.** La gateway vuelve a leer sus llamadas abiertas en cada tick (AD-5), y el panel recarga sus datos al reconectar SignalR. Además, mientras la Bandeja está abierta, el panel vuelve a pedir `GET /api/calls?status=pending` cada 15 s: si se pierde un aviso con la conexión activa, la llamada aparece como mucho 15 s tarde. El aviso sigue siendo el camino normal y el que cumple FR-13.
 
 | Canal | Publica | Cuándo | Escucha |
 | --- | --- | --- | --- |
@@ -287,12 +287,12 @@ Solo se permiten las dependencias de las flechas del diagrama:
 
 | Concern | Convention |
 | --- | --- |
-| Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo `session_events.seq` |
+| Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo tres: `session_events.seq` (orden del registro), `settings.id` (`int`, siempre `1`, porque la tabla tiene una sola fila) y `data_protection_keys` (esquema estándar de ASP.NET Core) |
 | Fechas | UTC, puestas por PostgreSQL (AD-18); `timestamptz` en la base de datos e ISO 8601 en JSON |
 | Enumerados | En la base de datos, texto en PascalCase (`RequireApproval`); en JSON, camelCase (`requireApproval`, `doesNotFit`) |
 | JSON de la api | camelCase; los errores siguen `ProblemDetails` (RFC 9457) con `detail` y una extensión `code` estable, más `reason` en los fallos de conexión; la lista cerrada de `code` está en [docs/api.md](../../../../docs/api.md#códigos-de-error) |
 | Rutas | `/api/...` en inglés; las del panel, las de EXPERIENCE.md |
-| Tiempo real | Hub `/hubs/panel`, que el panel abre al entrar en cualquier pantalla; eventos `callHeld`, `callResolved` y `sessionEvent`; grupos `approvers` y `session:{id}`; al reconectar, el panel vuelve a unirse a los grupos y recarga |
+| Tiempo real | Hub `/hubs/panel`, que el panel abre al entrar en cualquier pantalla; eventos `callHeld`, `callResolved` y `sessionEvent`; grupos `approvers` y `session:{id}`; al reconectar, el panel vuelve a unirse a los grupos y recarga; con la Bandeja abierta, recarga también las pendientes cada 15 s (AD-2) |
 | Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
 | Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
 | Configuración | `appsettings.json` más variables de entorno `HP_*` desde `.env`; en el repositorio, solo `.env.example` |
