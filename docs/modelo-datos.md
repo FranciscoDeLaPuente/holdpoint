@@ -4,6 +4,7 @@ Detalle del modelo de datos de Holdpoint para el MVP. Las reglas que lo gobierna
 
 Base de datos: PostgreSQL 18. Las convenciones valen para todas las tablas:
 - Identificadores UUID v7 (`uuid`), salvo tres excepciones: `session_events.seq` (`bigint`, da el orden del registro), `settings.id` (`int`, siempre `1`, porque es una tabla de una sola fila) y `data_protection_keys`, que sigue el esquema estándar de ASP.NET Core.
+- Codificación UTF8, que admite cualquier alfabeto, y orden por defecto con ICU `und` (raíz de Unicode, sin idioma concreto): no depende de la versión de glibc del contenedor y ordena bien nombres de varios alfabetos. Se fija al crear la base de datos (ver Despliegue en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#despliegue)).
 - Comparación de texto exacta, que distingue mayúsculas y acentos (la intercalación por defecto), salvo en `servers.name`, que usa la intercalación `ci_ai`: ICU no determinista, `CREATE COLLATION ci_ai (provider = icu, locale = 'und-u-ks-level1', deterministic = false)`, creada por la migración. Con ella, «Gestor», «gestor» y «géstor» son iguales.
 - Fechas en UTC (`timestamptz`), puestas por PostgreSQL con `clock_timestamp()` (AD-18).
 - Enumerados como `smallint`, con el valor de cada número declarado en [Enumerados](#enumerados) y un `CHECK` con el rango válido. Empiezan en 1: el 0 no es válido, para que un valor sin asignar no se guarde como si lo fuera.

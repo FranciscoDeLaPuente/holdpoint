@@ -293,6 +293,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | --- | --- |
 | Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo tres: `session_events.seq` (orden del registro), `settings.id` (`int`, siempre `1`, porque la tabla tiene una sola fila) y `data_protection_keys` (esquema estándar de ASP.NET Core) |
 | Claves foráneas | Nombre literal de la tabla referenciada más `_id`: `sessions_id`, `tools_id`, `tool_calls_id` |
+| Codificación y orden | UTF8 y ICU `und` como intercalación por defecto, fijados al inicializar PostgreSQL (ver [Despliegue](#despliegue)) |
 | Comparación de texto | Exacta (distingue mayúsculas y acentos), salvo `servers.name`, con la intercalación ICU no determinista `ci_ai` ([docs/modelo-datos.md](../../../../docs/modelo-datos.md)). Una columna nueva que se compare sin mayúsculas ni acentos lo decide de forma explícita. `tools.name` es siempre exacta, porque es el identificador MCP |
 | Fechas | UTC, puestas por PostgreSQL (AD-18); `timestamptz` en la base de datos e ISO 8601 en JSON |
 | Enumerados | Una sola definición, en `Holdpoint.Domain` (AD-9), con el valor de cada número declarado en [docs/modelo-datos.md](../../../../docs/modelo-datos.md#enumerados). Empiezan en 1 y un número nunca se reutiliza. Viajan como número en la base de datos (`smallint`), en la API, en SignalR, en el supervisor y en el `payload` de los eventos. El panel usa el `enums.ts` generado |
@@ -380,6 +381,7 @@ flowchart LR
 - **Arranque.** `docker compose up` lo arranca todo con el supervisor en modo `Simulated`. `docker compose --profile ollama up` añade Ollama, y `supervisor` no depende de él (`depends_on`).
 - **Orden.** `migrations` termina antes de `gateway` y `api`.
 - **Volúmenes con nombre.** `pgdata`, montado en `/var/lib/postgresql`, y `logs`. Los datos sobreviven a `stop`, `down`, los reinicios y las actualizaciones de imagen. No se montan carpetas del proyecto (NFR-4).
+- **Inicialización de PostgreSQL.** `POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=und"`: UTF8 y orden ICU, sin depender de glibc. Solo se aplica al crear el volumen `pgdata`; con uno ya creado no cambia nada.
 - **Advertencia.** `docker compose down -v`, `docker volume rm` y `docker system prune --volumes` **borran los datos**. El README lo advierte junto al comando de arranque.
 - **Copia manual.** El README documenta la copia y la restauración con las herramientas de la propia imagen. El usuario y la base de datos salen de `.env.example`:
 
