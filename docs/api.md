@@ -1,6 +1,6 @@
 # API
 
-Contratos entre las piezas de Holdpoint para el MVP. Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
+Contratos entre las piezas de Holdpoint para el MVP. Los tres endpoints principales, uno por cada historia del núcleo, están también en formato OpenAPI 3.1 en [openapi.yaml](openapi.yaml). Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
 
 | Superficie | Quién la usa | Puerto | Autenticación |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ El rol que exige cada operación sale de FR-2. Las respuestas `401` (sin sesión
 
 Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`codeDesc`), como el código de estado y su frase. Los dos son enumerados de `Holdpoint.Domain` (AD-9): `ErrorCode` y `ConnectionFailureReason`. El panel traduce por el número; `codeDesc` y `reasonDesc` hacen legibles los logs y las respuestas. En las tablas de este documento los errores se citan por su `codeDesc`.
 
-**`ErrorCode`.** Del 1 al 13, los de la API REST; del 14 al 18, los que recibe el agente por MCP (FR-12).
+**`ErrorCode`.** Del 1 al 13 y el 19, los de la API REST; del 14 al 18, los que recibe el agente por MCP (FR-12). Los valores nuevos se añaden al final, sin reordenar.
 
 | `code` | Nombre en `Domain` | `codeDesc` | HTTP | Cuándo |
 | --- | --- | --- | --- | --- |
@@ -177,6 +177,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 16 | `RejectedNoReason` | `rejected_no_reason` | MCP | Al agente |
 | 17 | `Expired` | `expired` | MCP | Al agente |
 | 18 | `ServerUnavailable` | `server_unavailable` | MCP | Al agente |
+| 19 | `InvalidRequest` | `invalid_request` | 400 | El cuerpo de la petición no es válido: falta un campo o tiene un tipo incorrecto |
 
 **`ConnectionFailureReason`.** Acompaña a `server_unreachable` y `not_an_mcp_server`.
 
