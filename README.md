@@ -72,7 +72,7 @@ gitleaks version
 
 En otros sistemas, la [página de releases de gitleaks](https://github.com/gitleaks/gitleaks/releases) tiene los binarios y los paquetes.
 
-Los secretos solo viven en `.env`, que no se sube al repositorio. Cuando haya código (entrega 2), la copia `cp .env.example .env` la hace una persona: Claude Code no lee ni escribe `.env`. En el repositorio solo hay un `.env.example` con valores de prueba. Si gitleaks da un falso positivo, se marca con un comentario `gitleaks:allow` en esa línea. Si el falso positivo está en un fichero generado, se excluye en `.gitleaks.toml` explicando el motivo.
+Los secretos solo viven en `.env`, que no se sube al repositorio. Cuando haya código (entrega 2), la copia `cp .env.example .env` la hace una persona: Claude Code no lee ni escribe `.env`. En el repositorio solo hay un `.env.example` con valores de prueba. Si gitleaks da un falso positivo, se marca con un comentario `gitleaks:allow` en esa línea. Si el falso positivo está en un fichero generado, o es un valor de prueba con el prefijo `prueba-`, se excluye en `.gitleaks.toml` explicando el motivo.
 
 **Si trabajas con Claude Code**, la configuración del proyecto (`.claude/settings.json`) ya impide que lea o edite `.env`, `*.pem` y `*.key`, y sus hooks aplican las mismas convenciones de ramas y commits.
 

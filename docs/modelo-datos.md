@@ -199,7 +199,7 @@ Herramienta tal como la declara el servidor (FR-4, FR-5).
 - `tools_name_active_key` (`name`) `WHERE is_active`, único parcial: nombres de las herramientas ofrecidas (AD-19)
 
 Al volver a leer las herramientas (FR-5), la gateway compara por `name` con las del servidor:
-- **Nuevas:** se insertan, con su política propuesta.
+- **Nuevas:** se insertan sin fila en `tool_settings`, así que se les aplica la política propuesta (que no se guarda).
 - **Retiradas que reaparecen:** se reactiva su fila (`is_active = true`, `retired_at = NULL`) y conservan su `tool_settings`.
 - **Existentes:** se actualizan `description`, `input_schema`, `annotations` y `derived_classification`. `tool_settings` se respeta.
 - **Ausentes:** se retiran (`is_active = false`, `retired_at` con la fecha).

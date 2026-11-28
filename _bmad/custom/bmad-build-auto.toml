@@ -7,6 +7,7 @@
 
 persistent_facts = [
   "TDD obligatorio. Red, green, refactor — in that order. No task complete without passing tests.",
+  "Las historias de infraestructura (compose, CI, migraciones) también van por la ruta completa con TDD: la prueba de cada criterio es un script de humo automático en `tests/`, que falla antes de que exista la pieza (convención «Pruebas» de la arquitectura).",
   "Al planificar (step-02), numera los criterios de aceptación de la spec como AC-1, AC-2… en `**Acceptance Criteria:**`, en formato Given/when/then. Cada criterio tiene que poder comprobarse con una prueba automática; si uno no puede, HALT con status `blocked` y blocking condition `tdd: criterio no comprobable`.",
   "Una prueba por cada criterio de aceptación, nombrada con su id (por ejemplo `AC3_rechaza_si_ya_esta_resuelta`). La escribe el autor de pruebas, un subagente aislado que solo lee la spec y su `context:`; nunca el implementador.",
   "Las pruebas de la fase Red quedan congeladas: el implementador no las modifica, no las borra y no las marca como omitidas. Solo el autor de pruebas puede cambiarlas, y nunca en este modo desatendido: si hace falta, HALT con status `blocked` y blocking condition `tdd: prueba discutida`.",

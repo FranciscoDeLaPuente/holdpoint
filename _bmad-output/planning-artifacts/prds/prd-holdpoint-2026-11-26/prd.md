@@ -332,14 +332,14 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 | Épica | Contenido |
 | --- | --- |
-| 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain`, Redis y CI), acceso y roles (FR-1, FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Sin funcionalidad de negocio |
+| 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain` y CI), acceso y roles (FR-1, FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Sin funcionalidad de negocio. Redis entra con la épica 3 |
 | 1. Registrar un servidor | FR-3 a FR-5 |
 | 2. Políticas | FR-6 a FR-8 |
 | 3. Aprobación en tiempo real | FR-9 a FR-12 (sesión, objetivo y motor de decisión), FR-13 a FR-17 y el agente con guion fijo de SM-1 |
 | 4. Supervisor de intención | FR-18 a FR-20 y el conjunto de casos de SM-3 y SM-C1 |
 | 5. Reproducir una sesión | FR-21 a FR-23 |
 
-**Secuencia.** Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo y la historia 1 de extremo a extremo.
+**Secuencia.** Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo y la épica 1 (registrar un servidor) de extremo a extremo. El `managed-settings.json` de ejemplo y el resto de la épica 0 quedan para la entrega final. Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final».
 
 ### 7.2 Fuera
 

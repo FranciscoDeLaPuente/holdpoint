@@ -125,6 +125,7 @@ Qué etiquetas lleva cada llamada de la Sesión. «—» significa que la etique
 | Bloqueada por política | bloquear | «Sin supervisor: bloqueada por política» | — | «Error para el agente» y «Bloqueada por política: la herramienta {herramienta} está bloqueada.» |
 | Tratada como permitida por un permiso de sesión | pedir aprobación, con la marca «Permiso de sesión» | «✔ Encaja» y explicación | — | Respuesta |
 | Retenida y aprobada | La aplicada | El que tenía | Primera línea: «Retenida por la política» (la política pedía aprobación) o «Retenida por el supervisor» (la política permitía y el veredicto no fue «Encaja»). Después: «✔ Aprobada por {usuario} · {hora}» y, si se concedió, «· para toda la sesión» | Respuesta |
+| Aprobada y bloqueada antes de reenviar | La aplicada en la retención; después, «bloquear» | El que tenía | «Retenida por…» y «✔ Aprobada por {usuario} · {hora}» | «Error para el agente» y «Bloqueada por política: la herramienta {herramienta} está bloqueada.» |
 | Retenida y rechazada | La aplicada | El que tenía | «Retenida por…» y «✖ Rechazada por {usuario} · {hora}» | «Error para el agente» y «Rechazada por {usuario}: {motivo}» o el genérico sin motivo |
 | Caducada | La aplicada | El que tenía | «Retenida por…» y «⏱ Caducada · {hora}» | «Error para el agente» y «Caducada: nadie decidió en {espera máxima}.» |
 | Cancelada por el agente | La aplicada | El que tenía | «Retenida por…» y «⊘ Cancelada por el agente · {hora}» | — (el agente ya no espera) |
@@ -133,7 +134,7 @@ Qué etiquetas lleva cada llamada de la Sesión. «—» significa que la etique
 | Error marcado por el propio servidor (`isError`) | La aplicada | El que tenía | La que hubo, si la hubo | «Error del servidor» y su contenido, plegable como la respuesta |
 | En curso (sesión «En curso») | La aplicada | El que tenía, o «Evaluando…» mientras el supervisor responde | Si está retenida: «Retenida por…» y «Pendiente», en el color de pendiente | «Esperando respuesta» mientras la herramienta no ha respondido |
 
-Si la política pedía aprobación y además el veredicto no fue «Encaja», manda «Retenida por la política». Un veredicto «? No disponible» lleva su explicación (ver [State Patterns](#state-patterns)).
+Si la política pedía aprobación sin permiso de sesión y además el veredicto no fue «Encaja», manda «Retenida por la política». Con permiso de sesión, una llamada retenida lo es siempre por el supervisor: «Retenida por el supervisor» (lo dice `sessionGrantApplied` del evento `PolicyApplied`). Un veredicto «? No disponible» lleva su explicación (ver [State Patterns](#state-patterns)).
 
 ## State Patterns
 

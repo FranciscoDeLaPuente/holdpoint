@@ -244,4 +244,4 @@ Los mensajes de Redis y quién los publica están en AD-2. Todos llevan `{ "id":
   | Sesión sin objetivo: no se llama al supervisor | «Sin objetivo declarado» |
   | Se agota el tiempo máximo | «El supervisor no respondió a tiempo.» |
   | El supervisor falla | «El supervisor falló al evaluar la llamada.» |
-- **Modo simulado.** Reglas deterministas de su configuración: herramienta + patrón sobre el objetivo → veredicto.
+- **Modo simulado.** Reglas deterministas de su configuración, en orden y gana la primera que coincide: herramienta, patrón sobre el objetivo y, opcionalmente, un argumento presente → veredicto y explicación. Sin regla que coincida, `DoesNotFit` con «Simulado: ninguna regla cubre esta llamada.» (arquitectura, Despliegue).
