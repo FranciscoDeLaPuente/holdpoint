@@ -23,6 +23,8 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 4. **Las fechas mandan.** Si una sesión se alarga, se recorta profundidad o alcance, nunca la fecha de entrega.
 5. **Sin extras por defecto:** en BMAD se elige el camino más ligero que produzca brief, PRD, UX, arquitectura e historias, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
 
+**Épicas:** una por cada historia imprescindible, más una épica 0 con el esqueleto conectado (compose, migraciones y roles, `Holdpoint.Domain`, Redis, autenticación y CI). La épica 0 no añade funcionalidad: solo la base que fija la arquitectura y que no pertenece a ninguna historia.
+
 **Si hay riesgo, se recorta en este orden:**
 
 1. Las deseables (freno automático por bucle y hook de Claude Code) quedan fuera del todo.
