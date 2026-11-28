@@ -288,6 +288,20 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Nombres reservados.** `declare_goal`, como herramienta, y `holdpoint_session`, como argumento.
   - **Conflictos.** Si el alta o la relectura de un servidor traen un nombre ya ofrecido o un nombre reservado, fallan con `409 tool_conflict` y no guardan nada.
 
+### AD-20 — El código genera el contrato OpenAPI
+
+- **Binds:** FR-1 a FR-8, FR-13, FR-14, FR-16, FR-22, FR-23
+- **Prevents:** que el contrato publicado y la api digan cosas distintas, o que el contrato cambie sin que nadie lo revise.
+- **Rule:**
+  - **Fuente de verdad.** El código de la api. `Microsoft.AspNetCore.OpenApi` genera el documento OpenAPI 3.1 desde los endpoints, con dos transformadores: los enumerados como enteros con `x-enum-varnames` leídos de `Holdpoint.Domain` (AD-9), y los errores como `ProblemDetails` con `code`/`codeDesc` y `reason`/`reasonDesc`.
+  - **Contrato publicado.** `docs/openapi.yaml`, en el repositorio. No se edita a mano.
+  - **Tres capas:**
+    1. **Al compilar.** La api escribe el documento en cada `dotnet build` (`Microsoft.Extensions.ApiDescription.Server`), así que `git status` muestra el cambio en cuanto se produce, venga de la api o de `Domain`.
+    2. **Hook `pre-commit` de git** (`.githooks/`). Si el commit incluye cambios en `src/Holdpoint.Api/` o `src/Holdpoint.Domain/` y `docs/openapi.yaml` tiene cambios sin añadir, rechaza el commit con «El contrato OpenAPI ha cambiado: revísalo y añádelo». Nunca añade el fichero por su cuenta.
+    3. **Prueba de contrato** en `Holdpoint.Api.Tests`, también en CI. Levanta la api en memoria, pide el documento y lo compara con `docs/openapi.yaml`; si difieren, falla. Con `HP_UPDATE_OPENAPI=1` lo reescribe. Es la garantía: cubre los clones sin hooks y los commits con `--no-verify`.
+  - **Transición.** Hasta la entrega 2, `docs/openapi.yaml` está escrito a mano con los tres endpoints principales y es el objetivo. La historia que los implemente acepta el primer documento generado solo si coincide en esos endpoints; cada diferencia se resuelve cambiando el código o el contrato a conciencia. El hook y la prueba llegan con el primer endpoint.
+  - **[docs/api.md](../../../../docs/api.md).** Cuando exista el documento generado, su parte REST se queda en la lista de rutas y roles y remite a `docs/openapi.yaml` para cuerpos y respuestas. MCP, tiempo real e internas siguen allí, porque no son REST.
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -337,6 +351,8 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Microsoft.AspNetCore.SignalR.StackExchangeRedis | 10.0.15 |
 | StackExchange.Redis | 2.7.27 |
 | Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 |
+| Microsoft.AspNetCore.OpenApi | 10.0.15 |
+| Microsoft.Extensions.ApiDescription.Server | 10.0.15 |
 | OllamaSharp | 5.5.2 |
 | Serilog.AspNetCore | 10.0.0 |
 | Serilog.Sinks.File | 7.0.0 |
@@ -485,6 +501,7 @@ deploy/
 | FR-21 a FR-23 Registro y recorrido de la sesión | gateway (escritura), api y panel (lectura) | AD-11, AD-13 |
 | NFR-1 a NFR-4 Aislamiento, secretos, arranque y plataformas | deploy | AD-10, AD-15 |
 | NFR-5 Idioma | todos | AD-16 |
+| Contrato OpenAPI de la api REST | api, `docs/openapi.yaml`, CI | AD-9, AD-20 |
 
 ## Deferred
 
@@ -498,4 +515,7 @@ deploy/
 | Copias de seguridad automáticas y restauración probada | El MVP no es para producción (PRD §6). Los datos persisten en `pgdata`, y basta la copia manual con `pg_dump` de [Despliegue](#despliegue) | Primer despliegue real |
 | Almacén de logs centralizado (Seq, Loki) | Los ficheros en volumen cubren la persistencia | Con varias réplicas |
 | Modelo de Ollama para el supervisor | Se decide al preparar los casos de SM-3 (PRD, pregunta abierta 2) | Entrega 2 |
+| **Por validar:** que la generación en compilación escriba YAML | AD-20 publica `docs/openapi.yaml`; si la herramienta solo escribe JSON, se convierte en el mismo paso de compilación | Primer endpoint de la entrega 2 |
+| Detectar cambios incompatibles del contrato (`oasdiff` contra `main` en CI) | El único consumidor de la API es el panel, en el mismo repositorio; la prueba de contrato de AD-20 basta | Cuando haya clientes externos de la API |
+| Tipos del panel generados desde el OpenAPI (`openapi-typescript`) | El panel genera solo `enums.ts` (AD-9) y tipa a mano los cuerpos; la prueba de contrato no cubre ese lado | Si los cuerpos del panel empiezan a desalinearse |
 | Limitación: clientes MCP que no envían `progressToken` | Siguen esperando en la gateway, pero los corta su propio límite | Documentarlo en el README |

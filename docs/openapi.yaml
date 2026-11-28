@@ -8,6 +8,10 @@ info:
     contrato completo, con el resto de endpoints, el MCP de la gateway, el
     tiempo real y las API internas, está en docs/api.md.
 
+    El código es la fuente de verdad (AD-20). Hasta la entrega 2 este fichero
+    está escrito a mano y es el objetivo; desde entonces lo genera la api al
+    compilar, una prueba de contrato lo comprueba en CI y no se edita a mano.
+
     Convenciones:
     - JSON en camelCase y fechas en ISO 8601 UTC.
     - Los enumerados viajan como números. Su única definición está en
