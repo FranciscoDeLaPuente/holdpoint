@@ -348,6 +348,27 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Migraciones.** El servicio `migrations` aplica `db/migrations/` con DbUp, en orden y una sola vez, y anota las aplicadas en `schema_versions` (AD-12). Una migración aplicada no se modifica: cada cambio es un fichero nuevo. Las contraseñas de los roles llegan como variables de DbUp desde `.env`, nunca escritas en el fichero.
   - **Data Protection.** Las claves de la cookie (AD-14) se guardan con un `IXmlRepository` propio del bff que usa sus consultas de `db/queries/bff/`, sin EF Core.
 
+### AD-23 — Panel por componentes reutilizables
+
+- **Binds:** FR-1 a FR-23 (todas las pantallas del panel), NFR-5
+- **Prevents:** la misma pieza repetida con variaciones en cada pantalla, estilos fuera de los tokens de DESIGN.md, o componentes que piden datos por su cuenta y no se pueden probar ni ver aislados.
+- **Rule:**
+  - **Base.** Componentes propios, sin librería de componentes, con los tokens de DESIGN.md como variables CSS (`tokens.css`) y CSS Modules. Ningún componente usa un color, tamaño o espaciado literal.
+  - **Tres capas** en `src/panel/src/`, que solo importan hacia abajo:
+
+    | Capa | Carpeta | Qué contiene | Qué no hace |
+    | --- | --- | --- | --- |
+    | Páginas | `pages/` | Una por pantalla de EXPERIENCE.md (`Login`, `Inbox`, `Servers`, `ServerNew`, `Server`, `Sessions`, `Session`, `Settings`), con su ruta y sus hooks de datos: TanStack Query contra el bff y SignalR. Componen componentes | Estilos propios más allá de la disposición |
+    | Componentes de dominio | `components/` | Las piezas de Holdpoint: `HeldCallRow` (la petición, con el rechazo y el permiso de sesión en línea), `VerdictBadge`, `HeldCallStatusBadge`, `PolicySelect`, `ClassificationSelect`, `PolicyMark`, `ToolTable`, `ServerForm`, `SessionSummary`, `SessionTimeline`, `ArgumentsView`. Reciben los contratos del bff y `enums.ts` por props | Pedir datos, abrir SignalR o navegar: las acciones salen por *callbacks* |
+    | Primitivos | `ui/` | Piezas genéricas sin dominio: `Button` (principal, secundario, peligro), `TextField`, `NumberField`, `Select`, `Badge`, `CodeBlock`, `Collapsible`, `Countdown`, `LiveIndicator`, `CounterBadge`, `SavedHint`, `EmptyState`, `ErrorState`, `Skeleton`, `AppShell` y `NavItem` | Conocer tipos, textos o reglas de Holdpoint |
+
+  - **Reutilización.** Una pieza visual sin dominio va a `ui/`. Una pieza de dominio que aparece en más de una pantalla, o que tiene estados propios en EXPERIENCE.md, va a `components/`. Si un componente necesita un caso nuevo, se le añade una variante; no se copia.
+  - **Un componente, una carpeta:** `X.tsx`, `X.module.css`, `X.stories.tsx` y `X.test.tsx`.
+  - **Textos.** Ningún componente escribe texto de la interfaz: lo toma por clave del fichero de textos (NFR-5, AD-16).
+  - **Catálogo.** Storybook, con una historia por cada estado que define EXPERIENCE.md (por ejemplo, petición normal, urgente, resaltada desde el aviso, resuelta, sin objetivo; veredicto encaja, no encaja y no disponible), en modo claro y oscuro, y con el complemento de accesibilidad. CI compila Storybook para que ninguna historia se rompa.
+  - **Pruebas.** Cada componente tiene pruebas con Vitest y Testing Library: lo que se ve en cada estado, el teclado y los *callbacks*. Las páginas se prueban con los datos simulados.
+  - **Límites.** La regla de capas la comprueba ESLint con `no-restricted-imports`: `ui/` no importa de `components/` ni de `pages/`, y `components/` no importa de `pages/`.
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -366,7 +387,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
 | Configuración | `appsettings.json` más variables de entorno `HP_*` desde `.env`; en el repositorio, solo `.env.example` |
 | Pruebas | Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo) |
-| Panel | TypeScript, React Router, TanStack Query para el bff, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes |
+| Panel | TypeScript, React Router, TanStack Query para el bff, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes. Componentes reutilizables en tres capas (`ui/`, `components/`, `pages/`) con catálogo en Storybook (AD-23) |
 
 ## Glossary → Code
 
@@ -417,6 +438,8 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | @tanstack/react-query | 5.108.4 |
 | @microsoft/signalr (alineado con el servidor .NET 10) | 10.0.11 |
 | Vitest | 5.1.2 |
+| Storybook (`@storybook/react-vite` y `@storybook/addon-a11y`) | 10.6.9 |
+| @testing-library/react (con `@testing-library/dom`) | 16.3.3 |
 | Docker Compose (Linux, Docker Desktop en Windows) | 5.8.1 |
 
 ## Structural Seed
@@ -523,7 +546,7 @@ src/
   Holdpoint.Bff/                # BFF del panel (AD-21): Controllers/, Presentation/, Transformers/, Services/, Data/
   Holdpoint.Supervisor/
   Holdpoint.SampleServer/       # gestor de tareas de la demo
-  panel/                        # React + Vite + TypeScript; src/domain/enums.ts generado desde Holdpoint.Domain
+  panel/                        # React + Vite + TypeScript; src/ui, src/components, src/pages (AD-23); src/domain/enums.ts generado desde Holdpoint.Domain
 tests/
   Holdpoint.<Proyecto>.Tests/   # unitarias, una por proyecto de src/
   Holdpoint.E2E/                # agente con guion fijo contra el compose: SM-1, SM-2
@@ -553,6 +576,7 @@ deploy/
 | Contrato OpenAPI de la API REST del bff | bff, `docs/openapi.yaml`, CI | AD-9, AD-20 |
 | Capas del bff y contratos del panel | bff | AD-21 |
 | SQL del sistema | `db/`, gateway, bff, migrations | AD-12, AD-22 |
+| Componentes del panel y su catálogo | panel, Storybook | AD-23 |
 
 ## Deferred
 
@@ -569,4 +593,6 @@ deploy/
 | **Por validar:** que la generación en compilación escriba YAML | AD-20 publica `docs/openapi.yaml`; si la herramienta solo escribe JSON, se convierte en el mismo paso de compilación | Primer endpoint de la entrega 2 |
 | Detectar cambios incompatibles del contrato (`oasdiff` contra `main` en CI) | El único consumidor de la API es el panel, en el mismo repositorio; la prueba de contrato de AD-20 basta | Cuando haya clientes externos de la API |
 | Tipos del panel generados desde el OpenAPI (`openapi-typescript`) | El panel genera solo `enums.ts` (AD-9) y tipa a mano los cuerpos; la prueba de contrato no cubre ese lado | Si los cuerpos del panel empiezan a desalinearse |
+| **Por validar:** versión exacta de Storybook y su compatibilidad con Vite 8 y React 19.3 | AD-23 la fija como 10.6.9, sin confirmar en el registro de npm | Primer componente de la entrega 2 |
+| Publicar el Storybook (por ejemplo, en GitHub Pages) | En el MVP basta con compilarlo en CI y abrirlo en local | Cuando haya más personas revisando la interfaz |
 | Limitación: clientes MCP que no envían `progressToken` | Siguen esperando en la gateway, pero los corta su propio límite | Documentarlo en el README |

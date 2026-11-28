@@ -16,7 +16,7 @@ Cubre solo el panel de las cinco historias del MVP (FR-1 a FR-23), con los térm
 
 - **Plataforma:** web de escritorio, ancho mínimo útil de 1024 px. En móvil solo tiene que poder leerse.
 - **Modos:** claro y oscuro, según `prefers-color-scheme`.
-- **Librería de componentes:** la decide la arquitectura.
+- **Librería de componentes:** ninguna. Componentes propios y reutilizables en tres capas, con catálogo en Storybook ([arquitectura, AD-23](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-23--panel-por-componentes-reutilizables)).
 - **Identidad visual:** [DESIGN.md](DESIGN.md), dirección «Consola». Este documento cubre el comportamiento.
 - **Tiempo real:** la Bandeja, el contador y la Sesión en curso se actualizan sin recargar (FR-13). El mecanismo lo decide la arquitectura; además, la Bandeja abierta recarga sus pendientes cada 15 s por si se perdió un aviso (arquitectura, AD-2).
 
