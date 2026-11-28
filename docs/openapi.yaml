@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Holdpoint, API REST del panel
   version: 0.1.0
-  summary: Tres endpoints principales del MVP, uno por cada historia del núcleo
+  summary: 'Tres endpoints principales del MVP, uno por historia: la 1, la 3 y la 5'
   description: |
     Subconjunto de la API REST del panel de Holdpoint en formato OpenAPI. El
     contrato completo, con el resto de endpoints, el MCP de la gateway, el
@@ -49,7 +49,9 @@ paths:
         en una sola transacción. Si algo falla, no se guarda nada.
 
         La credencial se cifra en la gateway y nunca vuelve en ninguna
-        respuesta: solo `hasCredential: true`.
+        respuesta: solo `hasCredential: true`. La gateway la envía al servidor
+        como `Authorization: Bearer <credencial>` y espera la conexión 10 s
+        como máximo (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`).
       requestBody:
         required: true
         content:
@@ -140,7 +142,21 @@ paths:
                 codeDesc: server_unreachable
                 reason: 1
                 reasonDesc: timeout
-                detail: Timeout after 30 s connecting to http://sample-server:8080/mcp
+                detail: Timeout after 10 s connecting to http://sample-server:8080/mcp
+        '503':
+          description: |
+            El bff no llega a la gateway (`gateway_unavailable`). No se guarda
+            nada.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: about:blank
+                title: La pasarela no está disponible
+                status: 503
+                code: 20
+                codeDesc: gateway_unavailable
 
   /api/calls/{id}/approve:
     post:
@@ -180,14 +196,14 @@ paths:
               example:
                 serverTime: '2026-12-10T09:21:40.112Z'
                 item:
-                  id: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
-                  sessionId: 0193f0ad-0000-7111-8222-333344445555
+                  id: 0193f0b4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+                  sessionId: 0193f0ac-1111-7222-8333-444455556666
                   agentName: claude-code-dev
                   goal: Limpia las tareas duplicadas del proyecto
                   tool: delete_task
                   server: gestor-tareas
                   arguments:
-                    id: 482
+                    id: 517
                   policy: 3
                   verdict:
                     value: 1
@@ -195,7 +211,7 @@ paths:
                   status: 2
                   heldAt: '2026-12-10T09:19:58.004Z'
                   expiresAt: '2026-12-10T09:24:58.004Z'
-                  decidedBy: lucia
+                  decidedBy: Lucía
                   decidedAt: '2026-12-10T09:21:40.098Z'
                   rejectionReason: null
                   sessionGrant: false
@@ -221,7 +237,10 @@ paths:
           description: |
             La llamada ya no está pendiente (`already_resolved`): la decidió
             otro responsable, caducó o el agente dejó de esperar. `item` trae
-            su estado real.
+            su estado real, que puede ser `Pending` (1) si el plazo o el
+            arrendamiento ya vencieron y la gateway aún no lo ha anotado; el
+            panel lo muestra como «Caducando…». `decidedBy` solo tiene valor
+            en `Approved` (2) y `Rejected` (3).
           content:
             application/problem+json:
               schema:
@@ -249,7 +268,7 @@ paths:
                   status: 3
                   heldAt: '2026-12-10T09:19:58.004Z'
                   expiresAt: '2026-12-10T09:24:58.004Z'
-                  decidedBy: marta
+                  decidedBy: Marta
                   decidedAt: '2026-12-10T09:21:39.870Z'
                   rejectionReason: No está duplicada, es de otro navegador
                   sessionGrant: false
@@ -329,7 +348,7 @@ paths:
                 - seq: 1053
                   toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
                   type: 7
-                  actor: marta
+                  actor: Marta
                   payload:
                     reason: No está duplicada, es de otro navegador
                   occurredAt: '2026-12-10T09:21:39.870Z'
@@ -339,7 +358,7 @@ paths:
                   actor: system
                   payload:
                     code: 15
-                    message: 'Rechazada por marta: No está duplicada, es de otro navegador'
+                    message: 'Rechazada por Marta: No está duplicada, es de otro navegador'
                   occurredAt: '2026-12-10T09:21:39.902Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -381,7 +400,7 @@ components:
 
   responses:
     ValidationError:
-      description: El cuerpo no es válido (falta un campo o tiene un tipo incorrecto) (`invalid_request`)
+      description: La petición no es válida (falta un campo, tiene un tipo incorrecto o supera su longitud máxima) (`invalid_request`)
       content:
         application/problem+json:
           schema:
@@ -392,7 +411,6 @@ components:
             status: 400
             code: 19
             codeDesc: invalid_request
-            detail: "The 'url' field is required"
     Unauthenticated:
       description: Sin sesión en el panel (`unauthenticated`)
       content:
@@ -427,14 +445,17 @@ components:
         name:
           type: string
           minLength: 1
+          maxLength: 100
           description: Nombre del servidor. Único sin distinguir mayúsculas ni acentos
         url:
           type: string
           format: uri
+          maxLength: 2048
           description: URL HTTP del endpoint MCP
         credential:
           type: string
           minLength: 1
+          maxLength: 4096
           writeOnly: true
           description: Credencial del servidor. Solo la guarda la gateway, cifrada (AD-10)
 
@@ -541,12 +562,14 @@ components:
           format: date-time
         decidedBy:
           type: [string, 'null']
-          description: Responsable que aprobó o rechazó
+          description: displayName del responsable que aprobó o rechazó, tal como era en ese momento. Solo tiene valor en Approved (2) y Rejected (3)
         decidedAt:
           type: [string, 'null']
           format: date-time
         rejectionReason:
           type: [string, 'null']
+          maxLength: 500
+          description: Motivo del rechazo; null si no se dio o venía vacío
         sessionGrant:
           type: boolean
 
@@ -558,8 +581,13 @@ components:
           $ref: '#/components/schemas/Verdict'
         explanation:
           type: string
+          minLength: 1
           maxLength: 300
-          description: Explicación del supervisor, en español, de una o dos frases
+          description: |
+            Explicación del supervisor, en español, de una o dos frases. Nunca
+            es null: con Unavailable la pone la gateway con un texto de
+            Holdpoint.Domain («Sin objetivo declarado», «El supervisor no
+            respondió a tiempo.» o «El supervisor falló al evaluar la llamada.»).
 
     SessionEvent:
       type: object
@@ -577,10 +605,16 @@ components:
           $ref: '#/components/schemas/SessionEventType'
         actor:
           type: string
-          description: Agente, responsable o "system"
+          description: Nombre del agente, displayName del responsable o "system"
         payload:
           type: object
-          description: Datos del evento según su tipo (docs/modelo-datos.md). Los enumerados van como número
+          description: |
+            Datos del evento según su tipo. Se deja como objeto libre a
+            propósito: la forma de cada tipo está en docs/modelo-datos.md
+            (session_events). Los enumerados van como número.
+        occurredAt:
+          type: string
+          format: date-time
 
     ProblemDetails:
       type: object
@@ -649,8 +683,8 @@ components:
       x-enum-varnames: [GoalDeclared, CallReceived, PolicyApplied, VerdictIssued, CallHeld, CallApproved, CallRejected, CallExpired, CallCancelledByAgent, CallAbandoned, ToolResponded, ErrorReturned]
     ErrorCode:
       type: integer
-      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest]
+      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable]
     ConnectionFailureReason:
       type: integer
       enum: [1, 2, 3, 4, 5, 6, 7, 8]

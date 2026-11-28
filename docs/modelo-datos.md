@@ -11,7 +11,9 @@ Base de datos: PostgreSQL 18. Las convenciones valen para todas las tablas:
 - Claves foráneas con el nombre literal de la tabla a la que apuntan más `_id` (`sessions_id` apunta a `sessions`), y con `ON DELETE RESTRICT`: el MVP no borra servidores, herramientas ni sesiones, y el registro de eventos nunca se borra (AD-13).
 - El esquema, los roles y los permisos los definen solo las migraciones SQL de `db/migrations/`, que aplica el servicio `migrations` con DbUp (AD-12, AD-22). Las consultas de cada servicio están en `db/queries/`.
 
-Los usuarios y los agentes no están en la base de datos: vienen de la configuración (AD-14). Por eso las columnas que dicen quién hizo algo guardan su nombre como `text`.
+Los usuarios y los agentes no están en la base de datos: vienen de la configuración (AD-14). Por eso las columnas que dicen quién hizo algo guardan su nombre como `text`:
+- **Usuarios.** Los de prueba vienen de `.env.example` (`HP_USERS__n__NAME`, `__DISPLAY_NAME`, `__PASSWORD` y `__ROLES`), y el bff calcula el hash de la contraseña al arrancar. Las columnas `*_by` (`decided_by`, `granted_by`, `updated_by`) y `session_events.actor` guardan el `displayName` del usuario en el momento del hecho, como instantánea, igual que `goal_applied`. El `username` solo sirve para entrar. Los `displayName` son únicos en la configuración.
+- **Agentes.** Su nombre es el `NAME` de su configuración.
 
 En las tablas de columnas, **Nulo** dice si la columna admite `NULL`. Las columnas con valor por defecto lo indican en **Restricciones**.
 
@@ -164,8 +166,8 @@ Servidor MCP registrado (FR-3). No se precarga: el de ejemplo se registra en la 
 | Columna | Tipo | Nulo | Restricciones | Descripción |
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | No | PK | |
-| `name` | `text` | No | UNIQUE; intercalación `ci_ai` | Nombre que da el administrador. Sin distinguir mayúsculas ni acentos, para que no haya dos servidores que solo se diferencien en eso |
-| `url` | `text` | No | | URL HTTP del endpoint MCP |
+| `name` | `text` | No | UNIQUE; intercalación `ci_ai`; 100 caracteres como máximo | Nombre que da el administrador. Sin distinguir mayúsculas ni acentos, para que no haya dos servidores que solo se diferencien en eso |
+| `url` | `text` | No | 2048 caracteres como máximo | URL HTTP del endpoint MCP |
 | `credential_encrypted` | `bytea` | No | | Credencial cifrada con AES-GCM y `HP_GATEWAY_CREDENTIAL_KEY` (AD-10). Nunca sale de la gateway |
 | `created_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | Fecha del alta |
 | `tools_read_at` | `timestamptz` | No | | Última lectura de las herramientas (FR-5). Se fija en el alta, que es atómica |
@@ -195,6 +197,12 @@ Herramienta tal como la declara el servidor (FR-4, FR-5).
 - `tools_pkey` (`id`): clave primaria
 - `tools_servers_id_name_key` (`servers_id`, `name`), único: herramientas de un servidor. También sirve para buscar por `servers_id`
 - `tools_name_active_key` (`name`) `WHERE is_active`, único parcial: nombres de las herramientas ofrecidas (AD-19)
+
+Al volver a leer las herramientas (FR-5), la gateway compara por `name` con las del servidor:
+- **Nuevas:** se insertan, con su política propuesta.
+- **Retiradas que reaparecen:** se reactiva su fila (`is_active = true`, `retired_at = NULL`) y conservan su `tool_settings`.
+- **Existentes:** se actualizan `description`, `input_schema`, `annotations` y `derived_classification`. `tool_settings` se respeta.
+- **Ausentes:** se retiran (`is_active = false`, `retired_at` con la fecha).
 
 ### `tool_settings`
 
@@ -239,10 +247,10 @@ Sesión de un agente (AD-6).
 | --- | --- | --- | --- | --- |
 | `id` | `uuid` | No | PK | Es el `holdpoint_session` que devuelve `declare_goal` |
 | `kind` | `smallint` | No | Enumerado `SessionKind` | `Declared` (1) la crea `declare_goal`; `Implicit` (2) es la sesión sin objetivo del agente |
-| `agent_name` | `text` | No | UNIQUE parcial (`agent_name`) `WHERE kind = 2` (`Implicit`) | Agente autenticado por su token (FR-10). Una sesión implícita por agente. `SessionResolver` solo acepta identificadores de sesión del mismo agente |
-| `current_goal` | `text` | Sí | CHECK `(kind = 1) = (current_goal IS NOT NULL)`, con 1 = `Declared` | Último objetivo declarado (FR-9). Siempre `NULL` en `Implicit` |
+| `agent_name` | `text` | No | UNIQUE parcial (`agent_name`) `WHERE kind = 2` (`Implicit`) | Agente autenticado por su token (FR-10). Una sesión implícita por agente. `SessionResolver` solo acepta identificadores de sesiones `Declared` del mismo agente |
+| `current_goal` | `text` | Sí | CHECK `(kind = 1) = (current_goal IS NOT NULL)`, con 1 = `Declared`; 1000 caracteres como máximo | Último objetivo declarado (FR-9). Siempre `NULL` en `Implicit` |
 | `started_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
-| `last_activity_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | El bff la usa para calcular `isActive`: hay actividad en los últimos 15 minutos o alguna llamada en curso |
+| `last_activity_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | La actualiza la gateway en cada `declare_goal` y en cada `tools/call`. El bff la usa para calcular `isActive`: hay actividad en los últimos 15 minutos o alguna llamada en curso |
 
 **Índices:**
 - `sessions_pkey` (`id`): clave primaria
@@ -265,16 +273,35 @@ Cada llamada a una herramienta de un servidor. `declare_goal` no genera fila, so
 | `policy_source` | `smallint` | No | Enumerado `PolicySource` | De dónde salió la política |
 | `session_grant_applied` | `bool` | No | Por defecto `false` | Si se trató como permitida por un permiso de sesión (FR-15) |
 | `verdict` | `smallint` | Sí | Enumerado `Verdict` | `NULL` si no pasó por el supervisor (solo lectura o bloqueada) |
-| `verdict_explanation` | `text` | Sí | CHECK `verdict_explanation IS NULL OR verdict IS NOT NULL`; 300 caracteres como máximo | Explicación del supervisor (AD-8) |
-| `outcome` | `smallint` | No | Enumerado `CallOutcome`; por defecto `1` (`InProgress`) | Cómo terminó la llamada |
+| `verdict_explanation` | `text` | Sí | CHECK `(verdict IS NULL) = (verdict_explanation IS NULL)`; 300 caracteres como máximo | Explicación del supervisor (AD-8). `Unavailable` también la lleva, con un texto de `Holdpoint.Domain` ([Supervisor](api.md#supervisor)) |
+| `outcome` | `smallint` | No | Enumerado `CallOutcome`; por defecto `1` (`InProgress`) | Cómo terminó la llamada. Ver [Transiciones de `outcome`](#transiciones-de-outcome) |
 | `received_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
-| `forwarded_at` | `timestamptz` | Sí | | Reclamación antes de reenviar (AD-17): solo se reenvía si se pasa de `NULL` a un valor |
-| `lease_until` | `timestamptz` | Sí | | Arrendamiento mientras la llamada está en curso (AD-18) |
+| `forwarded_at` | `timestamptz` | Sí | CHECK `outcome <> 2 OR forwarded_at IS NOT NULL` y CHECK `outcome <> 7 OR forwarded_at IS NOT NULL`, con 2 = `Forwarded` y 7 = `ServerUnavailable` | Reclamación antes de reenviar (AD-17): solo se reenvía si se pasa de `NULL` a un valor |
+| `lease_until` | `timestamptz` | Sí | CHECK `outcome <> 1 OR lease_until IS NOT NULL`, con 1 = `InProgress` | Arrendamiento mientras la llamada está en curso (AD-18): ahora + 30 s al recibirla, renovado en cada tick mientras siga `InProgress`, también si está retenida |
 | `completed_at` | `timestamptz` | Sí | CHECK `(outcome = 1) = (completed_at IS NULL)`, con 1 = `InProgress` | Cuándo terminó: el agente recibió la respuesta o el error, o la llamada se abandonó |
 
 **Índices:**
 - `tool_calls_pkey` (`id`): clave primaria
 - `tool_calls_sessions_id_received_at_idx` (`sessions_id`, `received_at`): llamadas de una sesión y sus recuentos (FR-22)
+
+#### Transiciones de `outcome`
+
+Siempre las escribe la gateway, único escritor de `tool_calls`. `InProgress` es el valor inicial; los demás salen de él y son finales.
+
+| Valor | Quién lo escribe | Cuándo | Eventos en la misma transacción |
+| --- | --- | --- | --- |
+| `InProgress` (1) | gateway | Al recibir la llamada. `lease_until` = ahora + 30 s | `CallReceived` y los de la evaluación |
+| `Blocked` (3) | gateway | Política `Block` en el paso 1 del motor, o `Block` detectado al volver a comprobar antes de reenviar una aprobada (AD-17) | `ErrorReturned` con `code` 14 |
+| `Forwarded` (2) | gateway | Se reenvió al servidor y el agente recibió la respuesta | `ToolResponded` |
+| `Rejected` (4) | gateway | La `held_calls` pasó a `Rejected` (lo escribe el bff) y la gateway entrega el error al agente | `ErrorReturned` con `code` 15 o 16 |
+| `Expired` (5) | gateway | La gateway pasa la `held_calls` a `Expired`, en la misma transacción | `CallExpired` y `ErrorReturned` con `code` 17 |
+| `CancelledByAgent` (6) | gateway | El agente abandona la espera o vence `held_calls.lease_until`; en la misma transacción que la `held_calls` | `CallCancelledByAgent` |
+| `ServerUnavailable` (7) | gateway | El reenvío falla por conexión o por `HP_GATEWAY_SERVER_TIMEOUT` | `ErrorReturned` con `code` 18 |
+| `NotDelivered` (8) | gateway | El agente ya no espera y la llamada no le llegó: aprobada sin esperador (no se reenvía), reenviada y respondida después del corte, o `tool_calls.lease_until` vencido sin `held_calls` en `Pending` | `CallAbandoned` (y antes `ToolResponded` si se llegó a reenviar) |
+
+Barridos (AD-5, AD-18):
+- **De `held_calls`.** Las `Pending` con el plazo o el arrendamiento vencido pasan a `Expired` o `CancelledByAgent`, y su `tool_calls` se resuelve en la misma transacción.
+- **De `tool_calls`.** Solo toca las `InProgress` con `lease_until` vencido cuya `held_calls` no está en `Pending` o que no tienen `held_calls`. Pasan a `NotDelivered`.
 
 ### `held_calls`
 
@@ -286,15 +313,16 @@ Llamada retenida (FR-13 a FR-17).
 | `status` | `smallint` | No | Enumerado `HeldCallStatus`; por defecto `1` (`Pending`) | Solo cambia de `Pending` a un estado final, con las condiciones de AD-4 |
 | `held_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
 | `expires_at` | `timestamptz` | No | CHECK `expires_at > held_at` | `held_at + max_wait_minutes`, fijado al retener la llamada |
-| `lease_until` | `timestamptz` | No | | Lo renueva el esperador en cada tick (+30 s). Si vence, la llamada pasa a `CancelledByAgent` (AD-18) |
+| `lease_until` | `timestamptz` | No | | Al retener, `clock_timestamp() + 30 s`. Lo renueva el esperador en cada tick (+30 s). Si vence, la llamada pasa a `CancelledByAgent` (AD-18) |
 | `decided_by` | `text` | Sí | CHECK `(decided_by IS NOT NULL) = (status IN (2, 3))`, con 2 = `Approved` y 3 = `Rejected` | Responsable que aprobó o rechazó |
 | `decided_at` | `timestamptz` | Sí | CHECK `(status = 1) = (decided_at IS NULL)`, con 1 = `Pending` | Cuándo dejó de estar pendiente, por decisión, caducidad o cancelación |
-| `rejection_reason` | `text` | Sí | CHECK `rejection_reason IS NULL OR status = 3` (`Rejected`) | Motivo opcional (FR-14) |
+| `rejection_reason` | `text` | Sí | CHECK `rejection_reason IS NULL OR status = 3` (`Rejected`); 500 caracteres como máximo | Motivo opcional (FR-14). Uno vacío o solo con espacios se guarda como `NULL`, y el agente recibe el `code` 16 |
 | `session_grant` | `bool` | No | Por defecto `false`; CHECK `NOT session_grant OR status = 2` (`Approved`) | Si la aprobación concedió permiso de sesión |
 
 **Índices:**
 - `held_calls_pkey` (`tool_calls_id`): clave primaria
 - `held_calls_status_expires_at_idx` (`status`, `expires_at`): la Bandeja, en orden de caducidad, y el barrido (AD-5)
+- `held_calls_decided_at_idx` (`decided_at`) `WHERE status <> 1`, parcial: las resueltas desde una fecha (`GET /api/calls?resolvedSince=`)
 
 ### `session_grants`
 
@@ -324,7 +352,7 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 | `sessions_id` | `uuid` | No | FK → `sessions.id` | |
 | `tool_calls_id` | `uuid` | Sí | FK → `tool_calls.id` | `NULL` en `GoalDeclared` |
 | `type` | `smallint` | No | Enumerado `SessionEventType` | Tipo de evento; el `payload` de cada uno está en la tabla siguiente |
-| `actor` | `text` | No | | Nombre del agente o del responsable, o `system`, según quién provocó el hecho |
+| `actor` | `text` | No | | Nombre del agente, `displayName` del responsable o `system`, según quién provocó el hecho (columna «`actor`» de la tabla siguiente) |
 | `payload` | `jsonb` | No | Por defecto `'{}'` | Datos del evento, según su tipo. Los enumerados van como número |
 | `occurred_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | |
 
@@ -333,20 +361,20 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 - `session_events_id_key` (`id`), único
 - `session_events_sessions_id_seq_idx` (`sessions_id`, `seq`): recorrer una sesión en orden (FR-23)
 
-| `type` | Escribe | `payload` |
-| --- | --- | --- |
-| `GoalDeclared` (1) | gateway | `{ goal, previousGoal }` |
-| `CallReceived` (2) | gateway | `{ tool, server, arguments }`, con los argumentos ocultos |
-| `PolicyApplied` (3) | gateway | `{ classification, policy, policySource, sessionGrantApplied }` |
-| `VerdictIssued` (4) | gateway | `{ verdict, explanation }`, o `{ verdict: null, skipReason }`, con `VerdictSkipReason` |
-| `CallHeld` (5) | gateway | `{ expiresAt }` |
-| `CallApproved` (6) | bff | `{ sessionGrant }` |
-| `CallRejected` (7) | bff | `{ reason }` |
-| `CallExpired` (8) | gateway | `{}` |
-| `CallCancelledByAgent` (9) | gateway | `{ cause }`, con `CancellationCause` |
-| `CallAbandoned` (10) | gateway | `{}`: aprobada o en curso, pero ya nadie la esperaba (AD-17, AD-18) |
-| `ToolResponded` (11) | gateway | `{ isError, content }`, con `isError` normalizado (`null` → `false`) |
-| `ErrorReturned` (12) | gateway | `{ code, message }`, con `code` de `ErrorCode`: lo que recibió el agente cuando la llamada no llegó al servidor (FR-12) |
+| `type` | Escribe | `actor` | `payload` |
+| --- | --- | --- | --- |
+| `GoalDeclared` (1) | gateway | agente | `{ goal, previousGoal }` |
+| `CallReceived` (2) | gateway | agente | `{ tool, server, arguments }`, con los argumentos ocultos |
+| `PolicyApplied` (3) | gateway | `system` | `{ classification, policy, policySource, sessionGrantApplied }` |
+| `VerdictIssued` (4) | gateway | `system` | `{ verdict, explanation }`, o `{ verdict: null, skipReason }`, con `VerdictSkipReason` |
+| `CallHeld` (5) | gateway | `system` | `{ expiresAt }` |
+| `CallApproved` (6) | bff | `displayName` del responsable | `{ sessionGrant }` |
+| `CallRejected` (7) | bff | `displayName` del responsable | `{ reason }` |
+| `CallExpired` (8) | gateway | `system` | `{}` |
+| `CallCancelledByAgent` (9) | gateway | `system` | `{ cause }`, con `CancellationCause` |
+| `CallAbandoned` (10) | gateway | `system` | `{}`: aprobada o en curso, pero ya nadie la esperaba (AD-17, AD-18) |
+| `ToolResponded` (11) | gateway | `system` | `{ isError, content }`, con `isError` normalizado (`null` → `false`) |
+| `ErrorReturned` (12) | gateway | `system` | `{ code, message }`, con `code` de `ErrorCode`: lo que recibió el agente cuando la llamada no llegó al servidor (FR-12) |
 
 ### `data_protection_keys`
 
