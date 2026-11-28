@@ -42,7 +42,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | `_bmad/` | Instalación de BMAD 6.12. No se edita a mano; la configuración propia va en `_bmad/custom/` |
 | `_bmad-output/` | Artefactos de BMAD (brief, PRD, UX, arquitectura, épicas), en su estructura estándar |
 | `docs/` | Solo lo que BMAD no genera: visión, plan, `entrada-bmad.md` y lo que falte de modelo de datos o API |
-| `.claude/` | `settings.json`, hooks y skills (las propias y las de BMAD) |
+| `.claude/` | `settings.json`, hooks, skills (las propias y las de BMAD) y herramientas para documentar en `scripts/` (`capturas-ux.py` regenera las capturas del README desde las maquetas) |
 | `.githooks/` | Convenciones de ramas y commits (`convenciones.py`) y hook `commit-msg` de git |
 | `.registro-ia/` | Prompts en bruto. En `.gitignore`: nunca se sube |
 | `poc/` | Prueba de concepto de la pasarela (ver la primera regla de «Reglas») |
