@@ -2,7 +2,7 @@
 title: "EXPERIENCE: Holdpoint"
 status: final
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 sources:
   - ../../prds/prd-holdpoint-2026-11-26/prd.md
   - ../../prds/prd-holdpoint-2026-11-26/addendum.md
@@ -87,7 +87,7 @@ Comportamiento; la anatomía visual está en [DESIGN.md](DESIGN.md#components). 
 | --- | --- | --- |
 | Vacío | Bandeja | «No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.» |
 | Vacío | Servidores | «Todavía no hay servidores. Registra el primero.» y «Registrar servidor». |
-| Vacío | Sesiones | «Todavía no hay sesiones. Aparecerán cuando un agente se conecte a la pasarela.» |
+| Vacío | Sesiones | «Todavía no hay sesiones. Aparecerán cuando un agente use la pasarela.» (La sesión la abre el agente al declarar su objetivo o con su primera llamada: [arquitectura, AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado).) |
 | Cargando | Todas | Filas esqueleto con la forma de la lista. |
 | Error al cargar | Todas | Motivo y «Reintentar» en la zona de contenido; la navegación sigue disponible. |
 | No existe | Servidor, Sesión | «No existe este servidor» o «No existe esta sesión», con enlace a la lista. |
@@ -100,7 +100,7 @@ Comportamiento; la anatomía visual está en [DESIGN.md](DESIGN.md#components). 
 | Deja de estar pendiente con el motivo o la confirmación abiertos | Bandeja | Se cierran y lo escrito se descarta; la petición pasa a «Resueltas» con su estado y `aria-live` lo anuncia. El foco va a la siguiente pendiente o, si no queda ninguna, al encabezado de la Bandeja. |
 | Conexión en tiempo real perdida | Bandeja | «● Reconectando» y la banda «Sin conexión en tiempo real. Reintentando…». Las acciones siguen activas y la API decide; si falla, el error sale en la petición. Al reconectar se recarga la lista sin perder la posición. En otras pantallas el contador puede quedar desfasado hasta reconectar. |
 | Sesión en curso | Sesión | Etiqueta «En curso»; los eventos nuevos se añaden al final sin recargar. |
-| Sesión sin objetivo | Bandeja, Sesión | «Sin objetivo declarado». El veredicto lo decide la arquitectura (pregunta abierta 2). |
+| Sesión sin objetivo | Bandeja, Sesión | «Sin objetivo declarado». Veredicto «? No disponible» con la explicación «Sin objetivo declarado», sin llamar al supervisor (arquitectura, AD-8). |
 | Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol `[ASSUMPTION]`. |
 
 ## Interaction Primitives
@@ -188,5 +188,5 @@ Solo se desactiva por estado: «Registrar» mientras conecta o con campos vacío
 
 ## Preguntas abiertas
 
-1. **Para la arquitectura: texto exacto de los errores al agente (FR-12).** El panel debe mostrar el mismo.
-2. **Para la arquitectura: veredicto en una sesión sin objetivo.** La maqueta enseña «? No disponible»; el PRD no lo fija.
+1. **Para la arquitectura: texto exacto de los errores al agente (FR-12).** El panel debe mostrar el mismo. **Resuelto:** los textos están en [docs/api.md](../../../../docs/api.md#errores-al-agente-fr-12).
+2. **Para la arquitectura: veredicto en una sesión sin objetivo.** La maqueta enseña «? No disponible»; el PRD no lo fija. **Resuelto:** «No disponible», con la explicación «Sin objetivo declarado» (arquitectura, AD-8).

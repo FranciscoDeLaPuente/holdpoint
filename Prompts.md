@@ -18,9 +18,9 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión). Previsto también para la arquitectura y la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. Previsto también para Issues y `/registro-ia` |
-| Claude Haiku 5.5 | Solo como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). No generó código del repo |
+| Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
 
@@ -31,6 +31,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 - BMAD 6.12.4 instalado con 29 skills para Claude Code, conversación y documentos en español.
 - En la sesión 3 se usaron `bmad-product-brief`, `bmad-prd` y `bmad-review` (lentes de estructura y redacción). Cada artefacto lleva una `.memlog.md` con todas las decisiones y un anexo con el detalle técnico para los pasos siguientes. Las búsquedas y revisiones se hicieron con subagentes en contexto aislado: búsqueda de alternativas en la web, contraste del PRD con sus entradas y revisión con la lista de calidad de BMAD.
 - En la sesión 4 se usó `bmad-ux`, que separa el aspecto (`DESIGN.md`, con tokens) del comportamiento (`EXPERIENCE.md`). Las opciones visuales y las maquetas se generaron en HTML con subagentes y se comprobaron con capturas de Chrome sin interfaz. La revisión se hizo con la rúbrica de BMAD en un subagente aislado.
+- En la sesión 5 se usó `bmad-architecture` en modo guiado: las decisiones de peso se presentaron con sus alternativas y las eligió Francisco. Cada decisión, versión y suposición quedó en la `.memlog.md`. Las versiones y el soporte del SDK de MCP se comprobaron en la web con subagentes. La revisión final la hicieron cinco subagentes en paralelo y aislados: contraste con el PRD, contraste con la UX, lista de calidad de BMAD, verificación de tecnologías y un ataque adversarial. Esa revisión encontró que la revisión 2026-07-28 de MCP elimina `Mcp-Session-Id`, y la decisión de sesión se rehízo.
 - Un hook `pre-commit` de git y el `PreToolUse` de Claude Code rechazan los commits directos en `main`; los cambios se integran con `git merge --no-ff`.
 
 **Fases del ciclo de vida**
@@ -38,10 +39,10 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | Fase | Estado |
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
-| Diseño | Cubierta en parte: plan de arranque, estructura del repositorio y UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de cinco pantallas). Faltan la arquitectura, el modelo de datos y la API |
+| Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de cinco pantallas), arquitectura con BMAD (19 decisiones), modelo de datos (`docs/modelo-datos.md`) y API (`docs/api.md`) |
 | Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
 | Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Previstas: `/revision-adversarial` y tests E2E de la entrega final |
-| Despliegue | Prevista: docker-compose en la entrega 2 |
+| Despliegue | Diseñado: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura). Se implementa en la entrega 2 |
 | Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y registro automático de la IA |
 
 ## Registro por hitos
@@ -177,6 +178,47 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 **Commits:** `b0c7135` permite al responsable consultar las sesiones (PRD); `eb7b165` especificación de UX del panel, en la rama `docs/ux-panel`.
 
+### 2026-11-28 · Sesión 5: arquitectura con BMAD
+
+**Qué se hizo:** con `bmad-architecture`, en modo guiado y partiendo del PRD, la UX y la prueba de concepto, el documento de arquitectura (*spine*) con 19 decisiones (AD-1 a AD-19). Las principales:
+- servicios distribuidos (gateway, api, supervisor y panel) sobre PostgreSQL con un único servicio escritor por tabla;
+- Redis como aviso entre procesos;
+- espera de la llamada retenida con progreso cada 10 s;
+- sesión con un identificador emitido por la gateway;
+- biblioteca de dominio compartida;
+- tres canales de autenticación;
+- aislamiento por redes de Docker.
+
+Aparte, el modelo de datos (`docs/modelo-datos.md`) y el contrato de la API (`docs/api.md`). Las versiones del stack se comprobaron en la web: .NET 10 LTS, SDK de MCP 2.4.0, PostgreSQL 18, Redis 8.12, React 19 y Vite 8.
+
+Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble reenvío posible de una llamada destructiva, aprobaciones fuera de plazo y rutas internas expuestas; todo se corrigió. También encontraron que la revisión 2026-07-28 de MCP elimina `Mcp-Session-Id`, y la decisión de sesión se rehízo. El anexo del PRD y la UX remiten ahora a esas decisiones.
+
+**Herramienta y modelos:** Claude Code (CLI) en WSL con BMAD 6.12.4.
+- Claude Opus 5.5 en la sesión (126 respuestas) y en seis subagentes (154): la verificación de versiones y del SDK de MCP, el contraste con el PRD y con la UX, la revisión con la lista de BMAD, la verificación de tecnologías y el ataque adversarial.
+- Claude Haiku 5.5 en el subagente que leyó el changelog de MCP (7 respuestas).
+
+**Prompts clave:**
+
+1. «B. quiero módulos distibuidos, searación clara de responsabilidades. Si se necesita alta disponibilidad, que en un servicio de estas características me parece oportuno, no quiero rehacer todo el sistema.» → Se descartó el monolito modular. Salieron AD-1 (servicios separados, sin estado de negocio en memoria) y AD-2 (PostgreSQL manda y Redis solo avisa), además de la regla de que nada puede impedir tener varias réplicas.
+2. «Redis. El supervisor como servicio» → Redis para los avisos y como backplane de SignalR, y el supervisor como servicio HTTP sin estado (AD-8).
+3. «El modo con estado es mas seguro, estable y sencillo. Pero el stateless favorece la alta disponibilidad, acualizaciones de la plataforma sin interrupciones. Necesito mas argumentos para convencerme.» → Análisis de los dos modos, con la regla de que un único componente resuelve a qué sesión pertenece cada llamada. Esa regla permitió rehacer AD-6 sin tocar nada más cuando la revisión encontró que MCP había retirado las sesiones.
+4. «con biblioteca. pregunta 7 un único servicio que escribe en cada tabla, la pasarela como dueña de servidores y credenciales, y la credencial cifrada.» → AD-3 (un escritor por tabla), AD-9 (`Holdpoint.Domain`) y AD-10 (credenciales solo en la gateway, cifradas).
+5. «Todo en ingles menos los comentarios y los documentos de especificacion. […] Los documentos de especificacion utilizan ingles, para las palabras clave que lee e interpreta el modelo. Los textos explicativos en español. Los logs tiene que ser persistentes» → AD-16, con la tabla de equivalencias entre el glosario y el código, y logs en ficheros rotados en un volumen.
+
+**Criterio humano:**
+
+- **Modo guiado en lugar del rápido:** quiere tener control sobre lo que se va a desarrollar. Cerrar las decisiones de forma consciente evita sorpresas en fases más avanzadas, donde corregir es mucho más caro.
+- **Servicios distribuidos en lugar del monolito modular:** separación clara de responsabilidades. Si hace falta alta disponibilidad, que en un servicio así le parece oportuna, no quiere rehacer todo el sistema.
+- **Redis en lugar de `LISTEN/NOTIFY` de PostgreSQL:** es coherente con prepararse para la evolución probable del producto. Para él, MVP no significa hacer ahora lo mínimo y rehacerlo después, sino un funcionamiento mínimo usable y funcional. Dejar mal los cimientos cuando sabes que los vas a cambiar acumula lastre y parches hasta replantearse empezar de cero. Mejor una base escalable, y cambiar lo de encima cuando haga falta.
+- **Supervisor como servicio propio:** encaja mejor en una infraestructura distribuida con transacciones que cruzan varios componentes. El revisor es una pieza intercambiable: ahora un LLM local, luego uno de suscripción, o eliminarlo si no aporta.
+- **Modo con estado, después cambiado a identificador propio:** pidió más argumentos antes de decidir. Eligió el modo con estado y, cuando la revisión demostró que MCP 2026-07-28 elimina `Mcp-Session-Id`, eligió la opción sin estado con identificador emitido por la gateway, con el modo con estado como contingencia.
+- **Código en inglés y especificaciones con palabras clave en inglés:** se está acostumbrado a leer código en inglés, y es un proyecto de código abierto que debe ser amigable para cualquier cultura. La especificación no puede ser confusa para el propio agente. En comentarios y documentación gana la comprensión lectora del equipo: si ya no escribimos el código y nos equivocamos al leer la documentación por la frontera idiomática, sería la torre de Babel.
+- **Logs persistentes:** para la auditoría y el mantenimiento. La trazabilidad es esencial; ante cualquier error, el log es el primer hilo del que tirar, y un desarrollador sin logs está desnudo.
+- **El servidor de ejemplo no se precarga:** se registra en la demo, que es justo el primer recorrido (UJ-1).
+- **Persistencia de PostgreSQL:** preguntó cómo sobrevive la base de datos a la parada del contenedor y pidió añadir al documento la advertencia sobre `down -v` y la copia con `pg_dump`.
+
+**Commits:** `fdbbad3` arquitectura, modelo de datos y API; `84630ac` el PRD y la UX remiten a las decisiones de arquitectura, en la rama `docs/arquitectura`.
+
 ## Índice
 
 1. [Descripción general del producto](#1-descripción-general-del-producto)
@@ -203,7 +245,7 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 ### **2.1. Diagrama de arquitectura:**
 
-**Prompt 1:**
+**Prompt 1:** (sesión 5, arquitectura con BMAD) «B. quiero módulos distibuidos, searación clara de responsabilidades. Si se necesita alta disponibilidad, que en un servicio de estas características me parece oportuno, no quiero rehacer todo el sistema.» → topología de servicios distribuidos y su diagrama de dependencias (AD-1, AD-2).
 
 **Prompt 2:**
 
@@ -211,9 +253,9 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 ### **2.2. Descripción de componentes principales:**
 
-**Prompt 1:**
+**Prompt 1:** (sesión 5) «Redis. El supervisor como servicio» → reparto de componentes: gateway, api, supervisor, panel, Redis y PostgreSQL (AD-1, AD-8).
 
-**Prompt 2:**
+**Prompt 2:** (sesión 5) «con biblioteca. pregunta 7 un único servicio que escribe en cada tabla, la pasarela como dueña de servidores y credenciales, y la credencial cifrada.» → biblioteca de dominio compartida y propiedad de los datos (AD-3, AD-9, AD-10).
 
 **Prompt 3:**
 
@@ -227,7 +269,7 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 ### **2.4. Infraestructura y despliegue**
 
-**Prompt 1:**
+**Prompt 1:** (sesión 5) «la bbdd (postgresql) esta en un docker ¿como la hacemos persistente ante la parada del docker?» y «añade la advertencia y el pg_dump al documento» → volumen con nombre `pgdata`, advertencia sobre `down -v` y copia con `pg_dump`.
 
 **Prompt 2:**
 
@@ -253,7 +295,7 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 ### 3. Modelo de Datos
 
-**Prompt 1:**
+**Prompt 1:** (sesión 5) «11 : tabla de estado + registro de eventos. La s2 reglas tambien.» → tablas de estado más un registro de eventos de solo inserción, con el cambio y su evento en la misma transacción (AD-13, `docs/modelo-datos.md`).
 
 **Prompt 2:**
 
@@ -263,7 +305,7 @@ Primero se generaron tres direcciones visuales en HTML (Consola, Sereno y Torre)
 
 ### 4. Especificación de la API
 
-**Prompt 1:**
+**Prompt 1:** (sesión 5) «9 : la 3 propuestas.» → tres canales de autenticación: cookie para el panel, Bearer para los agentes y clave interna entre servicios (AD-14, `docs/api.md`).
 
 **Prompt 2:**
 

@@ -1,0 +1,491 @@
+---
+name: 'Holdpoint'
+type: architecture-spine
+purpose: build-substrate
+altitude: initiative
+paradigm: 'Servicios distribuidos con base de datos compartida y un único escritor por tabla; gateway en puertos y adaptadores (hexagonal)'
+scope: 'MVP de Holdpoint: gateway MCP, api del panel, supervisor, panel y servidor de ejemplo (FR-1 a FR-23, NFR-1 a NFR-5)'
+status: final
+created: '2026-11-28'
+updated: '2026-11-28'
+binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5]
+sources:
+  - ../../prds/prd-holdpoint-2026-11-26/prd.md
+  - ../../prds/prd-holdpoint-2026-11-26/addendum.md
+  - ../../briefs/brief-holdpoint-2026-11-26/addendum.md
+  - ../../ux-designs/ux-holdpoint-2026-11-27/EXPERIENCE.md
+  - ../../ux-designs/ux-holdpoint-2026-11-27/DESIGN.md
+  - ../../../../docs/vision/vision-producto.md
+companions:
+  - ../../../../docs/modelo-datos.md
+  - ../../../../docs/api.md
+---
+
+# Architecture Spine — Holdpoint
+
+Contrato de consistencia para construir el MVP. Fija solo lo que dos piezas construidas por separado podrían decidir de forma incompatible. El modelo de datos con sus campos está en [docs/modelo-datos.md](../../../../docs/modelo-datos.md), y el contrato de la API, en [docs/api.md](../../../../docs/api.md). Los términos son los del [glosario del PRD](../../prds/prd-holdpoint-2026-11-26/prd.md#3-glosario); su nombre en el código está en [Glossary → Code](#glossary--code).
+
+## Design Paradigm
+
+**Servicios distribuidos sobre una base de datos compartida, con un único escritor por tabla.** Cada servicio tiene una responsabilidad y se despliega por separado. PostgreSQL es la única fuente de verdad, también del tiempo, y Redis solo avisa. El MVP despliega una réplica de cada servicio, pero ninguna regla impide tener varias.
+
+- **gateway**: puertos y adaptadores. `Core/` contiene el motor de decisión (FR-11), puro y sin E/S. `Adapters/` contiene MCP hacia el agente, MCP hacia los servidores, PostgreSQL, Redis y el cliente del supervisor.
+- **api** y **supervisor**: capas finas (endpoints → servicios → datos) sobre `Holdpoint.Domain`.
+- **Holdpoint.Domain**: biblioteca compartida con las reglas que gateway y api aplican igual (AD-9).
+
+```mermaid
+flowchart LR
+  panel["panel (React, nginx)"] -->|"/api, /hubs"| api
+  api -->|"HTTP interno :8090"| gateway
+  gateway -->|"HTTP interno"| supervisor
+  supervisor -.->|"opcional"| ollama
+  gateway -->|"MCP HTTP"| servers["servidores MCP"]
+  gateway --> pg[(PostgreSQL)]
+  api --> pg
+  gateway <-->|"pub/sub"| redis[(Redis)]
+  api <-->|"pub/sub + backplane"| redis
+  migrations --> pg
+  gateway -. "referencia" .-> domain[[Holdpoint.Domain]]
+  api -. "referencia" .-> domain
+```
+
+Solo se permiten las dependencias de las flechas del diagrama:
+- El panel no llega a la gateway, al supervisor ni a la base de datos.
+- La api no llega a los servidores MCP ni al supervisor.
+- `Holdpoint.Domain` no depende de nada de infraestructura.
+- En la gateway, `Core/` no depende de `Adapters/`.
+
+## Invariants & Rules
+
+### AD-1 — Servicios separados, sin estado de negocio en memoria [ADOPTED]
+
+- **Binds:** all
+- **Prevents:** que una réplica sea imprescindible, o que dos réplicas tengan visiones distintas del estado.
+- **Rule:**
+  - **Servicios.** `gateway`, `api`, `supervisor`, `panel`, `migrations` y `sample-server`, más `postgres`, `redis` y `ollama`.
+  - **Estado de negocio.** Las sesiones, el objetivo, las políticas, las llamadas y los permisos de sesión viven solo en PostgreSQL.
+  - **Memoria.** Solo puede guardar lo ligado a una petición abierta: la espera de una llamada retenida y su reenvío (AD-5, AD-17).
+
+### AD-2 — PostgreSQL manda; Redis solo avisa
+
+- **Binds:** FR-13, FR-14, FR-16, FR-17
+- **Prevents:** perder una decisión si se pierde un mensaje, actuar con un estado sin confirmar o que nadie avise de un cambio.
+- **Rule:**
+  - **Forma del mensaje.** Lleva solo el `id` afectado.
+  - **Quién publica.** Quien hace el `COMMIT` del cambio, y después del `COMMIT`.
+  - **Quién recibe.** Vuelve a leer la fila en PostgreSQL antes de actuar. Una réplica de la gateway ignora los `id` que no está esperando.
+  - **Ningún flujo depende de que llegue un mensaje.** La gateway vuelve a leer sus llamadas abiertas en cada tick (AD-5), y el panel recarga sus datos al reconectar SignalR.
+
+| Canal | Publica | Cuándo | Escucha |
+| --- | --- | --- | --- |
+| `holdpoint:calls:held` | gateway | Llamada retenida | api → `callHeld` |
+| `holdpoint:calls:resolved` | api | `Approved` o `Rejected` | gateway (despierta al esperador) y api → `callResolved` |
+| `holdpoint:calls:resolved` | gateway | `Expired` o `CancelledByAgent`, incluido el barrido | api → `callResolved` |
+| `holdpoint:sessions:event` | quien inserta el evento | Cada evento de sesión | api → `sessionEvent` |
+
+### AD-3 — Un único servicio escribe en cada tabla
+
+- **Binds:** all
+- **Prevents:** dos dueños de una entidad, o dos implementaciones del mismo cambio.
+- **Rule:**
+  - **Escritor único.** Cada tabla tiene un servicio escritor ([docs/modelo-datos.md](../../../../docs/modelo-datos.md#propiedad)); el resto solo la leen.
+  - **Permisos de PostgreSQL.** Cada servicio se conecta con su propio rol (`hp_gateway`, `hp_api`). La migración concede `INSERT`/`UPDATE` solo al escritor de cada tabla y `SELECT` a los lectores.
+  - **Excepciones.** Hay tres, y son las únicas:
+    1. En `held_calls`, los dos servicios cambian el estado, y solo con las transiciones de AD-4.
+    2. En `session_events`, solo se inserta, y cada servicio inserta los eventos de los hechos que él decide: la api, `CallApproved` y `CallRejected`; la gateway, todos los demás.
+    3. `session_grants` la escribe la api, en la misma transacción que `Approved`.
+  - **Herramientas.** Los ajustes del administrador van en `tool_settings` (api), separados de lo que declara el servidor (`tools`, gateway).
+
+### AD-4 — Máquina de estados de la llamada retenida
+
+- **Binds:** FR-14, FR-15, FR-16, FR-17
+- **Prevents:** decisiones contradictorias entre responsables o réplicas, aprobar fuera de plazo, aprobar una llamada que ya nadie espera o resucitar una ya resuelta.
+- **Rule:**
+  - **Estados.** `Pending → Approved | Rejected | Expired | CancelledByAgent`. Todos los finales son definitivos.
+  - **Una transición = un `UPDATE` condicionado**, en la misma transacción que su evento (AD-13). Una fila afectada significa que gana; ninguna, que no aplica, y quien la intentó vuelve a leer y responde con el estado real.
+    - `Approved` y `Rejected` (api): `WHERE status = 'Pending' AND expires_at > clock_timestamp() AND lease_until > clock_timestamp()`.
+    - `Expired` (gateway): `WHERE status = 'Pending' AND expires_at <= clock_timestamp()`.
+    - `CancelledByAgent` (gateway): `WHERE status = 'Pending'`, cuando el agente abandona la espera o cuando vence `lease_until` (AD-18).
+  - **Permiso de sesión.** Se inserta con `ON CONFLICT (session_id, tool_id) DO NOTHING` en la transacción de `Approved`. Solo afecta a las llamadas que se deciden después de su `COMMIT`; una llamada retenida nunca se vuelve a evaluar.
+  - **Dónde se definen.** Las transiciones válidas se definen en `Holdpoint.Domain`.
+
+### AD-5 — Espera con la llamada abierta y progreso (camino A)
+
+- **Binds:** FR-12, FR-13, FR-16, FR-17
+- **Prevents:** que el agente corte por su propio límite de tiempo, que haya un segundo mecanismo de espera, o que una llamada se quede pendiente para siempre.
+- **Rule:**
+  - **Cómo espera.** La gateway mantiene abierta la respuesta de `tools/call` y envía `notifications/progress` cada 10 s, con un `message` en español que dice cuánto queda.
+  - **En cada tick** vuelve a leer `held_calls` y renueva `lease_until` (AD-18).
+  - **Plazo.** `expires_at` se fija al retener la llamada, con la espera máxima vigente en ese momento y el reloj de PostgreSQL. Los cambios posteriores de la espera máxima no afectan a las pendientes.
+  - **Caducidad.** Al vencer el plazo, la gateway aplica `Expired`.
+  - **Cancelación.** Si el agente abandona (la petición se aborta o llega `notifications/cancelled`), aplica `CancelledByAgent`.
+  - **Barrido.** Uno periódico, y otro al arrancar, en cualquier réplica: aplica `Expired` a las `Pending` con el plazo vencido y `CancelledByAgent` a las que tienen el arrendamiento vencido.
+  - **Único camino** de espera del MVP.
+
+### AD-6 — Sesión con identificador emitido por la gateway, transporte sin estado
+
+- **Binds:** FR-9, FR-10, FR-11, FR-15, FR-22
+- **Prevents:** que cada pieza deduzca la sesión a su manera, atar un agente a una réplica, o rehacer el sistema al cambiar la forma de identificar la sesión.
+- **Rule:**
+  - **Transporte.** La gateway sirve MCP en `HttpServerSessionMode.Stateless`, con la revisión 2026-07-28 del protocolo, que ya no tiene `Mcp-Session-Id`.
+  - **Abrir una sesión.** `declare_goal` sin identificador crea una sesión y devuelve su identificador. Con un identificador válido, cambia el objetivo de esa sesión (FR-9).
+  - **Argumento `holdpoint_session`.** La gateway añade este argumento al esquema de cada herramienta que ofrece. Lo retira antes de reenviar la llamada al servidor y no lo guarda entre los argumentos.
+  - **Resolución.** Un único componente (`SessionResolver`, en `Adapters/`) traduce agente autenticado + `holdpoint_session` → `sessions.id`. Un identificador ausente, desconocido o de otro agente lleva a la **sesión implícita** del agente: una por agente, sin objetivo. Así, todo lo que no sea de solo lectura se retiene (FR-11).
+  - **Fuera del resolvedor**, todo usa solo `sessions.id`.
+
+### AD-7 — Motor de decisión en el núcleo de la gateway
+
+- **Binds:** FR-6, FR-7, FR-8, FR-11, FR-15
+- **Prevents:** aplicar las reglas en otro orden, con datos desfasados o con una combinación de datos que nunca existió, o mostrar al responsable algo distinto de lo que se evaluó.
+- **Rule:**
+  - **Orden.** `Gateway.Core` aplica el de FR-11 tal cual:
+    1. **Bloquear.**
+    2. **Solo lectura con permitir:** sin supervisor. Aquí solo cuenta la política efectiva, no el permiso de sesión.
+    3. **Supervisor.**
+    4. **Permitir:** por política efectiva o permiso de sesión, con `Fits`.
+    5. **Retener.**
+  - **Lectura de datos.** Herramienta, ajustes, permiso de sesión, objetivo y espera máxima se leen **en una sola sentencia** en cada llamada, sin caché.
+  - **Valores aplicados.** Se guardan en `tool_calls` (clasificación, política, origen, permiso, `goal_applied`, veredicto). El supervisor recibe `goal_applied`, y la api y el panel solo muestran esos valores.
+  - **Clasificación efectiva** = la corrección del administrador, si existe; si no, la derivada (AD-9).
+  - **Política efectiva** = la manual, si existe; si no, `Domain.ProposedPolicy(clasificación efectiva)`. La política propuesta no se guarda.
+  - **`declare_goal`** no pasa por el motor ni se reenvía.
+
+### AD-8 — Supervisor como servicio sin estado
+
+- **Binds:** FR-18, FR-19, FR-20
+- **Prevents:** veredictos con formas distintas, o que un fallo del supervisor deje pasar una llamada.
+- **Rule:**
+  - **Quién lo llama.** Solo la gateway, con `POST /verdicts` ([docs/api.md](../../../../docs/api.md#supervisor)), y solo en el paso 3 de AD-7.
+  - **Qué recibe.** `goal_applied`, la herramienta (nombre y descripción) y los argumentos ya ocultos.
+  - **Qué devuelve.** `fits` o `doesNotFit`, con `explanation`: en español, de una o dos frases y 300 caracteres como máximo.
+  - **Fallo.** La gateway pone `Unavailable` si el supervisor falla o no responde en su tiempo máximo (30 s por defecto, configurable en la gateway).
+  - **Sesión sin objetivo.** No se llama al supervisor: el veredicto es `Unavailable` con la explicación «Sin objetivo declarado».
+  - **Modos.** `Simulated` (reglas deterministas en configuración; el modo por defecto) y `Ollama`.
+
+### AD-9 — Biblioteca compartida `Holdpoint.Domain`
+
+- **Binds:** FR-4, FR-7, FR-8, FR-12, FR-14, FR-21
+- **Prevents:** reglas duplicadas que divergen entre la gateway y la api.
+- **Rule:** contiene exactamente las reglas que gateway y api aplican igual:
+  - **Clasificación** a partir de las anotaciones, evaluada en este orden (comprobado en la especificación de MCP 2026-07-28: `readOnlyHint` vale `false` por defecto y `destructiveHint` vale `true`, solo con `readOnlyHint == false`):
+    1. sin `readOnlyHint` ni `destructiveHint` → `Unannotated`;
+    2. `readOnlyHint: true` → `ReadOnly`;
+    3. `destructiveHint: false` explícito → `Normal`;
+    4. el resto → `Destructive`.
+  - **Política propuesta.**
+  - **Estados y transiciones** de AD-4.
+  - **Ocultación** de argumentos sensibles.
+  - **Errores al agente:** sus claves y textos.
+
+  No tiene dependencias de infraestructura. Una regla que aplica un solo servicio vive en ese servicio. Gateway y api se despliegan con la misma versión de la biblioteca.
+
+### AD-10 — Solo la gateway tiene las credenciales de los servidores
+
+- **Binds:** FR-3, FR-5, NFR-2
+- **Prevents:** que una credencial quede expuesta en la api, el panel, los logs, los eventos o las copias de seguridad.
+- **Rule:**
+  - **Alta y relectura.** Las hace la gateway: la api reenvía la petición por HTTP interno (AD-15) y nunca guarda la credencial.
+  - **Cifrado.** Se guarda en `servers.credential_encrypted` con AES-GCM y la clave `HP_GATEWAY_CREDENTIAL_KEY`, que solo tiene la gateway. Si se pierde la clave, hay que volver a registrar los servidores.
+  - **Dónde no aparece.** Nunca va en una respuesta de la api, en un log ni en un evento.
+  - **Alta atómica.** Si la conexión o la lectura de herramientas falla, el alta no guarda nada.
+  - **Datos de prueba.** El servidor de ejemplo no se precarga: se registra en la demo (UJ-1) con la URL y el token de `.env.example`.
+
+### AD-11 — Se oculta una vez, a la entrada
+
+- **Binds:** FR-13, FR-21, FR-23
+- **Prevents:** que un argumento sensible quede oculto en un sitio y visible en otro.
+- **Rule:**
+  - **Cuándo.** La gateway oculta los argumentos sensibles con `Domain` en cuanto recibe la llamada, antes de guardarla, escribirla en un log, enviarla al supervisor o avisar a la api.
+  - **Cómo.** Se oculta la clave en cualquier nivel del JSON, sin distinguir mayúsculas, y el valor se sustituye por `"••••••"`.
+  - **Lista.** Se configura en la gateway; por defecto, `password`, `token`, `secret` y `api_key`.
+  - **Servidor MCP.** Solo él recibe los argumentos originales.
+  - **Logs del SDK y de HTTP.** No registran cuerpos de petición.
+
+### AD-12 — Un único dueño del esquema
+
+- **Binds:** all
+- **Prevents:** migraciones en carrera y esquemas divergentes entre servicios.
+- **Rule:**
+  - **Dueño.** `Holdpoint.Data.Migrations` define todo el esquema con migraciones de EF Core, y también los roles y los `GRANT` de AD-3.
+  - **Cuándo se aplica.** Lo ejecuta el servicio `migrations`, que termina antes de que arranquen `gateway` y `api`.
+  - **Servicios.** Cada uno tiene su propio `DbContext`, solo con sus tablas, y nunca migra.
+
+### AD-13 — Tablas de estado y registro de eventos de solo inserción
+
+- **Binds:** FR-9, FR-21, FR-22, FR-23
+- **Prevents:** que el estado y el historial se contradigan, un historial que se pueda modificar, o un orden distinto según quién lea.
+- **Rule:**
+  - **Estado e historial.** El estado actual vive en sus tablas (`sessions`, `tool_calls`, `held_calls`). Cada hecho se inserta en `session_events`, que nunca se modifica ni se borra.
+  - **Misma transacción.** Un cambio de estado y su evento se guardan juntos.
+  - **Orden.** El de `session_events.seq` (identidad de PostgreSQL).
+  - **Veredicto.** Toda llamada inserta `VerdictIssued`; si no pasó por el supervisor, con `skipReason` (`readOnly` o `blocked`).
+  - **Respuesta de la herramienta.** Se guarda en `ToolResponded`, con `isError` normalizado: `null` → `false`.
+  - **Llamadas directas.** Las que pasan sin retener también generan sus eventos.
+
+### AD-14 — Tres canales de autenticación
+
+- **Binds:** FR-1, FR-2, FR-10
+- **Prevents:** que cada servicio autentique a su manera, o que una operación quede sin control de rol.
+- **Rule:**
+  - **Navegador → api.** Cookie de ASP.NET Core (`HttpOnly`, `Secure` fuera de desarrollo, `SameSite=Strict`), con los roles como claims. Cada endpoint y el hub declaran el rol que exigen. Las claves de Data Protection se guardan en PostgreSQL (tabla de la api), para que sobrevivan a reinicios y las compartan las réplicas.
+  - **Agente → gateway.** `Authorization: Bearer <token>`. Sin token válido, `401` y no ve herramientas.
+  - **Servicio → servicio** (api → gateway, gateway → supervisor). Cabecera `X-Holdpoint-Service-Key`, y solo en puertos de la red interna (AD-15).
+  - **Usuarios y agentes de prueba.** Vienen de la configuración: cuatro usuarios (uno por rol y uno con los tres) y los agentes. Las contraseñas se guardan con el `PasswordHasher` de ASP.NET Core y los tokens, con su SHA-256. No hay tablas de usuarios ni de agentes.
+
+### AD-15 — El aislamiento lo garantiza la red
+
+- **Binds:** NFR-1, NFR-2, NFR-3, NFR-4
+- **Prevents:** que el agente se salte la gateway, que llegue a sus operaciones internas o que se publique un puerto interno.
+- **Rule:**
+  - **Puertos publicados.** Solo dos: `gateway:8080` (únicamente `/mcp`) y `panel:8081`.
+  - **Rutas internas de la gateway.** `/internal/*` solo responde en `:8090`, un endpoint propio de Kestrel en la red `internal`, sin publicar.
+  - **Red `servers`.** La comparten únicamente `gateway` y `sample-server`.
+  - **Panel.** Su nginx sirve los estáticos, con *fallback* a `index.html`, y hace de proxy de `/api` y `/hubs` hacia la api: mismo origen y sin CORS.
+  - **Pruebas.** La prueba de SM-2 comprueba también que `/internal` no responde desde fuera.
+
+### AD-16 — Idioma
+
+- **Binds:** all, NFR-5
+- **Prevents:** mezclar idiomas en los identificadores, o meter textos de la interfaz en el código.
+- **Rule:**
+  - **En inglés:** identificadores, clases, tablas, columnas, rutas, eventos, canales, nombres de herramientas MCP (`declare_goal`, `list_tasks`, `delete_task`, `edit_task`) y el argumento `holdpoint_session`.
+  - **En español:** los comentarios, la microcopia del panel, las descripciones de las herramientas, las explicaciones del supervisor y los mensajes al agente.
+  - **Textos.** Viven en ficheros JSON con una clave por texto: en el panel, para la interfaz; en `Holdpoint.Domain`, para los errores al agente.
+
+### AD-17 — Un único esperador por llamada, y reenvío tras aprobar
+
+- **Binds:** FR-12, FR-14, FR-15, FR-16, FR-21
+- **Prevents:** reenviar dos veces una llamada destructiva, perder el resultado o reenviar algo que ya está bloqueado.
+- **Rule:**
+  - **Esperador.** Cada llamada retenida tiene un único esperador: la petición abierta del agente en la réplica que la recibió. El aviso de Redis y el tick solo lo despiertan.
+  - **Reclamar antes de reenviar.** `UPDATE tool_calls SET forwarded_at = clock_timestamp() WHERE id = @id AND forwarded_at IS NULL`. Solo reenvía si afecta a una fila.
+  - **Antes de reenviar una aprobada** vuelve a comprobar `Block`. Si ahora está bloqueada, devuelve `blocked_by_policy`.
+  - **Mientras el servidor ejecuta,** el progreso continúa.
+  - **Plazo hacia el servidor.** El reenvío usa su propio token de cancelación, con `HP_GATEWAY_SERVER_TIMEOUT` (2 min por defecto), y termina aunque el agente corte. El resultado se guarda en `ToolResponded`, se pueda entregar o no.
+  - **Si el agente ya no está** cuando la llamada pasa a `Approved`, no se reenvía: `outcome = NotDelivered` y evento `CallAbandoned`.
+
+### AD-18 — Un solo reloj y un arrendamiento por petición abierta
+
+- **Binds:** FR-14, FR-16, FR-17
+- **Prevents:** decisiones distintas según el reloj de cada contenedor, o llamadas abiertas para siempre si muere una réplica.
+- **Rule:**
+  - **Reloj.** Toda marca de tiempo de negocio la pone PostgreSQL (`clock_timestamp()`), nunca el reloj de un servicio.
+  - **Arrendamiento.** La gateway renueva `held_calls.lease_until` (ahora + 30 s) en cada tick, y lo mismo hace con `tool_calls.lease_until` mientras la llamada está en curso.
+  - **Barrido.** Con el arrendamiento vencido, una `held_calls` pasa a `CancelledByAgent`, y una `tool_calls` en curso, a `NotDelivered` con `CallAbandoned`.
+  - **Hora del servidor.** La api devuelve `serverTime` junto a cada `HeldCall`, para que el panel calcule la cuenta atrás sin depender del reloj del navegador.
+
+### AD-19 — Espacio de nombres de las herramientas
+
+- **Binds:** FR-3, FR-5, FR-9
+- **Prevents:** reenvíos ambiguos cuando dos servidores declaran la misma herramienta, o choques con lo propio de Holdpoint.
+- **Rule:**
+  - **Nombres únicos.** Las herramientas se exponen con su nombre tal cual, y ese nombre es único entre todos los servidores activos.
+  - **Nombres reservados.** `declare_goal`, como herramienta, y `holdpoint_session`, como argumento.
+  - **Conflictos.** Si el alta o la relectura de un servidor traen un nombre ya ofrecido o un nombre reservado, fallan con `409 tool_conflict` y no guardan nada.
+
+## Consistency Conventions
+
+| Concern | Convention |
+| --- | --- |
+| Identificadores | UUID v7 (`Guid.CreateVersion7()`) en todas las tablas, salvo `session_events.seq` |
+| Fechas | UTC, puestas por PostgreSQL (AD-18); `timestamptz` en la base de datos e ISO 8601 en JSON |
+| Enumerados | En la base de datos, texto en PascalCase (`RequireApproval`); en JSON, camelCase (`requireApproval`, `doesNotFit`) |
+| JSON de la api | camelCase; los errores siguen `ProblemDetails` (RFC 9457) con `detail` y una extensión `code` estable, más `reason` en los fallos de conexión; la lista cerrada de `code` está en [docs/api.md](../../../../docs/api.md#códigos-de-error) |
+| Rutas | `/api/...` en inglés; las del panel, las de EXPERIENCE.md |
+| Tiempo real | Hub `/hubs/panel`, que el panel abre al entrar en cualquier pantalla; eventos `callHeld`, `callResolved` y `sessionEvent`; grupos `approvers` y `session:{id}`; al reconectar, el panel vuelve a unirse a los grupos y recarga |
+| Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
+| Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
+| Configuración | `appsettings.json` más variables de entorno `HP_*` desde `.env`; en el repositorio, solo `.env.example` |
+| Pruebas | Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo) |
+| Panel | TypeScript, React Router, TanStack Query para la api, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes |
+
+## Glossary → Code
+
+| Glosario del PRD | Código |
+| --- | --- |
+| Pasarela | `gateway` / `Holdpoint.Gateway` |
+| Servidor de ejemplo | `sample-server` / `Holdpoint.SampleServer` |
+| Administrador, responsable, auditor | `Role.Admin`, `Role.Approver`, `Role.Auditor` |
+| Servidor, herramienta | `Server`, `Tool` |
+| Clasificación: solo lectura, destructiva, normal, sin anotar | `Classification.ReadOnly`, `Destructive`, `Normal`, `Unannotated` |
+| Política: permitir, bloquear, pedir aprobación | `Policy.Allow`, `Block`, `RequireApproval` |
+| Política propuesta / manual | `PolicySource.Proposed`, `Manual` |
+| Sesión, objetivo, llamada | `Session`, `Goal`, `ToolCall` |
+| Llamada retenida y sus estados | `HeldCall`: `Pending`, `Approved`, `Rejected`, `Expired`, `CancelledByAgent` |
+| Veredicto: encaja, no encaja, no disponible | `Verdict.Fits`, `DoesNotFit`, `Unavailable` |
+| Permiso de sesión | `SessionGrant` |
+| Espera máxima | `MaxWait` |
+| Evento, registro de eventos | `SessionEvent`, `session_events` |
+| Declarar el objetivo | herramienta MCP `declare_goal` |
+
+## Stack
+
+| Name | Version |
+| --- | --- |
+| .NET (LTS); imágenes `mcr.microsoft.com/dotnet/sdk` y `aspnet` | 10.0.404 SDK / 10.0.15 runtime |
+| ModelContextProtocol.AspNetCore | 2.4.0 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
+| Microsoft.EntityFrameworkCore.Design y dotnet-ef | 10.0.15 |
+| Microsoft.AspNetCore.SignalR.StackExchangeRedis | 10.0.15 |
+| StackExchange.Redis | 2.7.27 |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 |
+| OllamaSharp | 5.5.2 |
+| Serilog.AspNetCore | 10.0.0 |
+| Serilog.Sinks.File | 7.0.0 |
+| xunit.v3 | 4.0.3 |
+| PostgreSQL (volumen en `/var/lib/postgresql`) | 18 |
+| Redis | 8.12 |
+| Ollama | 0.40.19 |
+| Node.js (LTS) | 24 |
+| TypeScript | 7.0.2 |
+| React | 19.3.1 |
+| Vite | 8.4.0 |
+| @vitejs/plugin-react | 6.3.0 |
+| react-router | 8.5.3 |
+| @tanstack/react-query | 5.108.4 |
+| @microsoft/signalr (alineado con el servidor .NET 10) | 10.0.11 |
+| Vitest | 5.1.2 |
+| Docker Compose (Linux, Docker Desktop en Windows) | 5.8.1 |
+
+## Structural Seed
+
+### Despliegue
+
+```mermaid
+flowchart LR
+  agent[Claude Code] -->|":8080 /mcp"| gateway
+  browser[Navegador] -->|":8081"| panel["panel (nginx)"]
+  subgraph internal [red internal]
+    panel --> api
+    api -->|":8090 /internal"| gateway
+    gateway --> supervisor
+    supervisor -.-> ollama["ollama (perfil opcional)"]
+    gateway --> postgres[(postgres)]
+    api --> postgres
+    gateway --> redis[(redis)]
+    api --> redis
+    migrations --> postgres
+  end
+  subgraph servers [red servers]
+    gateway --> sample[sample-server]
+  end
+```
+
+- **Arranque.** `docker compose up` lo arranca todo con el supervisor en modo `Simulated`. `docker compose --profile ollama up` añade Ollama, y `supervisor` no depende de él (`depends_on`).
+- **Orden.** `migrations` termina antes de `gateway` y `api`.
+- **Volúmenes con nombre.** `pgdata`, montado en `/var/lib/postgresql`, y `logs`. Los datos sobreviven a `stop`, `down`, los reinicios y las actualizaciones de imagen. No se montan carpetas del proyecto (NFR-4).
+- **Advertencia.** `docker compose down -v`, `docker volume rm` y `docker system prune --volumes` **borran los datos**. El README lo advierte junto al comando de arranque.
+- **Copia manual.** El README documenta la copia y la restauración con las herramientas de la propia imagen. El usuario y la base de datos salen de `.env.example`:
+
+  ```sh
+  # copia
+  docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > holdpoint.dump
+  # restauración (con gateway y api parados)
+  docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < holdpoint.dump
+  ```
+- **Servidor de ejemplo.** `sample-server` lee su token de `HP_SAMPLE_SERVER_TOKEN`.
+
+### Llamada retenida
+
+```mermaid
+sequenceDiagram
+  participant A as Agente
+  participant G as gateway
+  participant S as supervisor
+  participant DB as PostgreSQL
+  participant R as Redis
+  participant API as api
+  participant P as panel
+  A->>G: tools/call (Bearer, holdpoint_session)
+  G->>G: resolver sesión, ocultar argumentos, aplicar AD-7
+  G->>S: POST /verdicts
+  S-->>G: doesNotFit + explanation
+  G->>DB: tool_calls + held_calls(Pending) + eventos
+  G->>R: calls:held {id}
+  R->>API: calls:held {id}
+  API->>P: callHeld (SignalR)
+  loop cada 10 s
+    G-->>A: notifications/progress
+    G->>DB: releer held_calls y renovar lease_until
+  end
+  P->>API: POST /api/calls/{id}/approve
+  API->>DB: UPDATE … WHERE Pending y en plazo + CallApproved
+  API->>R: calls:resolved {id}
+  R->>G: calls:resolved {id}
+  G->>DB: releer y reclamar forwarded_at
+  G->>G: comprobar Block
+  G-->>A: progreso mientras el servidor ejecuta
+  G->>DB: ToolResponded
+  G-->>A: resultado de la herramienta
+```
+
+### Entidades
+
+```mermaid
+erDiagram
+  servers ||--o{ tools : tiene
+  tools ||--o| tool_settings : "ajustes del admin"
+  sessions ||--o{ tool_calls : contiene
+  sessions ||--o{ session_events : registra
+  sessions ||--o{ session_grants : concede
+  tools ||--o{ tool_calls : invocada
+  tools ||--o{ session_grants : para
+  tool_calls ||--o| held_calls : "si se retiene"
+  tool_calls ||--o{ session_events : genera
+```
+
+Además, las tablas sueltas `settings` y `data_protection_keys`.
+
+### Repositorio
+
+```text
+Holdpoint.sln
+global.json                     # SDK 10.0.404 y Microsoft Testing Platform
+src/
+  Holdpoint.Domain/             # reglas compartidas (AD-9)
+  Holdpoint.Data.Migrations/    # único dueño del esquema y de los roles (AD-12)
+  Holdpoint.Gateway/            # Core/ (motor de decisión) y Adapters/
+  Holdpoint.Api/
+  Holdpoint.Supervisor/
+  Holdpoint.SampleServer/       # gestor de tareas de la demo
+  panel/                        # React + Vite + TypeScript
+tests/
+  Holdpoint.<Proyecto>.Tests/   # unitarias, una por proyecto de src/
+  Holdpoint.E2E/                # agente con guion fijo contra el compose: SM-1, SM-2
+  supervisor-cases/             # pares objetivo + llamada para SM-3 y SM-C1
+deploy/
+  docker-compose.yml
+  .env.example
+  nginx/
+  claude-code/                  # .mcp.json y managed-settings.json de ejemplo, con sus rutas en Linux y Windows
+.github/workflows/              # compilación y unitarias en Linux y Windows; E2E en Linux
+```
+
+## Capability → Architecture Map
+
+| Capability / Area | Lives in | Governed by |
+| --- | --- | --- |
+| FR-1, FR-2 Acceso y roles | api, panel | AD-14 |
+| FR-3 a FR-5 Registrar el servidor y leer sus herramientas | api → gateway | AD-3, AD-9, AD-10, AD-19 |
+| FR-6 a FR-8 Políticas y clasificación | api (`tool_settings`), gateway (lectura) | AD-3, AD-7, AD-9 |
+| FR-9, FR-10 Sesión, objetivo y agente | gateway | AD-6, AD-13, AD-14 |
+| FR-11, FR-12 Decisión y errores al agente | gateway (`Core/`) | AD-7, AD-9, AD-17 |
+| FR-13 a FR-17 Aprobación en tiempo real | gateway, api, panel | AD-2, AD-4, AD-5, AD-17, AD-18 |
+| FR-18 a FR-20 Supervisor | supervisor, gateway | AD-8 |
+| FR-21 a FR-23 Registro y recorrido de la sesión | gateway (escritura), api y panel (lectura) | AD-11, AD-13 |
+| NFR-1 a NFR-4 Aislamiento, secretos, arranque y plataformas | deploy | AD-10, AD-15 |
+| NFR-5 Idioma | todos | AD-16 |
+
+## Deferred
+
+| Decisión | Por qué puede esperar | Cuándo se retoma |
+| --- | --- | --- |
+| **Por validar primero en la entrega 2:** que el modelo pase `holdpoint_session` de forma fiable | AD-6 falla de forma segura (la llamada va a la sesión implícita y se retiene), pero, si el modelo no colabora, la historia 4 pierde valor | Primera prueba con Claude Code de la entrega 2. Contingencia: modo con estado con vuelta a `initialize` (`-32022`) o híbrido `StatefulForInitializeClients`; solo cambia `SessionResolver` |
+| **Por validar:** que Claude Code envíe `progressToken`, cómo cancela con la revisión 2026-07-28, y el paso a segundo plano a los 120 s | La prueba de concepto observó el progreso, pero no está documentado | Misma prueba de la entrega 2 |
+| Alta disponibilidad: varias réplicas, sesiones pegajosas para SignalR y vaciado (*drain*) de réplicas | El MVP no la pide (PRD §6). AD-1, AD-2, AD-4, AD-6 y AD-18 la dejan posible. Una llamada retenida sigue atada a su réplica mientras espera | Primer despliegue fuera de la demo |
+| Camino B (Tasks de MCP) | Lo soportan el SDK 2.x y Claude Code 2.1.304+, sin probar. Liberaría la llamada de su réplica | Cuando haga falta alta disponibilidad sin cortes |
+| mTLS entre servicios | En local bastan la red interna y la clave de servicio | Despliegue en una red compartida |
+| Copias de seguridad automáticas y restauración probada | El MVP no es para producción (PRD §6). Los datos persisten en `pgdata`, y basta la copia manual con `pg_dump` de [Despliegue](#despliegue) | Primer despliegue real |
+| Almacén de logs centralizado (Seq, Loki) | Los ficheros en volumen cubren la persistencia | Con varias réplicas |
+| Modelo de Ollama para el supervisor | Se decide al preparar los casos de SM-3 (PRD, pregunta abierta 2) | Entrega 2 |
+| Limitación: clientes MCP que no envían `progressToken` | Siguen esperando en la gateway, pero los corta su propio límite | Documentarlo en el README |
