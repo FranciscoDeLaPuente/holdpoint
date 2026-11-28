@@ -369,6 +369,21 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Pruebas.** Cada componente tiene pruebas con Vitest y Testing Library: lo que se ve en cada estado, el teclado y los *callbacks*. Las páginas se prueban con los datos simulados.
   - **Límites.** La regla de capas la comprueba ESLint con `no-restricted-imports`: `ui/` no importa de `components/` ni de `pages/`, y `components/` no importa de `pages/`.
 
+### AD-24 — Protección de secretos en el repositorio y en el proceso
+
+- **Binds:** NFR-2, AD-10, AD-11, AD-14
+- **Prevents:** un secreto en el historial de un repositorio público (irreversible), un agente que lee y copia los secretos locales, o código que se salta las variables de entorno.
+- **Rule:**
+  - **Dónde viven los secretos.** Solo en `.env` (local, en `.gitignore`) y en las variables de entorno `HP_*` de los contenedores. Nunca en `appsettings*.json`, `docker-compose.yml`, `db/`, las pruebas ni el código. En el repositorio, solo `.env.example` con valores de prueba.
+  - **Cuatro capas:**
+
+    | Capa | Qué | Dónde |
+    | --- | --- | --- |
+    | 1. Arnés de Claude Code | `permissions.deny` de lectura y edición de `.env` y sus variantes locales, `*.pem` y `*.key`. `.env.example` sigue permitido. Solo protege dentro del proyecto | `.claude/settings.json` |
+    | 2. Commit | gitleaks sobre lo preparado para el commit, con los valores ocultos en la salida. Sin gitleaks instalado, no hay commit. Salida de emergencia `HOLDPOINT_OMITIR_GITLEAKS=1`, solo para una persona en su terminal: el hook de Claude Code bloquea cualquier comando que la mencione. Un falso positivo se marca con `gitleaks:allow` en su línea, o, si es un fichero generado, se excluye en `.gitleaks.toml` con su motivo | `.githooks/convenciones.py`, `.gitleaks.toml` |
+    | 3. CI | gitleaks sobre todo el historial en cada push. Es la garantía, porque los hooks locales se pueden saltar | `.github/workflows/`, con el primer workflow de la entrega 2 |
+    | 4. Revisión de BMAD | Revisor `secrets-hunter` en `bmad-build` (revisión normal y de un solo paso) y en `bmad-build-auto`: secretos escritos, configuración fuera de `HP_*` y valores sensibles en logs, eventos o respuestas | `_bmad/custom/` |
+
 ## Consistency Conventions
 
 | Concern | Convention |
@@ -385,7 +400,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Tiempo real | Hub `/hubs/panel`, que el panel abre al entrar en cualquier pantalla; eventos `callHeld`, `callResolved` y `sessionEvent`; grupos `approvers` y `session:{id}`; al reconectar, el panel vuelve a unirse a los grupos y recarga; con la Bandeja abierta, recarga también las pendientes cada 15 s (AD-2) |
 | Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
 | Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
-| Configuración | `appsettings.json` más variables de entorno `HP_*` desde `.env`; en el repositorio, solo `.env.example` |
+| Configuración | `appsettings.json` sin secretos más variables de entorno `HP_*` desde `.env` (AD-24); en el repositorio, solo `.env.example` |
 | Pruebas | **TDD obligatorio** en todas las historias: Red, green, refactor — in that order; no task complete without passing tests. Una prueba por criterio de aceptación (AC-n), escrita antes del código por un subagente aislado que solo lee la especificación; el implementador no puede cambiarla. Lo hace cumplir la personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo) |
 | Panel | TypeScript, React Router, TanStack Query para el bff, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes. Componentes reutilizables en tres capas (`ui/`, `components/`, `pages/`) con catálogo en Storybook (AD-23) |
 
@@ -577,6 +592,7 @@ deploy/
 | Capas del bff y contratos del panel | bff | AD-21 |
 | SQL del sistema | `db/`, gateway, bff, migrations | AD-12, AD-22 |
 | Componentes del panel y su catálogo | panel, Storybook | AD-23 |
+| Protección de secretos | arnés, hooks de git, CI, revisión de BMAD | AD-10, AD-11, AD-24 |
 
 ## Deferred
 
@@ -595,4 +611,6 @@ deploy/
 | Tipos del panel generados desde el OpenAPI (`openapi-typescript`) | El panel genera solo `enums.ts` (AD-9) y tipa a mano los cuerpos; la prueba de contrato no cubre ese lado | Si los cuerpos del panel empiezan a desalinearse |
 | **Por validar:** versión exacta de Storybook y su compatibilidad con Vite 8 y React 19.3 | AD-23 la fija como 10.6.9, sin confirmar en el registro de npm | Primer componente de la entrega 2 |
 | Publicar el Storybook (por ejemplo, en GitHub Pages) | En el MVP basta con compilarlo en CI y abrirlo en local | Cuando haya más personas revisando la interfaz |
+| Docker secrets o un gestor de secretos (Vault, Azure Key Vault) | En el MVP local bastan las variables de entorno desde `.env` (AD-24) | Primer despliegue fuera de la máquina de desarrollo |
+| Rotación de `HP_GATEWAY_CREDENTIAL_KEY` | Si se pierde, se vuelven a registrar los servidores (AD-10) | Primer despliegue real |
 | Limitación: clientes MCP que no envían `progressToken` | Siguen esperando en la gateway, pero los corta su propio límite | Documentarlo en el README |
