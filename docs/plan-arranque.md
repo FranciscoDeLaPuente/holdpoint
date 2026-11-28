@@ -51,7 +51,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | Modelos | Opus para razonar (brief, PRD, UX, arquitectura y revisión de código) y Sonnet para generar código y tareas mecánicas (Issues, `/registro-ia`). En la prueba de concepto se empieza con Sonnet y se pasa a Opus si se atasca. Se fija en la cabecera de subagentes, comandos o skills (`model:`), y `/registro-ia` toma el modelo real de las transcripciones. |
 | Artefactos de BMAD | Se quedan en su carpeta estándar (`_bmad-output/`) y con su estructura. `README.md` se compone a partir de ellos, y `docs/` solo guarda lo que BMAD no genera. |
 | Entrada de BMAD | La redacta el agente de la prueba de concepto al terminarla, con la visión y lo aprendido. |
-| Tickets | En GitHub Issues, creados por el agente a partir de las épicas e historias de BMAD: una épica por cada historia imprescindible, más una épica 0 con el esqueleto conectado (compose, migraciones y roles de PostgreSQL, `Holdpoint.Domain`, Redis, autenticación y CI). La épica 0 no añade funcionalidad: solo lo que fija la arquitectura y que no es de ninguna historia. |
+| Tickets | En GitHub Issues, creados por el agente a partir de las épicas e historias de BMAD: una épica por cada historia imprescindible, más una épica 0 con la base (validación de AD-5 y AD-6, esqueleto conectado, acceso y roles, servidor de ejemplo), sin funcionalidad de negocio; el reparto de los FR está en el PRD (§7.1). Siguiendo la plantilla del README: épica = Issue padre (`epica`), historia = sub-issue (`historia`) y un ticket por capa que toca cada historia (`backend`, `frontend` o `bd`). La épica 0 y la historia 1 al hito «Entrega 2»; el resto, a «Entrega final». |
 | Seguimiento | Hitos de GitHub por entrega: Entrega 1, Entrega 2 y Entrega final. Desde la entrega 2, un Project de GitHub mínimo y público, con la columna de estado por defecto y sus flujos automáticos. BMAD manda sobre el estado de las historias y el tablero solo lo refleja. |
 | Registro de IA | `Prompts.md` lo mantiene el agente: un hook captura cada prompt y la skill `/registro-ia` redacta las entradas. El registro en bruto no se sube al repo. |
 | Material del curso | Las lecciones de LIDR no se suben al repo. |
@@ -127,8 +127,8 @@ Se ejecuta al final de la sesión 1, de la prueba de concepto, del brief y el PR
 | 26-27 nov | 3. BMAD: brief y PRD, partiendo de `docs/entrada-bmad.md` | Brief y PRD en `_bmad-output/` |
 | 27-28 nov | 4. BMAD: UX del panel, con el agente de diseño de UX | Especificación de UX del panel en `_bmad-output/`, base de los tickets de frontend |
 | 28-29 nov | 5. BMAD: arquitectura | Componentes, modelo de datos, API y stack. Si no detalla el modelo de datos o la API, se completan en `docs/` |
-| 29-30 nov | 6. BMAD: épicas e historias, y tickets en GitHub Issues | Épica 0 (esqueleto) y una épica por historia imprescindible; Issues etiquetados como backend, frontend y bd |
-| 1-2 dic | 7. Coherencia y README | Comprobación de readiness de BMAD, `README.md` compuesto y `Prompts.md` al día |
+| 29-30 nov | 6. BMAD: épicas e historias, y tickets en GitHub Issues | Épica 0 (base) y una épica por historia imprescindible; comprobación de readiness de BMAD **antes** de crear los Issues; Issues de épica, historia y ticket por capa (backend, frontend y bd) |
+| 1-2 dic | 7. Coherencia y README | `README.md` compuesto y `Prompts.md` al día |
 | 3 dic | 8. Entrega | Rama `feature/entrega-1-fp` desde `main` y Typeform |
 | Desde el 4 dic | Entrega 2 | Fusionar `poc/pasarela` en `main`, empezar el esqueleto y crear el Project de GitHub |
 

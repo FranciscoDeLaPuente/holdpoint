@@ -4,7 +4,7 @@ proyecto: "Proyecto final AI4Devs (LIDR)"
 autor: "Francisco de la Puente González"
 fecha: 2026-11-21
 actualizado: 2026-11-23
-estado: "Borrador para diseñar la prueba de concepto"
+estado: "Entrada histórica. Donde difiera, manda el PRD (_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md)"
 version_editable: "https://claude.ai/artifact/A41irN9A3yT9FVvUyouqt4"
 ---
 

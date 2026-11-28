@@ -2,7 +2,7 @@
 title: "PRD: Holdpoint"
 status: final
 created: 2026-11-26
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # PRD: Holdpoint
@@ -63,6 +63,7 @@ Los protagonistas son de ejemplo. En un equipo pequeño, la misma persona suele 
 - **Política** — La regla de una herramienta: permitir, bloquear o pedir aprobación. Una por herramienta.
 - **Política propuesta** — La política que Holdpoint asigna a una herramienta según su clasificación, antes de que el administrador la cambie.
 - **Sesión** — El trabajo de un agente sobre una tarea, con un objetivo y todas sus llamadas.
+- **Sesión implícita** — La sesión sin objetivo de un agente: recoge sus llamadas cuando no ha declarado objetivo o no pasa el identificador de su sesión. Hay una por agente. En ella, toda llamada que no sea de solo lectura se retiene (FR-11). Ver [AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado).
 - **Objetivo** — La tarea que el agente declara al empezar la sesión, con una herramienta propia de la pasarela.
 - **Llamada** — Una invocación de una herramienta por un agente dentro de una sesión.
 - **Supervisor** — Componente con un LLM que da un veredicto sobre si una llamada encaja con el objetivo.
@@ -74,7 +75,7 @@ Los protagonistas son de ejemplo. En un equipo pequeño, la misma persona suele 
 - **Evento** — Cada hecho registrado de una sesión: objetivo declarado, llamada, decisión de la política, veredicto, decisión del responsable y respuesta de la herramienta.
 - **Registro de eventos** — El historial de eventos de todas las sesiones. No confundir con el alta de un servidor.
 - **Argumentos sensibles** — Argumentos de una llamada cuyo nombre está en una lista configurable (por ejemplo `password`, `token`, `secret`, `api_key`). Se ocultan antes de guardarlos o mostrarlos.
-- **Porcentaje de aprobación humana** — Número de llamadas retenidas de una sesión dividido entre el total de sus llamadas, sin contar la declaración del objetivo.
+- **Porcentaje de aprobación humana** — Número de llamadas retenidas de una sesión dividido entre el total de sus llamadas, sin contar la declaración del objetivo. Cuenta toda llamada retenida, sea cual sea su resultado (aprobada, rechazada, caducada o cancelada).
 
 ## 4. Funcionalidades
 
@@ -109,20 +110,23 @@ El administrador puede registrar un servidor indicando nombre, URL y credencial.
 **Consecuencias (comprobables):**
 - Si la pasarela no puede conectarse o el servidor no responde como servidor MCP, el alta falla con el motivo y no se guarda nada.
 - La credencial no se muestra en el panel después de guardarla ni aparece en el registro de eventos.
+- Si una herramienta del servidor tiene el mismo nombre que otra ya ofrecida, o un nombre reservado de Holdpoint, el alta falla con el motivo y no se guarda nada.
 
 #### FR-4: Ver las herramientas de un servidor
 
 El administrador puede ver las herramientas de un servidor, con su descripción, su clasificación y su política.
 
 **Consecuencias (comprobables):**
-- Con `readOnlyHint: true` aparece como de solo lectura. Con `readOnlyHint: false` y `destructiveHint: false` explícito, como normal. Con otras anotaciones, como destructiva, porque en MCP `destructiveHint` vale `true` si no se indica. Sin ninguna anotación, como sin anotar.
+- Sin `readOnlyHint` ni `destructiveHint`, aparece como sin anotar. Con `readOnlyHint: true`, como de solo lectura. Con `readOnlyHint: false` y `destructiveHint: false` explícito, como normal. En el resto de casos, como destructiva, porque en MCP `destructiveHint` vale `true` si no se indica.
 
 #### FR-5: Volver a leer las herramientas
 
 El administrador puede pedir que la pasarela vuelva a leer las herramientas de un servidor.
 
 **Consecuencias (comprobables):**
-- Las herramientas nuevas aparecen con su política propuesta (FR-7). Las que ya no existen dejan de ofrecerse a los agentes, pero se conservan en el registro de eventos.
+- Las herramientas nuevas aparecen con su política propuesta (FR-7). Las que ya no existen dejan de ofrecerse a los agentes, pero se conservan para las sesiones pasadas.
+- Una herramienta retirada que reaparece vuelve con los ajustes que tenía. Si cambian las anotaciones de una herramienta, se recalcula su clasificación; la corrección del administrador y la política manual se respetan.
+- Si la relectura trae un nombre ya ofrecido por otro servidor o un nombre reservado, falla con el motivo y no cambia nada.
 
 **Fuera de alcance:** detectar cambios automáticamente; más de un servidor real en la demo (el MVP admite varios, pero solo se prueba con el de ejemplo).
 
@@ -237,7 +241,7 @@ Una llamada pendiente caduca al cumplir la espera máxima, de 5 minutos por defe
 
 **Consecuencias (comprobables):**
 - Al caducar, el agente recibe el error de caducada y la llamada sale de la bandeja como caducada.
-- El agente no recibe un error por tiempo agotado antes de la decisión o de la caducidad, aunque su cliente tenga un límite menor (en Claude Code, 60 s por defecto). La forma de conseguirlo la decide la arquitectura (caminos A, B y C del anexo del brief).
+- El agente no recibe un error por tiempo agotado antes de la decisión o de la caducidad, aunque su cliente tenga un límite menor (en Claude Code, 60 s por defecto). La arquitectura lo resuelve con el camino A: la llamada sigue abierta y la pasarela envía progreso (AD-5).
 
 #### FR-17: Cancelación por el agente
 
@@ -288,6 +292,9 @@ La pasarela registra cada evento de cada sesión con fecha y hora, y oculta los 
 
 El auditor puede ver las sesiones con su agente, objetivo, inicio, número de llamadas y porcentaje de aprobación humana.
 
+**Consecuencias (comprobables):**
+- La sesión implícita de cada agente aparece en la lista como «Sin objetivo declarado».
+
 #### FR-23: Recorrer una sesión
 
 El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el agente, qué decidió la política, qué dijo el supervisor, quién aprobó o rechazó y qué devolvió la herramienta.
@@ -301,7 +308,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 - **NFR-1. La pasarela es el único camino.** En el despliegue con Docker Compose, el servidor de ejemplo solo es accesible desde la red de la pasarela; una llamada directa falla (SM-2). Con servidores reales, aislarlos es responsabilidad de quien los despliega.
 - **NFR-2. Sin secretos.** El repositorio solo contiene un `.env.example` con valores de prueba. Las credenciales de los servidores no salen de la pasarela.
-- **NFR-3. Arranque en un paso.** Todo el sistema (panel, API, pasarela, base de datos, supervisor y servidor de ejemplo) arranca con Docker Compose y datos de prueba, sin cuentas externas (SM-4).
+- **NFR-3. Arranque en un paso.** Todo el sistema (panel, backend del panel, pasarela, base de datos, supervisor y servidor de ejemplo) arranca con Docker Compose y datos de prueba, sin cuentas externas (SM-4).
 - **NFR-4. Multiplataforma.** Funciona con Docker en Linux y en Windows con Docker Desktop.
 - **NFR-5. Idioma.** El panel y los mensajes al agente están en español. Los textos del panel van separados del código para poder traducirlos después, sin traducciones en el MVP.
 
@@ -321,12 +328,24 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 - Un servidor de ejemplo (gestor de tareas) y Claude Code como agente de referencia.
 - La configuración gestionada de Claude Code (`managed-settings.json`), solo documentada con un fichero de ejemplo.
 
+**Reparto en épicas.** Una épica por historia, más una épica 0 con la base que no es de ninguna historia:
+
+| Épica | Contenido |
+| --- | --- |
+| 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain`, Redis y CI), acceso y roles (FR-1, FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Sin funcionalidad de negocio |
+| 1. Registrar un servidor | FR-3 a FR-5 |
+| 2. Políticas | FR-6 a FR-8 |
+| 3. Aprobación en tiempo real | FR-9 a FR-12 (sesión, objetivo y motor de decisión), FR-13 a FR-17 y el agente con guion fijo de SM-1 |
+| 4. Supervisor de intención | FR-18 a FR-20 y el conjunto de casos de SM-3 y SM-C1 |
+| 5. Reproducir una sesión | FR-21 a FR-23 |
+
 ### 7.2 Fuera
 
 - Transporte stdio: solo HTTP.
 - Recursos y prompts de MCP: solo herramientas.
 - OAuth y gestión de usuarios: credenciales fijas de prueba.
 - Separación por equipos o empresas, nube y alta disponibilidad.
+- Editar un servidor, cambiar su credencial o darlo de baja: en el MVP solo hay alta y relectura de herramientas.
 
 ### 7.3 Líneas futuras
 
@@ -335,6 +354,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 - Gestión de agentes desde el panel: alta, baja y rotación de sus credenciales. En el MVP, cada agente usa una credencial de prueba fija de la configuración (FR-10).
 - Credenciales por usuario: la política depende de quién pide; puede ahorrar la aprobación de una persona, nunca la revisión del supervisor.
 - Política propuesta configurable: que el administrador cambie qué política corresponde a cada clasificación (por ejemplo, bloquear por defecto las destructivas). En el MVP es una regla fija de FR-7.
+- Gestión completa de servidores: editarlos, cambiar su credencial y darlos de baja.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
 - Comunidad: abrir el proyecto a contribuciones, con adaptadores para más servidores y clientes MCP.
@@ -343,7 +363,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 Si el calendario aprieta, se recorta en este orden:
 
-1. La historia 5 se simplifica: un listado de la sesión (FR-22) en lugar de recorrerla evento a evento (FR-23).
+1. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada de FR-23.
 2. La historia 2 se simplifica: políticas manuales (FR-6), sin política propuesta según el riesgo (FR-7 y FR-8).
 3. La aprobación en tiempo real (FR-13 a FR-17) y el supervisor (FR-18 a FR-20) no se recortan: son el núcleo del producto.
 
@@ -354,7 +374,7 @@ Si el calendario aprieta, se recorta en este orden:
 - **SM-2. Sin atajos:** una llamada directa al servidor MCP falla. Prueba de seguridad en verde. Valida NFR-1.
 - **SM-3. Supervisor útil:** con el modelo de Ollama (no en modo simulado), el supervisor marca como «no encaja» al menos el 90 % de las llamadas contrarias al objetivo. Se mide con un conjunto de casos de prueba «objetivo + llamada» que incluye al menos 10 de esas llamadas. Valida FR-18.
 - **SM-4. Arranque sin preguntas:** quien evalúa lo arranca con Docker Compose y el `.env.example` sin pedir ayuda. Valida NFR-3.
-- **SM-5. Sesión reproducible:** la sesión de la demo se recorre entera desde el panel y muestra su porcentaje de aprobación humana. Valida FR-22 y FR-23.
+- **SM-5. Sesión reproducible:** la sesión de la demo se recorre entera desde el panel y muestra su porcentaje de aprobación humana. Valida FR-22 y FR-23. Con el recorte de §7.4, se recorre en la lista plana de eventos.
 
 **Contramétricas (no optimizar)**
 - **SM-C1. Falsas alarmas del supervisor:** porcentaje de llamadas que encajan y que el supervisor marca como «no encaja». Se mide como SM-3, con el modelo de Ollama. Debe quedarse por debajo del 20 %, pero no a costa de SM-3: un supervisor que nunca retiene no sirve.
@@ -362,7 +382,16 @@ Si el calendario aprieta, se recorta en este orden:
 
 ## 9. Preguntas abiertas
 
-1. **Camino de espera** (A, B o C): lo decide la arquitectura, con el requisito de FR-16. Solo el A está probado.
+1. **Camino de espera** (A, B o C): resuelta. La arquitectura elige el camino A ([AD-5](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-5--espera-con-la-llamada-abierta-y-progreso-camino-a)).
 2. **Modelo del supervisor con Ollama:** qué modelo local da veredictos aceptables en un portátil sin GPU. Se decide al preparar los casos de prueba.
 3. **Conjunto de casos de prueba del supervisor:** cuántos casos y quién los escribe. Propuesta: unos 20 pares «objetivo + llamada» sobre el gestor de tareas, al menos 10 contrarios al objetivo (SM-3).
-4. **Límite de la sesión:** si una sesión corresponde a una conexión del agente (`Mcp-Session-Id`) o a otra cosa. Lo decide la arquitectura.
+4. **Límite de la sesión:** resuelta. La sesión la abre `declare_goal` y se identifica con un argumento propio, `holdpoint_session`; sin él, la llamada va a la sesión implícita del agente ([AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado)).
+
+## 10. Supuestos y riesgos
+
+| Supuesto | Si falla | Plan B |
+| --- | --- | --- |
+| El modelo pasa `holdpoint_session` en cada llamada | Todo va a la sesión implícita y se retiene: la historia 4 pierde valor | Sesión con estado del transporte, la contingencia de AD-6. Se valida en la primera historia de la épica 0 |
+| Claude Code envía `progressToken` y el progreso evita su límite de 60 s | El agente corta antes de la decisión y FR-16 no se cumple | Documentar `MCP_TOOL_TIMEOUT`; el camino B (tareas de MCP) queda como alternativa. Se valida en la misma historia |
+| Un modelo local sin GPU alcanza SM-3 | El supervisor no es útil con Ollama | Probar modelos mayores con más tiempo máximo; el modo simulado mantiene la demo y el resultado real se documenta |
+| El responsable no se satura de peticiones | Aprueba sin mirar (SM-C2) | Permiso de sesión (FR-15) y ajuste de políticas; el freno automático y las políticas finas son líneas futuras |

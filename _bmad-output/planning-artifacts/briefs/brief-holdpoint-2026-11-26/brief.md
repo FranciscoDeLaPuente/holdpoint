@@ -24,14 +24,14 @@ Es el proyecto final del curso AI4Devs de LIDR. No busca abrir una línea de neg
 - **Sin rastro común.** No hay un registro compartido de qué llamó cada agente, con qué argumentos y quién lo autorizó.
 - **Los errores se descubren tarde.** Un error de criterio del agente, como borrar lo que no debía, se ve cuando ya está hecho.
 
-**Escenario.** Se pide a un agente «limpia los tickets duplicados del proyecto». Las búsquedas pasan solas. Cuando intenta borrar un ticket, la llamada queda retenida y el responsable ve en el panel qué ticket quiere borrar, junto con el veredicto del supervisor. Si la rechaza, el agente recibe el motivo («no es duplicado, es otro navegador») y ajusta su plan. Al terminar, la sesión entera se puede reproducir.
+**Escenario.** Se pide a un agente «limpia las tareas duplicadas del proyecto». Las búsquedas pasan solas. Cuando intenta borrar una tarea, la llamada queda retenida y el responsable ve en el panel qué ticket quiere borrar, junto con el veredicto del supervisor. Si la rechaza, el agente recibe el motivo («no es duplicado, es otro navegador») y ajusta su plan. Al terminar, la sesión entera se puede reproducir.
 
 ## La solución
 
 Holdpoint es una pasarela MCP por HTTP con un panel web en tiempo real.
 
 1. **Solo la pasarela tiene las llaves.** Tiene las credenciales de los servicios reales y es la única que llega a los servidores MCP, así que el agente no puede saltársela.
-2. **La persona es la excepción.** Las herramientas de solo lectura pasan directas. Para el resto, la política propone un punto de partida según el riesgo que declara cada herramienta (anotaciones `readOnlyHint` y `destructiveHint` de MCP), y el administrador la ajusta.
+2. **La persona es la excepción.** Las herramientas de solo lectura con política de permitir pasan directas. Para el resto, la política propone un punto de partida según el riesgo que declara cada herramienta (anotaciones `readOnlyHint` y `destructiveHint` de MCP), y el administrador la ajusta.
 3. **Supervisor de intención.** Al empezar la sesión, el agente declara su objetivo. El supervisor evalúa cada llamada que no es de solo lectura contra ese objetivo; si no encaja, la retiene aunque la política la permita.
 4. **Aprobación en tiempo real.** Las llamadas retenidas aparecen en el panel con sus argumentos y el veredicto del supervisor. El responsable aprueba o rechaza, y, si nadie decide a tiempo, la llamada caduca y el agente recibe un error claro con el motivo. Al aprobar, puede permitir esa herramienta el resto de la sesión.
 5. **Todo queda registrado, sin secretos.** Cada llamada, decisión y respuesta se guarda, con los argumentos sensibles ocultos, y el auditor puede recorrer la sesión entera.
