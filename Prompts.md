@@ -20,7 +20,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). Previsto también para Issues y `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
@@ -279,6 +279,35 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Otras correcciones de Francisco:** pidió ver los índices y los valores por defecto, que no encontraba; quitar los punto y coma del diagrama Mermaid; y dejar en líneas futuras, en lugar de construirla, la política propuesta configurable.
 
 **Commits:** 26 en la rama `docs/revision-coherencia`, del `9052da9` al `456fa1d`. Entre ellos: `f319971` y `422c167` modelo de datos y API; `8b2d7fc` OpenAPI; `47b8e8c`, `8da569c`, `0812be3`, `35b0c9b` y `d6b3ee7` AD-20 a AD-24; `222a6bc` y `1f3a4b0` TDD en BMAD; `8e9e6c4` protección de secretos; `b09da2c` maquetas; `8d8ee5a`, `06d7fcb`, `4acf51c` y `fe70d4f` los bloques de la segunda revisión; `456fa1d` la mesa de BMAD.
+
+### 2026-11-30 · Revisión de coherencia y readiness antes de las épicas
+
+**Qué se hizo:** una última revisión antes de generar las épicas e historias con BMAD (sesión 6), en una sesión nueva y en la rama `docs/coherencia-readiness`.
+
+- **Antes de la sesión.** En la sesión anterior se parcheó la búsqueda de documentos de `bmad-create-epics-and-stories` desde `_bmad/custom/` y se corrigieron trece contradicciones de la revisión final. Al cerrarla, Francisco pidió el prompt para esta revisión.
+- **Revisión.** Cuatro subagentes aislados revisaron en paralelo y sin las conclusiones de la sesión: producto con épicas y calendario, datos con API, UX con maquetas, y arquitectura con el arnés. Cada hallazgo se comprobó contra el texto antes de dárselo a Francisco, y se descartó uno que no se pudo confirmar.
+- **Lista consolidada.** Separó dieciséis decisiones de Francisco (D1 a D16) de las correcciones obvias, con fichero y línea. Las que bloqueaban las historias eran estas:
+  - FR-21 estaba en la épica 5, pero lo necesitan la 1 y la 3;
+  - la épica 3 no tenía veredicto sin el supervisor de la épica 4;
+  - la CI quedaba fuera del corte de la entrega 2;
+  - la clave AES no podía cumplir la regla de los valores `prueba-` de gitleaks.
+- **Correcciones.** Se aplicaron en cinco bloques: PRD y plan; arquitectura; datos y API; UX y maquetas (con las capturas regeneradas); y arnés. En el arnés, el hook de Claude Code no bloqueaba los commits que se saltan los hooks de git; ahora sí, y la regla se comprobó con 13 casos.
+
+**Herramienta y modelos:** Claude Code (CLI) en WSL, con `gh` para comprobar etiquetas e hitos y Chromium sin interfaz para las capturas.
+- Claude Opus 5.5 en la sesión (131 respuestas) y en los cuatro subagentes revisores (114).
+
+**Prompts clave:**
+
+1. «voy a hacer una nueva revision en una nueva sesion. dame el prompt» → el prompt de la revisión de readiness, con los documentos, los cinco objetivos y las reglas de trabajo (solo leer hasta aprobar, subagentes aislados, lista por gravedad).
+2. «Revisión de coherencia y de readiness de Holdpoint antes de generar las épicas e historias con BMAD (sesión 6). […] No propongas capacidades nuevas ni más esfuerzo: solo pulir lo que ya está definido. […]» → cuatro revisores en paralelo y una lista consolidada con dieciséis decisiones y las correcciones obvias.
+3. «D9 : para las respuestas HTTP que no sean de exito, poner un code único, HTTP error y en el desc especificar el código http devuelto […] Aplica las obvias» → `ErrorCode` 21 `server_http_error`, con el código HTTP en el texto al agente, y los cinco bloques de corrección.
+
+**Criterio humano:**
+
+- **Aprobó quince de las dieciséis decisiones tal como venían:** entre ellas, FR-21 a la épica 3, el veredicto «no disponible» hasta la épica 4, la clave derivada con SHA-256, el hito y la etiqueta de los Issues, y que una política manual siga manual en el MVP.
+- **Errores HTTP del servidor con su propio código (D9):** para distinguir las causas. Un error HTTP no es lo mismo que no llegar al servidor.
+
+**Commits:** en la rama `docs/coherencia-readiness`: `6272d52` PRD, plan y CLAUDE.md; `09cca4e` arquitectura; `65d146f` datos y API; `b1c8226` UX y maquetas; `38bd18c` arnés. De la sesión anterior: `89d8bf8` parche de create-epics y `2bfe4c2` las trece contradicciones.
 
 ## Índice
 

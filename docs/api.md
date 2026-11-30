@@ -81,12 +81,13 @@ Una llamada sin `holdpoint_session` válido va a la sesión implícita del agent
 | 16 | `rejected_no_reason` | «Rechazada por {user}: un responsable rechazó la llamada.» |
 | 17 | `expired` | «Caducada: nadie decidió en {maxWait}.» |
 | 18 | `server_unavailable` | «Servidor no disponible: no se pudo llegar a {server}.» |
+| 21 | `server_http_error` | «Error del servidor: {server} respondió con HTTP {status}.» |
 
 `CancelledByAgent` y `NotDelivered` no tienen texto, porque el agente ya no espera.
 
 ### Progreso durante la espera (AD-5, AD-17)
 
-`notifications/progress` cada 10 s, con el `progressToken` del cliente, desde que se retiene la llamada hasta que el agente recibe el resultado. El `message` va en español, por ejemplo «Esperando aprobación de un responsable. Quedan 4:12.» o «Aprobada. Ejecutando la herramienta.».
+`notifications/progress` cada 10 s, con el `progressToken` del cliente, desde que llega la llamada hasta que el agente recibe el resultado, también si no se retiene. El `message` va en español, por ejemplo «Esperando aprobación de un responsable. Quedan 4:12.» o «Aprobada. Ejecutando la herramienta.».
 
 ## API REST del panel
 
@@ -96,7 +97,7 @@ El rol que exige cada operación sale de FR-2. Las respuestas `401` (sin sesión
 
 | Método y ruta | Rol | Cuerpo → respuesta |
 | --- | --- | --- |
-| `POST /api/auth/login` | Ninguno | `{ username, password }` → `200 { username, displayName, roles: [Role] }` y la cookie. `401 invalid_credentials` |
+| `POST /api/auth/login` | Ninguno | `{ username, password }` → `200 { username, displayName, roles: [Role] }` y la cookie. `400 invalid_request`; `401 invalid_credentials` |
 | `POST /api/auth/logout` | Cualquiera | → `204` |
 | `GET /api/auth/me` | Cualquiera | → `{ username, displayName, roles: [Role] }` |
 
@@ -110,8 +111,10 @@ Los usuarios vienen de la configuración (AD-14); los de prueba, de `.env.exampl
 | `POST /api/servers` | Admin | `{ name, url, credential }` → `201 Server`. Errores: `400 invalid_request`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`; `409 server_name_taken` o `tool_conflict`; `503 gateway_unavailable`. Si falla, no se guarda nada (FR-3) |
 | `GET /api/servers/{id}` | Admin | → `Server`. `404 server_not_found` |
 | `POST /api/servers/{id}/refresh` | Admin | → `{ added: [name], retired: [name], changed: [name], server: Server }`. Errores: `404 server_not_found`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`; `409 tool_conflict`; `503 gateway_unavailable` (FR-5) |
-| `PUT /api/tools/{id}/classification` | Admin | `{ classification }` → `Tool` (FR-8). `404 tool_not_found` |
-| `PUT /api/tools/{id}/policy` | Admin | `{ policy }` → `Tool` (FR-6). `404 tool_not_found` |
+| `PUT /api/tools/{id}/classification` | Admin | `{ classification }`, obligatorio → `Tool` (FR-8). `400 invalid_request`; `404 tool_not_found`, también si la herramienta está retirada |
+| `PUT /api/tools/{id}/policy` | Admin | `{ policy }`, obligatorio → `Tool` (FR-6). `400 invalid_request`; `404 tool_not_found`, también si la herramienta está retirada |
+
+Ninguno de los dos admite `null`: en el MVP, una política o una clasificación manual no vuelve a «Propuesta» ni a la derivada.
 
 `Server = { id, name, url, hasCredential: true, toolsReadAt, tools: [Tool] }`, solo con las herramientas activas. La credencial nunca se devuelve (AD-10).
 
@@ -128,7 +131,7 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 | Método y ruta | Rol | Cuerpo → respuesta |
 | --- | --- | --- |
 | `GET /api/settings` | Admin o Approver | → `{ maxWaitMinutes }` (la Bandeja muestra «caducan a los 5 min») |
-| `PUT /api/settings` | Admin | `{ maxWaitMinutes }` (de 1 a 30) → `200`. `400 max_wait_out_of_range` |
+| `PUT /api/settings` | Admin | `{ maxWaitMinutes }` (de 1 a 30) → `200 { maxWaitMinutes }`. `400 max_wait_out_of_range` |
 
 ### Llamadas retenidas (Bandeja)
 
@@ -137,13 +140,13 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 | `GET /api/calls?status=1` (`Pending`) | Approver | → `{ serverTime, items: [HeldCall] }`, primero la que caduca antes. Exige exactamente uno de los dos parámetros, `status=1` o `resolvedSince`; cualquier otra combinación da `400 invalid_request` |
 | `GET /api/calls?resolvedSince={iso}` | Approver | → `{ serverTime, items: [HeldCall] }` resueltas (cualquier estado distinto de `Pending`) con `decided_at` desde esa fecha, primero la última resuelta (la UX pide los últimos 10 min) |
 | `GET /api/calls/{id}` | Approver | → `{ serverTime, item: HeldCall }`, aunque esté resuelta (para `?call={id}`). `404 call_not_found` |
-| `POST /api/calls/{id}/approve` | Approver | `{ sessionGrant: bool }` → `200 { serverTime, item: HeldCall }`. Si no aplica (AD-4): `409 already_resolved`, con `item` en su estado real. Puede ser `Pending` (1) si el plazo o el arrendamiento ya vencieron y la gateway aún no lo ha anotado; el panel lo muestra como «Caducando…». `decidedBy` solo tiene valor en `Approved` (2) y `Rejected` (3) |
-| `POST /api/calls/{id}/reject` | Approver | `{ reason?: string }` (500 caracteres como máximo) → igual que `approve`. Un `reason` vacío o solo con espacios se guarda como `NULL`, y el agente recibe el `code` 16 |
+| `POST /api/calls/{id}/approve` | Approver | `{ sessionGrant: bool }` → `200 { serverTime, item: HeldCall }`. `400 invalid_request`. Si no aplica (AD-4): `409 already_resolved`, con `serverTime` e `item` en su estado real. Puede ser `Pending` (1) si el plazo o el arrendamiento ya vencieron y la gateway aún no lo ha anotado; el panel lo muestra como «Caducando…». `decidedBy` solo tiene valor en `Approved` (2) y `Rejected` (3) |
+| `POST /api/calls/{id}/reject` | Approver | `{ reason?: string }` (500 caracteres como máximo) → igual que `approve`, con los mismos errores. Un `reason` vacío o solo con espacios se guarda como `NULL`, y el agente recibe el `code` 16 |
 
 `HeldCall` tiene estos campos:
 - **Contexto:** `id`, `sessionId`, `agentName`, `goal` (el `goal_applied`), `tool` y `server`.
 - **Argumentos:** `arguments`, ya ocultos (AD-11).
-- **Evaluación:** `policy: Policy` y `verdict: { value: Verdict, explanation }`.
+- **Evaluación:** `policy: Policy`, `sessionGrantApplied` (si se trató como permitida por un permiso de sesión, FR-15) y `verdict: { value: Verdict, explanation }`.
 - **Estado y plazos:** `status: HeldCallStatus`, `heldAt` y `expiresAt`.
 - **Decisión:** `decidedBy` (el `displayName`), `decidedAt`, `rejectionReason` y `sessionGrant`.
 
@@ -153,7 +156,7 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 
 | Método y ruta | Rol | Cuerpo → respuesta |
 | --- | --- | --- |
-| `GET /api/sessions` | Auditor o Approver | → `[SessionSummary]`, primero la más reciente (FR-22). Sin paginación: el volumen de la demo no la necesita |
+| `GET /api/sessions` | Auditor o Approver | → `[SessionSummary]`, primero la de actividad más reciente (`lastActivityAt`), para que una sesión implícita en curso no quede abajo (FR-22). Sin paginación: el volumen de la demo no la necesita |
 | `GET /api/sessions/{id}` | Auditor o Approver | → `SessionSummary`. `404 session_not_found` |
 | `GET /api/sessions/{id}/events` | Auditor o Approver | → `[{ seq, toolCallId, type: SessionEventType, actor, payload, occurredAt }]`, en orden de `seq` (FR-23). Sin paginación: el volumen de la demo no la necesita. `404 session_not_found` |
 
@@ -163,7 +166,7 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 
 Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`codeDesc`), como el código de estado y su frase. Los dos son enumerados de `Holdpoint.Domain` (AD-9): `ErrorCode` y `ConnectionFailureReason`. El panel traduce por el número; `codeDesc` y `reasonDesc` hacen legibles los logs y las respuestas. En las tablas de este documento los errores se citan por su `codeDesc`.
 
-**`ErrorCode`.** Del 1 al 13, el 19 y el 20, los de la API REST; del 14 al 18, los que recibe el agente por MCP (FR-12). Los valores nuevos se añaden al final, sin reordenar.
+**`ErrorCode`.** Del 1 al 13, el 19 y el 20, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). Los valores nuevos se añaden al final, sin reordenar.
 
 | `code` | Nombre en `Domain` | `codeDesc` | HTTP | Cuándo |
 | --- | --- | --- | --- | --- |
@@ -186,7 +189,8 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 17 | `Expired` | `expired` | MCP | Al agente |
 | 18 | `ServerUnavailable` | `server_unavailable` | MCP | Al agente |
 | 19 | `InvalidRequest` | `invalid_request` | 400 | La petición no es válida: falta un campo, tiene un tipo incorrecto, supera su longitud máxima o los parámetros no encajan |
-| 20 | `GatewayUnavailable` | `gateway_unavailable` | 503 | El bff no llega a la gateway en el alta o la relectura de un servidor |
+| 20 | `GatewayUnavailable` | `gateway_unavailable` | 503 | El bff no llega a la gateway en el alta o la relectura de un servidor, o no responde en `HP_BFF_GATEWAY_TIMEOUT_SECONDS` (AD-10) |
+| 21 | `ServerHttpError` | `server_http_error` | MCP | Al agente: el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código (AD-17) |
 
 **`ConnectionFailureReason`.** Acompaña a `server_unreachable` y `not_an_mcp_server`.
 
@@ -223,6 +227,8 @@ Los mensajes de Redis y quién los publica están en AD-2. Todos llevan `{ "id":
 
 ### Gateway (para el bff), en `:8090`
 
+El bff la llama en `HP_GATEWAY_INTERNAL_URL` y la espera `HP_BFF_GATEWAY_TIMEOUT_SECONDS` (30 s), más que el plazo de la gateway hacia el servidor (AD-10).
+
 | Método y ruta | Cuerpo → respuesta |
 | --- | --- |
 | `POST /internal/servers` | `{ name, url, credential }` → `201 { id }`. `422` con `code` y `reason` si no conecta o no es MCP; `409 server_name_taken` o `tool_conflict` |
@@ -236,7 +242,7 @@ Los mensajes de Redis y quién los publica están en AD-2. Todos llevan `{ "id":
 
 - **Argumentos.** `goal` es el `goal_applied` y `arguments` llega ya oculto (AD-11).
 - **Explicación.** En español, de una o dos frases y 300 caracteres como máximo.
-- **Tiempo máximo.** La gateway espera 30 s como máximo (configurable). Si falla o se agota, el veredicto es `Unavailable` (AD-8).
+- **Tiempo máximo.** La gateway espera 30 s como máximo (`HP_SUPERVISOR_TIMEOUT_SECONDS`). Si falla o se agota, el veredicto es `Unavailable` (AD-8).
 - **`Unavailable` siempre lleva explicación.** La pone la gateway con un texto de `Holdpoint.Domain`:
 
   | Caso | `explanation` |

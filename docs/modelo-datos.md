@@ -13,7 +13,7 @@ Base de datos: PostgreSQL 18. Las convenciones valen para todas las tablas:
 
 Los usuarios y los agentes no están en la base de datos: vienen de la configuración (AD-14). Por eso las columnas que dicen quién hizo algo guardan su nombre como `text`:
 - **Usuarios.** Los de prueba vienen de `.env.example` (`HP_USERS__n__NAME`, `__DISPLAY_NAME`, `__PASSWORD` y `__ROLES`), y el bff calcula el hash de la contraseña al arrancar. Las columnas `*_by` (`decided_by`, `granted_by`, `updated_by`) y `session_events.actor` guardan el `displayName` del usuario en el momento del hecho, como instantánea, igual que `goal_applied`. El `username` solo sirve para entrar. Los `displayName` son únicos en la configuración.
-- **Agentes.** Su nombre es el `NAME` de su configuración.
+- **Agentes.** Su nombre es el `NAME` de su configuración, único entre los agentes.
 
 En las tablas de columnas, **Nulo** dice si la columna admite `NULL`. Las columnas con valor por defecto lo indican en **Restricciones**.
 
@@ -154,7 +154,7 @@ Cada tabla tiene un único servicio escritor (AD-3), y la migración lo impone c
 | `sessions` | gateway | bff | |
 | `tool_calls` | gateway | bff | |
 | `held_calls` | la gateway inserta; los dos cambian el estado | los dos | Excepción 1 de AD-3, solo con las transiciones de AD-4. El bff escribe `decided_by`, `decided_at`, `rejection_reason` y `session_grant`; la gateway escribe `lease_until` y `decided_at` al caducar o cancelar |
-| `session_grants` | bff | gateway | Escritor único: el bff, en la transacción de `Approved` (AD-3, AD-4). `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` |
+| `session_grants` | bff | gateway | Escritor único: el bff, con `INSERT … ON CONFLICT DO NOTHING` en la transacción de `Approved` (AD-3, AD-4) |
 | `session_events` | los dos, solo insertan | bff | Excepción 2 de AD-3. El bff inserta `CallApproved` y `CallRejected`; la gateway, el resto |
 
 ## Tablas
@@ -170,7 +170,7 @@ Servidor MCP registrado (FR-3). No se precarga: el de ejemplo se registra en la 
 | `url` | `text` | No | 2048 caracteres como máximo | URL HTTP del endpoint MCP |
 | `credential_encrypted` | `bytea` | No | | Credencial cifrada con AES-GCM y `HP_GATEWAY_CREDENTIAL_KEY` (AD-10). Nunca sale de la gateway |
 | `created_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | Fecha del alta |
-| `tools_read_at` | `timestamptz` | No | | Última lectura de las herramientas (FR-5). Se fija en el alta, que es atómica |
+| `tools_read_at` | `timestamptz` | No | | Última lectura de las herramientas (FR-5). Se fija en el alta, que es atómica, y se actualiza en cada relectura correcta; si la relectura falla, no cambia |
 
 **Índices:**
 - `servers_pkey` (`id`): clave primaria
@@ -203,6 +203,7 @@ Al volver a leer las herramientas (FR-5), la gateway compara por `name` con las 
 - **Retiradas que reaparecen:** se reactiva su fila (`is_active = true`, `retired_at = NULL`) y conservan su `tool_settings`.
 - **Existentes:** se actualizan `description`, `input_schema`, `annotations` y `derived_classification`. `tool_settings` se respeta.
 - **Ausentes:** se retiran (`is_active = false`, `retired_at` con la fecha).
+- **Siempre:** si la relectura va bien, actualiza `servers.tools_read_at` en la misma transacción.
 
 ### `tool_settings`
 
@@ -223,7 +224,7 @@ La clasificación y la política efectivas se calculan así:
 - Clasificación efectiva = `classification_override ?? derived_classification`.
 - Política efectiva = `policy_override ?? Domain.ProposedPolicy(clasificación efectiva)`.
 
-El panel muestra «Manual» si `policy_override` tiene valor y «Propuesta» si no. Al cambiar la clasificación, la política solo cambia si no es manual (FR-8), sin necesidad de código adicional.
+El panel muestra «Manual» si `policy_override` tiene valor y «Propuesta» si no. Al cambiar la clasificación, la política solo cambia si no es manual (FR-8), sin necesidad de código adicional. En el MVP, una política o una clasificación manual no vuelve a `NULL`: la API no admite quitarla, y una vez manual, sigue manual.
 
 ### `settings`
 
@@ -255,7 +256,7 @@ Sesión de un agente (AD-6).
 **Índices:**
 - `sessions_pkey` (`id`): clave primaria
 - `sessions_agent_name_implicit_key` (`agent_name`) `WHERE kind = 2`, único parcial: una sesión implícita por agente
-- `sessions_started_at_idx` (`started_at` desc): lista de sesiones, primero la más reciente (FR-22)
+- `sessions_last_activity_at_idx` (`last_activity_at` desc): lista de sesiones, primero la de actividad más reciente (FR-22)
 
 ### `tool_calls`
 
@@ -283,6 +284,7 @@ Cada llamada a una herramienta de un servidor. `declare_goal` no genera fila, so
 **Índices:**
 - `tool_calls_pkey` (`id`): clave primaria
 - `tool_calls_sessions_id_received_at_idx` (`sessions_id`, `received_at`): llamadas de una sesión y sus recuentos (FR-22)
+- `tool_calls_lease_until_in_progress_idx` (`lease_until`) `WHERE outcome = 1`, parcial: barrido de las llamadas en curso con el arrendamiento vencido (AD-18)
 
 #### Transiciones de `outcome`
 
@@ -296,11 +298,11 @@ Siempre las escribe la gateway, único escritor de `tool_calls`. `InProgress` es
 | `Rejected` (4) | gateway | La `held_calls` pasó a `Rejected` (lo escribe el bff) y la gateway entrega el error al agente | `ErrorReturned` con `code` 15 o 16 |
 | `Expired` (5) | gateway | La gateway pasa la `held_calls` a `Expired`, en la misma transacción | `CallExpired` y `ErrorReturned` con `code` 17 |
 | `CancelledByAgent` (6) | gateway | El agente abandona la espera o vence `held_calls.lease_until`; en la misma transacción que la `held_calls` | `CallCancelledByAgent` |
-| `ServerUnavailable` (7) | gateway | El reenvío falla por conexión o por `HP_GATEWAY_SERVER_TIMEOUT` | `ErrorReturned` con `code` 18 |
+| `ServerUnavailable` (7) | gateway | El reenvío no da un resultado del servidor (AD-17): respuesta HTTP que no es 2xx, o fallo de conexión, `HP_GATEWAY_SERVER_TIMEOUT_SECONDS` agotado o respuesta que no es un `CallToolResult` válido | `ErrorReturned` con `code` 21 (`server_http_error`, con el código HTTP en el texto) en el primer caso, y 18 (`server_unavailable`) en los demás |
 | `NotDelivered` (8) | gateway | El agente ya no espera y la llamada no le llegó: aprobada sin esperador (no se reenvía), reenviada y respondida después del corte, o `tool_calls.lease_until` vencido sin `held_calls` en `Pending` | `CallAbandoned` (y antes `ToolResponded` si se llegó a reenviar) |
 
 Barridos (AD-5, AD-18):
-- **De `held_calls`.** Las `Pending` con el plazo o el arrendamiento vencido pasan a `Expired` o `CancelledByAgent`, y su `tool_calls` se resuelve en la misma transacción.
+- **De `held_calls`.** Las `Pending` con el plazo vencido pasan a `Expired`, y las que tienen el arrendamiento vencido, a `CancelledByAgent`; si han vencido los dos, gana `CancelledByAgent` (AD-5). Su `tool_calls` se resuelve en la misma transacción.
 - **De `tool_calls`.** Solo toca las `InProgress` con `lease_until` vencido cuya `held_calls` no está en `Pending` o que no tienen `held_calls`. Pasan a `NotDelivered`.
 
 ### `held_calls`
@@ -364,7 +366,7 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 | `type` | Escribe | `actor` | `payload` |
 | --- | --- | --- | --- |
 | `GoalDeclared` (1) | gateway | agente | `{ goal, previousGoal }` |
-| `CallReceived` (2) | gateway | agente | `{ tool, server, arguments }`, con los argumentos ocultos |
+| `CallReceived` (2) | gateway | agente | `{ tool, server, arguments, goal }`, con los argumentos ocultos y `goal` = `goal_applied` (`null` en la sesión implícita) |
 | `PolicyApplied` (3) | gateway | `system` | `{ classification, policy, policySource, sessionGrantApplied }` |
 | `VerdictIssued` (4) | gateway | `system` | `{ verdict, explanation }`, o `{ verdict: null, skipReason }`, con `VerdictSkipReason` |
 | `CallHeld` (5) | gateway | `system` | `{ expiresAt }` |
@@ -374,7 +376,7 @@ Registro de eventos de solo inserción (AD-13): ningún rol tiene `UPDATE` ni `D
 | `CallCancelledByAgent` (9) | gateway | `system` | `{ cause }`, con `CancellationCause` |
 | `CallAbandoned` (10) | gateway | `system` | `{}`: aprobada o en curso, pero ya nadie la esperaba (AD-17, AD-18) |
 | `ToolResponded` (11) | gateway | `system` | `{ isError, content }`, con `isError` normalizado (`null` → `false`) |
-| `ErrorReturned` (12) | gateway | `system` | `{ code, message }`, con `code` de `ErrorCode`: lo que recibió el agente cuando la llamada no llegó al servidor (FR-12) |
+| `ErrorReturned` (12) | gateway | `system` | `{ code, message }`, con `code` de `ErrorCode`: lo que recibió el agente cuando la llamada no dio un resultado del servidor (FR-12). El panel muestra `message` tal cual |
 
 ### `data_protection_keys`
 

@@ -7,7 +7,7 @@ paradigm: 'Servicios distribuidos con base de datos compartida y un único escri
 scope: 'MVP de Holdpoint: gateway MCP, bff del panel, supervisor, panel y servidor de ejemplo (FR-1 a FR-23, NFR-1 a NFR-5)'
 status: final
 created: '2026-11-28'
-updated: '2026-11-28'
+updated: '2026-11-30'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5]
 sources:
   - ../../prds/prd-holdpoint-2026-11-26/prd.md
@@ -60,7 +60,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 
 ## Invariants & Rules
 
-### AD-1 — Servicios separados, sin estado de negocio en memoria [ADOPTED]
+### AD-1 — Servicios separados, sin estado de negocio en memoria
 
 - **Binds:** all
 - **Prevents:** que una réplica sea imprescindible, o que dos réplicas tengan visiones distintas del estado.
@@ -117,12 +117,12 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Binds:** FR-12, FR-13, FR-16, FR-17
 - **Prevents:** que el agente corte por su propio límite de tiempo, que haya un segundo mecanismo de espera, o que una llamada se quede pendiente para siempre.
 - **Rule:**
-  - **Cómo espera.** La gateway mantiene abierta la respuesta de `tools/call` y envía `notifications/progress` cada 10 s, con un `message` en español que dice cuánto queda.
+  - **Cómo espera.** La gateway mantiene abierta la respuesta de `tools/call` y envía `notifications/progress` cada 10 s, con un `message` en español que dice cuánto queda. El progreso empieza al recibir la llamada, no al retenerla: también cubre a las que no se retienen mientras esperan al supervisor o al servidor.
   - **En cada tick** vuelve a leer `held_calls` y renueva `lease_until` (AD-18).
   - **Plazo.** `expires_at` se fija al retener la llamada, con la espera máxima vigente en ese momento y el reloj de PostgreSQL. Los cambios posteriores de la espera máxima no afectan a las pendientes.
   - **Caducidad.** Al vencer el plazo, la gateway aplica `Expired`.
   - **Cancelación.** Si el agente abandona (la petición se aborta o llega `notifications/cancelled`), aplica `CancelledByAgent`.
-  - **Barrido.** Uno periódico, y otro al arrancar, en cualquier réplica: aplica `Expired` a las `Pending` con el plazo vencido y `CancelledByAgent` a las que tienen el arrendamiento vencido.
+  - **Barrido.** Uno periódico, y otro al arrancar, en cualquier réplica: aplica `Expired` a las `Pending` con el plazo vencido y `CancelledByAgent` a las que tienen el arrendamiento vencido. Si han vencido los dos, gana `CancelledByAgent` (`LeaseExpired`): nadie esperaba ya, así que no se registra un error que el agente no recibió.
   - **Único camino** de espera del MVP.
 
 ### AD-6 — Sesión con identificador emitido por la gateway, transporte sin estado
@@ -190,12 +190,12 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Binds:** FR-3, FR-5, NFR-2
 - **Prevents:** que una credencial quede expuesta en el bff, el panel, los logs, los eventos o las copias de seguridad.
 - **Rule:**
-  - **Alta y relectura.** Las hace la gateway: el bff reenvía la petición por HTTP interno (AD-15) y nunca guarda la credencial. Plazo de conexión: 10 s (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`).
+  - **Alta y relectura.** Las hace la gateway: el bff reenvía la petición por HTTP interno (AD-15), a `HP_GATEWAY_INTERNAL_URL`, y nunca guarda la credencial. Plazo de la gateway hacia el servidor: 10 s (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`), que incluyen la conexión, `initialize` y `tools/list`. El bff espera a la gateway 30 s (`HP_BFF_GATEWAY_TIMEOUT_SECONDS`), más que ella, para no dar por fallida un alta que la gateway sí guarda; solo responde `503 gateway_unavailable` si no llega a la gateway o esta no responde en ese plazo.
   - **Cómo se presenta.** La gateway envía la credencial al servidor MCP como `Authorization: Bearer <credencial>`. `sample-server` la compara con `HP_SAMPLE_SERVER_TOKEN`.
-  - **Cifrado.** Se guarda en `servers.credential_encrypted` con AES-GCM (nonce aleatorio de 12 bytes, guardado delante del texto cifrado y su etiqueta) y la clave `HP_GATEWAY_CREDENTIAL_KEY` (32 bytes en Base64), que solo tiene la gateway. Si se pierde la clave, hay que volver a registrar los servidores.
+  - **Cifrado.** Se guarda en `servers.credential_encrypted` con AES-GCM (nonce aleatorio de 12 bytes, guardado delante del texto cifrado y su etiqueta) y una clave de 32 bytes que la gateway deriva con SHA-256 del texto de `HP_GATEWAY_CREDENTIAL_KEY`, que solo tiene ella. Así el valor de prueba sigue la regla `prueba-` de AD-24. Si se pierde la clave, hay que volver a registrar los servidores.
   - **Dónde no aparece.** Nunca va en una respuesta del bff, en un log ni en un evento.
   - **Alta atómica.** Si la conexión o la lectura de herramientas falla, el alta no guarda nada.
-  - **Datos de prueba.** El servidor de ejemplo no se precarga: se registra en la demo (UJ-1) con la URL y el token de `.env.example`.
+  - **Datos de prueba.** El servidor de ejemplo no se precarga: se registra en la demo (UJ-1) con la URL `http://sample-server:8080/mcp` y el token de `HP_SAMPLE_SERVER_TOKEN`, los dos en `.env.example`.
 
 ### AD-11 — Se oculta una vez, a la entrada
 
@@ -237,7 +237,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Navegador → bff.** Cookie de ASP.NET Core (`HttpOnly`, `Secure` fuera de desarrollo, `SameSite=Strict`), con los roles como claims. Cada endpoint y el hub declaran el rol que exigen. Las claves de Data Protection se guardan en PostgreSQL (tabla del bff, con un `IXmlRepository` propio, AD-22), para que sobrevivan a reinicios y las compartan las réplicas.
   - **Agente → gateway.** `Authorization: Bearer <token>`. Sin token válido, `401` y no ve herramientas.
   - **Servicio → servicio** (bff → gateway, gateway → supervisor). Cabecera `X-Holdpoint-Service-Key`, y solo en puertos de la red interna (AD-15).
-  - **Usuarios y agentes de prueba.** Vienen de `.env.example`, en claro, porque son de prueba y quien evalúa los necesita (SM-4): cuatro usuarios (uno por rol y uno con los tres) como `HP_USERS__n__NAME`, `__DISPLAY_NAME`, `__PASSWORD` y `__ROLES`, que lee el bff, y los agentes como `HP_AGENTS__n__NAME` y `__TOKEN`, que lee la gateway. Al arrancar, el bff calcula el hash de las contraseñas con el `PasswordHasher` de ASP.NET Core y la gateway, el SHA-256 de los tokens; en memoria solo quedan los hashes. No hay tablas de usuarios ni de agentes.
+  - **Usuarios y agentes de prueba.** Vienen de `.env.example`, en claro, porque son de prueba y quien evalúa los necesita (SM-4): cuatro usuarios (uno por rol y uno con los tres) como `HP_USERS__n__NAME`, `__DISPLAY_NAME`, `__PASSWORD` y `__ROLES` (nombres de `Role` separados por comas, por ejemplo `Admin,Approver`), que lee el bff, y los agentes como `HP_AGENTS__n__NAME` y `__TOKEN`, que lee la gateway. Los `NAME` de los agentes son únicos en la configuración. Al arrancar, el bff calcula el hash de las contraseñas con el `PasswordHasher` de ASP.NET Core y la gateway, el SHA-256 de los tokens; en memoria solo quedan los hashes. No hay tablas de usuarios ni de agentes.
   - **Nombre visible.** El panel muestra el `displayName` (único en la configuración). Las columnas `*_by` y `session_events.actor` guardan el `displayName` del momento del hecho, como instantánea; el `username` solo sirve para entrar.
 
 ### AD-15 — El aislamiento lo garantiza la red
@@ -269,7 +269,8 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Reclamar antes de reenviar.** `UPDATE tool_calls SET forwarded_at = clock_timestamp() WHERE id = @id AND forwarded_at IS NULL`. Solo reenvía si afecta a una fila.
   - **Antes de reenviar una aprobada** vuelve a comprobar `Block`. Si ahora está bloqueada, devuelve `blocked_by_policy`.
   - **Mientras el servidor ejecuta,** el progreso continúa.
-  - **Plazo hacia el servidor.** El reenvío usa su propio token de cancelación, con `HP_GATEWAY_SERVER_TIMEOUT` (2 min por defecto), y termina aunque el agente corte. El resultado se guarda en `ToolResponded`, se pueda entregar o no.
+  - **Plazo hacia el servidor.** El reenvío usa su propio token de cancelación, con `HP_GATEWAY_SERVER_TIMEOUT_SECONDS` (120 s por defecto), y termina aunque el agente corte. El resultado se guarda en `ToolResponded`, se pueda entregar o no.
+  - **Si el servidor no da un resultado.** Una respuesta HTTP que no es 2xx da `server_http_error`, con el código HTTP en el texto al agente. Cualquier otra respuesta que no sea un `CallToolResult` válido (error JSON-RPC, cuerpo inválido), un fallo de conexión o el plazo agotado dan `server_unavailable`. En los dos casos, `outcome = ServerUnavailable` y `ErrorReturned` ([docs/modelo-datos.md](../../../../docs/modelo-datos.md#tool_calls)).
   - **Si el agente ya no está** cuando la llamada pasa a `Approved`, no se reenvía: `outcome = NotDelivered` y evento `CallAbandoned`.
 
 ### AD-18 — Un solo reloj y un arrendamiento por petición abierta
@@ -348,7 +349,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
   - **Sin SQL en el código.** Ningún literal de C# contiene SQL. Dos pruebas lo garantizan:
     - en cada servicio, todo fichero de su carpeta lo usa el código, y todo nombre que usa el código existe;
     - en CI, una búsqueda en `src/` de `SELECT `, `INSERT INTO`, `UPDATE ` y `DELETE FROM` dentro de literales falla si encuentra alguno.
-  - **Migraciones.** El servicio `migrations` aplica `db/migrations/` con DbUp, en orden y una sola vez, y anota las aplicadas en `schema_versions` (AD-12). Una migración aplicada no se modifica: cada cambio es un fichero nuevo. Las contraseñas de los roles llegan como variables de DbUp desde `.env`, nunca escritas en el fichero.
+  - **Migraciones.** El servicio `migrations` aplica `db/migrations/` con DbUp, en orden y una sola vez, y anota las aplicadas en `schema_versions`, configurada con `JournalToPostgresqlTable("public", "schema_versions")` porque el nombre por defecto de DbUp es otro (AD-12). Una migración aplicada no se modifica: cada cambio es un fichero nuevo. Las contraseñas de los roles llegan como variables de DbUp desde `.env`, nunca escritas en el fichero.
   - **Data Protection.** Las claves de la cookie (AD-14) se guardan con un `IXmlRepository` propio del bff que usa sus consultas de `db/queries/bff/`, sin EF Core.
 
 ### AD-23 — Panel por componentes reutilizables
@@ -404,7 +405,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 | Errores al agente | `CallToolResult` con `IsError = true` y el texto de `Domain` (FR-12); el panel muestra el mismo texto |
 | Logs | Serilog: JSON a la salida estándar y ficheros diarios en el volumen `logs`, con retención de 30 días. Nunca argumentos sin ocultar ni credenciales |
 | Configuración | `appsettings.json` sin secretos más variables de entorno `HP_*` desde `.env` (AD-24); en el repositorio, solo `.env.example` |
-| Pruebas | **TDD obligatorio** en todas las historias: Red, green, refactor — in that order; no task complete without passing tests. Una prueba por criterio de aceptación (AC-n), escrita antes del código por un subagente aislado que solo lee la especificación; el implementador no puede cambiarla. Lo hace cumplir la personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. En las historias de infraestructura (compose, CI, migraciones), la prueba de cada criterio es una comprobación automática en `tests/` (un script de humo) que falla antes de que exista la pieza: el ciclo es el mismo. Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo). Las de integración (repositorios de `Data/` y `Adapters/`, consultas de `db/`, transiciones de AD-4 y AD-17) van contra PostgreSQL y Redis reales con Testcontainers, solo en Linux; en Windows, CI ejecuta solo las unitarias. El bff en memoria (`Microsoft.AspNetCore.Mvc.Testing`) sustituye la gateway por un doble de prueba |
+| Pruebas | **TDD obligatorio** en todas las historias: Red, green, refactor — in that order; no task complete without passing tests. Una prueba por criterio de aceptación (AC-n), escrita antes del código por un subagente aislado que solo lee la especificación; el implementador no puede cambiarla. Lo hace cumplir la personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. En las historias de infraestructura (compose, CI, migraciones), la prueba de cada criterio es una comprobación automática en `tests/smoke/` (un script de bash, que CI ejecuta en Linux) que falla antes de que exista la pieza: el ciclo es el mismo. Quedan fuera del ciclo TDD, como comprobaciones manuales con su informe, las validaciones con un agente real (la primera historia de la épica 0) y las mediciones de SM-3 y SM-C1. Unitarias con xUnit v3 sobre Microsoft Testing Platform, un proyecto por cada proyecto de `src/`; el núcleo de la gateway y `Domain`, sin E/S. Las de extremo a extremo, contra el compose: su cliente MCP envía `progressToken` y aplica un límite de 60 s que el progreso reinicia, y SM-1 aprueba pasados 70 s o más. SM-3 y SM-C1 se ejecutan a mano con `--profile ollama` sobre `tests/supervisor-cases` (unos 20 pares, al menos 10 contrarios al objetivo). Las de integración (repositorios de `Data/` y `Adapters/`, consultas de `db/`, transiciones de AD-4 y AD-17) van en el mismo proyecto de pruebas, marcadas con el trait `Category=Integration`, contra PostgreSQL y Redis reales con Testcontainers, solo en Linux; en Windows, CI excluye ese trait y ejecuta solo las unitarias. El bff en memoria (`Microsoft.AspNetCore.Mvc.Testing`) sustituye la gateway por un doble de prueba |
 | Textos del panel | Ficheros JSON con una clave por texto y una función `t()` propia, sin librería de internacionalización (NFR-5, AD-16) |
 | Panel | TypeScript, React Router, TanStack Query para el bff, `@microsoft/signalr` y CSS propio con los tokens de DESIGN.md como variables CSS; sin librería de componentes. Componentes reutilizables en tres capas (`ui/`, `components/`, `pages/`) con catálogo en Storybook (AD-23) |
 
@@ -520,11 +521,12 @@ flowchart LR
 
 - **Supervisor simulado.** Sus reglas están en la configuración del supervisor, en orden y gana la primera que coincide: herramienta, patrón sobre el objetivo y, opcionalmente, un argumento presente → veredicto y explicación. Sin regla que coincida, `DoesNotFit` con «Simulado: ninguna regla cubre esta llamada.». Las reglas de la demo: `delete_task` con un objetivo que contiene «duplicad» → `Fits`; `edit_task` con el argumento `due_date` y un objetivo que contiene «duplicad» → `DoesNotFit` (UJ-3).
 - **Claude Code.** `deploy/claude-code/.mcp.json` usa la expansión de variables de Claude Code para el token (`"Authorization": "Bearer ${HP_AGENT_TOKEN}"`); ningún token de agente se escribe en el fichero. Junto a él, un `CLAUDE.md` de ejemplo para el proyecto del agente con una instrucción: «Al empezar una tarea, declara tu objetivo con `declare_goal` y pasa el identificador que devuelve en cada llamada» (riesgo del PRD, §10).
-- **Variables de entorno.** Todas viven en `.env` (copia de `.env.example`, con valores de prueba que empiezan por `prueba-`, AD-24). La copia la hace una persona: Claude Code no lee ni escribe `.env`.
+- **Variables de entorno.** Todas viven en `.env` (copia de `.env.example`, con valores de prueba que empiezan por `prueba-`, AD-24), salvo `HP_AGENT_TOKEN`, que se exporta en la shell desde la que se abre Claude Code (lo explica el README). La copia la hace una persona: Claude Code no lee ni escribe `.env`. Gateway y bff montan su cadena de conexión con el host `postgres`, `POSTGRES_DB`, su rol (`hp_gateway` o `hp_bff`) y su contraseña.
 
   | Variable | Servicio | Por defecto | Secreto |
   | --- | --- | --- | --- |
-  | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | postgres, migrations | `holdpoint` | Sí (la contraseña) |
+  | `POSTGRES_USER`, `POSTGRES_DB` | postgres, migrations (y `POSTGRES_DB` también gateway y bff) | `holdpoint` | No |
+  | `POSTGRES_PASSWORD` | postgres, migrations | — | Sí |
   | `HP_GATEWAY_DB_PASSWORD`, `HP_BFF_DB_PASSWORD` | migrations, gateway, bff | — | Sí |
   | `HP_REDIS_CONNECTION` | gateway, bff | `redis:6379` | No |
   | `HP_SERVICE_KEY` | bff, gateway, supervisor (`X-Holdpoint-Service-Key`) | — | Sí |
@@ -532,14 +534,15 @@ flowchart LR
   | `HP_AGENTS__n__NAME`, `HP_AGENTS__n__TOKEN` | gateway | `claude-code-dev` | Sí (el token) |
   | `HP_USERS__n__NAME`, `__DISPLAY_NAME`, `__PASSWORD`, `__ROLES` | bff | cuatro usuarios | Sí (la contraseña) |
   | `HP_SENSITIVE_ARGUMENTS` | gateway | `password,token,secret,api_key` | No |
+  | `HP_GATEWAY_INTERNAL_URL`, `HP_BFF_GATEWAY_TIMEOUT_SECONDS` | bff | `http://gateway:8090`, `30` | No |
   | `HP_GATEWAY_CONNECT_TIMEOUT_SECONDS` | gateway | `10` | No |
-  | `HP_GATEWAY_SERVER_TIMEOUT` | gateway | `00:02:00` | No |
+  | `HP_GATEWAY_SERVER_TIMEOUT_SECONDS` | gateway | `120` | No |
   | `HP_SWEEP_INTERVAL_SECONDS` | gateway | `15` | No |
   | `HP_SUPERVISOR_URL`, `HP_SUPERVISOR_TIMEOUT_SECONDS` | gateway | `http://supervisor:8080`, `30` | No |
   | `HP_SUPERVISOR_MODE` | supervisor | `Simulated` | No |
   | `HP_OLLAMA_URL`, `HP_OLLAMA_MODEL` | supervisor | `http://ollama:11434`, el que se fije con SM-3 | No |
-  | `HP_SAMPLE_SERVER_TOKEN` | sample-server | — | Sí |
-  | `HP_AGENT_TOKEN` | Claude Code (fuera del compose) | igual que el token del agente | Sí |
+  | `HP_SAMPLE_SERVER_TOKEN` | sample-server (puerto `8080`, URL `http://sample-server:8080/mcp`) | — | Sí |
+  | `HP_AGENT_TOKEN` | Claude Code (fuera del compose, exportada en su shell) | igual que el token del agente | Sí |
 
 ### Llamada retenida
 
@@ -615,13 +618,14 @@ src/
   Holdpoint.SampleServer/       # gestor de tareas de la demo
   panel/                        # React + Vite + TypeScript; src/ui, src/components, src/pages (AD-23); src/domain/enums.ts generado desde Holdpoint.Domain
 tests/
-  Holdpoint.<Proyecto>.Tests/   # unitarias, una por proyecto de src/
+  Holdpoint.<Proyecto>.Tests/   # una por proyecto de src/: unitarias e integración (trait Category=Integration)
+  smoke/                        # comprobaciones de infraestructura en bash (convención «Pruebas»)
   Holdpoint.E2E/                # agente con guion fijo contra el compose: SM-1, SM-2
   supervisor-cases/             # pares objetivo + llamada para SM-3 y SM-C1
 deploy/
   nginx/
   claude-code/                  # .mcp.json, managed-settings.json y CLAUDE.md de ejemplo, con sus rutas en Linux y Windows
-.github/workflows/              # compilación y unitarias en Linux y Windows; E2E en Linux
+.github/workflows/              # Linux y Windows: compilación y unitarias. Solo Linux: integración, humo, E2E, Vitest, ESLint, Storybook, prueba de contrato (AD-20), búsqueda de SQL (AD-22) y gitleaks del historial (AD-24)
 ```
 
 ## Capability → Architecture Map
@@ -655,7 +659,7 @@ deploy/
 | mTLS entre servicios | En local bastan la red interna y la clave de servicio | Despliegue en una red compartida |
 | Copias de seguridad automáticas y restauración probada | El MVP no es para producción (PRD §6). Los datos persisten en `pgdata`, y basta la copia manual con `pg_dump` de [Despliegue](#despliegue) | Primer despliegue real |
 | Almacén de logs centralizado (Seq, Loki) | Los ficheros en volumen cubren la persistencia | Con varias réplicas |
-| Modelo de Ollama para el supervisor | Se decide al preparar los casos de SM-3 (PRD, pregunta abierta 2) | Entrega 2 |
+| Modelo de Ollama para el supervisor | Se decide al preparar los casos de SM-3 (PRD, pregunta abierta 2) | Épica 4 |
 | **Por validar:** que la generación en compilación escriba YAML | AD-20 publica `docs/openapi.yaml`; si la herramienta solo escribe JSON, se convierte en el mismo paso de compilación | Primer endpoint de la entrega 2 |
 | Detectar cambios incompatibles del contrato (`oasdiff` contra `main` en CI) | El único consumidor de la API es el panel, en el mismo repositorio; la prueba de contrato de AD-20 basta | Cuando haya clientes externos de la API |
 | Tipos del panel generados desde el OpenAPI (`openapi-typescript`) | El panel genera solo `enums.ts` (AD-9) y tipa a mano los cuerpos; la prueba de contrato no cubre ese lado | Si los cuerpos del panel empiezan a desalinearse |

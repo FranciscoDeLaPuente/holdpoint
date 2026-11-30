@@ -23,11 +23,11 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 4. **Las fechas mandan.** Si una sesión se alarga, se recorta profundidad o alcance, nunca la fecha de entrega.
 5. **Sin extras por defecto:** en BMAD se elige el camino más ligero que produzca brief, PRD, UX, arquitectura e historias, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
 
-**Épicas:** una por cada historia imprescindible, más una épica 0 con la base: la validación de los supuestos de AD-5 y AD-6 como primera historia, el esqueleto conectado (compose, migraciones, `Holdpoint.Domain` y CI; Redis entra con la épica 3), el acceso y los roles (FR-1, FR-2), el servidor de ejemplo y el `managed-settings.json` de ejemplo. La épica 0 no añade funcionalidad de negocio. El reparto completo de los FR está en el PRD (§7.1).
+**Épicas:** una por cada historia imprescindible, más una épica 0 con la base: la validación de los supuestos de AD-5 y AD-6 como primera historia, el esqueleto conectado (compose, migraciones, `Holdpoint.Domain` y CI; Redis entra con la épica 3), el acceso y los roles (FR-1, FR-2), el servidor de ejemplo y el `managed-settings.json` de ejemplo. La épica 0 no añade funcionalidad de negocio. El reparto completo de los FR y de los NFR, la secuencia y el corte de la entrega 2 están en el PRD (§7.1).
 
-**Pruebas:** TDD obligatorio en todas las historias con código, con las pruebas escritas por un subagente aislado (arquitectura, convención «Pruebas», y `_bmad/custom/`).
+**Pruebas:** TDD obligatorio en todas las historias con código, con las pruebas escritas por un subagente aislado (arquitectura, convención «Pruebas», y `_bmad/custom/`). Las validaciones con un agente real (la primera historia de la épica 0) y las mediciones de SM-3 y SM-C1 son comprobaciones manuales con su informe, fuera del ciclo TDD.
 
-**Si hay riesgo, se recorta en este orden** (los pasos 1 y 2 ya se aplicaron: las deseables están en líneas futuras y la UX tiene maquetas):
+**Si hay riesgo, se recorta en este orden** (el paso 1 ya se aplicó: las deseables están en líneas futuras; el 2 ya no procede, porque la UX tiene maquetas):
 
 1. Las deseables (freno automático por bucle y hook de Claude Code) quedan fuera del todo.
 2. La UX se queda en un listado de pantallas con su contenido, sin maquetas.
@@ -61,7 +61,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 - **BMAD no se usa en la prueba de concepto**, que se hace en vibe coding. BMAD empieza en la sesión 3 (brief y PRD), partiendo de `docs/entrada-bmad.md`.
 - **Modelos**: Opus para razonar (brief, PRD, UX, arquitectura, revisión de código); Sonnet para generar código y tareas mecánicas. En las skills y subagentes propios se fija con `model:` en la cabecera. Las skills de BMAD (`bmad-*`) no se editan, así que su modelo se elige al abrir la sesión (`/model`).
 - **Seguimiento en GitHub**: un Issue por trabajo, con las etiquetas `poc`, `epica`, `historia`, `backend`, `frontend` y `bd`, y los hitos «Entrega 1», «Entrega 2» y «Entrega final». La prueba de concepto es el Issue #1 y todos los commits de `poc/pasarela` llevan `Refs #1`. Desde la entrega 2 habrá un Project de GitHub mínimo y público; BMAD manda sobre el estado de las historias y el tablero solo lo refleja.
-- **De BMAD a Issues** (siguiendo la plantilla del README, que separa historias y tickets): cada épica es un Issue padre con la etiqueta `epica`; cada historia, un sub-issue de su épica con la etiqueta `historia`; y cada historia tiene un ticket por capa que toca, como sub-issue con la etiqueta `backend`, `frontend` o `bd` y el detalle para hacerlo de principio a fin. Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final». La comprobación de que todo está listo para implementar se hace antes de crear los Issues.
+- **De BMAD a Issues** (siguiendo la plantilla del README, que separa historias y tickets): cada épica es un Issue padre con la etiqueta `epica`; cada historia, un sub-issue de su épica con la etiqueta `historia`; y cada historia tiene un ticket por capa que toca, como sub-issue con la etiqueta `backend`, `frontend` o `bd` y el detalle para hacerlo de principio a fin. Las historias de infraestructura (compose, CI, validaciones, ficheros de ejemplo) llevan sus tickets con la etiqueta `backend`. Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final». Cada historia y cada ticket llevan su hito; el Issue de una épica repartida entre entregas lleva el de su última historia. La comprobación de que todo está listo para implementar se hace antes de crear los Issues.
 
 ## Ramas
 
@@ -78,7 +78,7 @@ Conventional Commits: `<tipo>(<ámbito opcional>): <descripción>`.
 
 **Cómo se hacen cumplir.** Las reglas están en un solo sitio, `.githooks/convenciones.py`; este fichero no las copia, para que no se desincronicen:
 
-- Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, y cualquier `git commit` estando en `main`.
+- Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, cualquier `git commit` estando en `main`, los que se saltan los hooks de git (`--no-verify`, `-n` o `-c core.hooksPath`) y los comandos que nombran `.env` (salvo `.env.example`), `*.pem`, `*.key` o las variables de emergencia.
 - Hook `commit-msg` de git: valida todos los commits, también los manuales.
 - Hook `pre-commit` de git: rechaza los commits directos en `main`, también los manuales. Solo una persona, en su terminal, puede saltárselo con `HOLDPOINT_PERMITIR_MAIN=1`; el hook de Claude Code bloquea cualquier comando que mencione esa variable.
 - Hook `pre-commit` de git, también: pasa gitleaks por lo que se va a commitear y rechaza los secretos (AD-24). Necesita gitleaks instalado; sin él no hay commit. La salida de emergencia es `HOLDPOINT_OMITIR_GITLEAKS=1`, con la misma regla que la de `main`.

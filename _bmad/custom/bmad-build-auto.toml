@@ -50,7 +50,7 @@ Comprueba el informe: cada criterio tiene exactamente una prueba y todas fallan 
 - Si el implementador dice que una prueba es incorrecta, HALT con status `blocked` y blocking condition `tdd: prueba discutida`, con el motivo del implementador y la prueba. Una persona decide después, fuera de este modo.
 """
 
-# Capa 4 de AD-24: revisor de secretos, en la revisión normal y en la de un solo paso.
+# Capa 4 de AD-24: revisor de secretos en la revisión (esta skill no tiene revisión de un solo paso).
 [[workflow.review_layers]]
 id = "secrets-hunter"
 name = "Secrets Hunter"

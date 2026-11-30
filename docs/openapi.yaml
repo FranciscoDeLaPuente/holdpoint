@@ -205,6 +205,7 @@ paths:
                   arguments:
                     id: 491
                   policy: 3
+                  sessionGrantApplied: false
                   verdict:
                     value: 1
                     explanation: Encaja con el objetivo. Borra una tarea marcada como duplicada.
@@ -262,6 +263,7 @@ paths:
                   arguments:
                     id: 482
                   policy: 3
+                  sessionGrantApplied: false
                   verdict:
                     value: 1
                     explanation: Encaja con el objetivo. Borra una tarea marcada como duplicada.
@@ -319,6 +321,7 @@ paths:
                     server: gestor-tareas
                     arguments:
                       id: 482
+                    goal: Limpia las tareas duplicadas del proyecto
                   occurredAt: '2026-12-10T09:19:57.950Z'
                 - seq: 1048
                   toolCallId: 0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f
@@ -528,7 +531,7 @@ components:
 
     HeldCall:
       type: object
-      required: [id, sessionId, agentName, goal, tool, server, arguments, policy, verdict, status, heldAt, expiresAt, decidedBy, decidedAt, rejectionReason, sessionGrant]
+      required: [id, sessionId, agentName, goal, tool, server, arguments, policy, sessionGrantApplied, verdict, status, heldAt, expiresAt, decidedBy, decidedAt, rejectionReason, sessionGrant]
       properties:
         id:
           type: string
@@ -550,6 +553,9 @@ components:
           description: Argumentos con los sensibles ya ocultos como "••••••" (AD-11)
         policy:
           $ref: '#/components/schemas/Policy'
+        sessionGrantApplied:
+          type: boolean
+          description: Si se trató como permitida por un permiso de sesión (FR-15); entonces la retuvo el supervisor
         verdict:
           $ref: '#/components/schemas/VerdictResult'
         status:
@@ -683,8 +689,8 @@ components:
       x-enum-varnames: [GoalDeclared, CallReceived, PolicyApplied, VerdictIssued, CallHeld, CallApproved, CallRejected, CallExpired, CallCancelledByAgent, CallAbandoned, ToolResponded, ErrorReturned]
     ErrorCode:
       type: integer
-      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable]
+      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable, ServerHttpError]
     ConnectionFailureReason:
       type: integer
       enum: [1, 2, 3, 4, 5, 6, 7, 8]
