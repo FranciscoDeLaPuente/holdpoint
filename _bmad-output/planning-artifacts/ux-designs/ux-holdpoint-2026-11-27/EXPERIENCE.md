@@ -31,7 +31,7 @@ Navegación lateral (Bandeja, Servidores, Sesiones, Ajustes) con el usuario, sus
 | Servidores ([maqueta](mockups/key-servers.html)) | `/servers` | Administrador | Nombre, URL, número de herramientas y «Última lectura» (`toolsReadAt`); «Registrar servidor». La credencial no aparece en la lista | FR-3 |
 | Alta de servidor ([maqueta](mockups/key-servers.html)) | `/servers/new` | Administrador | Formulario de alta | FR-3 |
 | Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
-| Sesiones ([maqueta](mockups/key-sessions.html)) | `/sessions` | Auditor o responsable | Agente, último objetivo, inicio, número de llamadas, porcentaje de aprobación humana y la etiqueta «En curso» si sigue activa | FR-10, FR-22 |
+| Sesiones ([maqueta](mockups/key-sessions.html)) | `/sessions` | Auditor o responsable | Agente, último objetivo, inicio, número de llamadas, porcentaje de aprobación humana y la etiqueta «En curso» si sigue activa; primero la de actividad más reciente | FR-10, FR-22 |
 | Sesión ([maqueta](mockups/key-session.html)) | `/sessions/{id}` | Auditor o responsable | Resumen (con «En curso» si sigue activa) y línea de tiempo | FR-9, FR-12, FR-21, FR-23 |
 | Ajustes ([maqueta](mockups/key-settings.html)) | `/settings` | Administrador | Espera máxima | FR-16 |
 
@@ -43,7 +43,7 @@ Según FR-2, el responsable puede consultar las sesiones para tener contexto. El
 
 Microcopia en español, sin exclamaciones. Los textos viven en un fichero separado del código, con una clave por texto (NFR-5). Las rutas van en inglés.
 
-**Petición** es el nombre visible de la llamada retenida en la interfaz; el resto de términos se usan tal cual el glosario.
+**Petición** es el nombre del componente que muestra una llamada retenida en la Bandeja; los textos de la interfaz dicen «llamada», y el resto de términos se usan tal cual el glosario.
 
 | Hacer | No hacer |
 | --- | --- |
@@ -63,8 +63,9 @@ Microcopia en español, sin exclamaciones. Los textos viven en un fichero separa
 | Rechazada sin motivo | «Rechazada por {usuario}: un responsable rechazó la llamada.» |
 | Caducada | «Caducada: nadie decidió en {espera máxima}.» |
 | Servidor no disponible | «Servidor no disponible: no se pudo llegar a {servidor}.» |
+| Error HTTP del servidor | «Error del servidor: {servidor} respondió con HTTP {código}.» |
 
-Todos llevan la marca «Error para el agente»: el agente lo recibió como error, no como resultado. `{usuario}` es el nombre visible (`displayName`) y `{espera máxima}` se escribe en minutos con el formato «5 min».
+Todos llevan la marca «Error para el agente»: el agente lo recibió como error, no como resultado. `{usuario}` es el nombre visible (`displayName`) y `{espera máxima}` se escribe en minutos con el formato «5 min». La Sesión no compone estos textos: muestra tal cual el `message` del evento `ErrorReturned`, que ya los trae.
 
 **Errores del panel.** El panel traduce por el número de `ErrorCode` ([docs/api.md](../../../../docs/api.md#códigos-de-error)); nunca muestra el `codeDesc` ni el código HTTP.
 
@@ -85,6 +86,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 13 | `unauthenticated` | Cualquier pantalla | Sin texto: lleva a `/login` y, al entrar, vuelve a la ruta en la que estaba |
 | 19 | `invalid_request` | Formularios y acciones | «No se pudo guardar: faltan datos o no son válidos.» |
 | 20 | `gateway_unavailable` | Alta y relectura | «No se pudo llegar a la pasarela. No se ha guardado nada.» (en la relectura, «No se ha cambiado nada.») |
+| — | Sin `code` o sin respuesta (500, 502, fallo de red) | Cualquier pantalla o acción | «No se pudo completar. Inténtalo de nuevo.» Es también el motivo de «Error al cargar» |
 
 `{motivo}` sale de `ConnectionFailureReason`:
 
@@ -105,10 +107,10 @@ Comportamiento; la anatomía visual está en [DESIGN.md](DESIGN.md#components). 
 
 | Componente | Dónde | Reglas |
 | --- | --- | --- |
-| Petición | Bandeja | Agente, sesión (enlace a `/sessions/{id}`), el objetivo con el que se evaluó la llamada o «Sin objetivo declarado», herramienta, servidor, argumentos con los sensibles como `••••••` (FR-21), política, veredicto y tiempo restante en `m:ss`, que baja cada segundo. Orden: la que caduca antes, primero. Con 60 s o menos pasa a urgente, sea cual sea la espera máxima. Al resolverse pasa a «Resueltas» con su estado, quién decidió y cuándo. La de `?call={id}` se desplaza a la vista, recibe el foco y queda resaltada con «Desde el aviso» hasta que se resuelve o se sale de la Bandeja. |
-| Selectores de política y clasificación | Servidor | Uno por herramienta. Se guarda al cambiarlo, sin botón global, con «✔ Guardado» unos segundos. Si falla, vuelve al valor anterior con el error al lado. Junto a la política, la marca «Propuesta» (FR-7) o, si el administrador la cambió, «Manual». Al cambiar la clasificación, la política se recalcula solo si sigue siendo «Propuesta» (FR-8). |
+| Petición | Bandeja | Agente, sesión (enlace a `/sessions/{id}`), el objetivo con el que se evaluó la llamada o «Sin objetivo declarado», herramienta, servidor, argumentos con los sensibles como `••••••` (FR-21), política (con la marca «Permiso de sesión» si `sessionGrantApplied`: entonces la retuvo el supervisor), veredicto y tiempo restante en `m:ss`, que baja cada segundo. Orden: la que caduca antes, primero. Con 60 s o menos pasa a urgente, sea cual sea la espera máxima. Al resolverse pasa a «Resueltas» con su estado, quién decidió y cuándo, como «hace {n} min»; en «Resueltas», la última resuelta va primero. «Aprobar para toda la sesión» solo aparece si la petición tiene objetivo: en la sesión sin objetivo el veredicto nunca es «encaja» y el permiso no dejaría pasar nada. La de `?call={id}` se desplaza a la vista, recibe el foco y queda resaltada con «Desde el aviso» hasta que se resuelve o se sale de la Bandeja. |
+| Selectores de política y clasificación | Servidor | Uno por herramienta. Se guarda al cambiarlo, sin botón global, con «✔ Guardado» unos segundos. Si falla, vuelve al valor anterior con el error al lado. Junto a la política, la marca «Propuesta» (FR-7) o, si el administrador la cambió, «Manual». Al cambiar la clasificación, la política se recalcula solo si sigue siendo «Propuesta» (FR-8). En el MVP, una política o una clasificación manual no vuelve a la propuesta: no hay opción para quitarla. |
 | Línea de tiempo | Sesión | Orden cronológico. El objetivo declarado y cada cambio de objetivo (FR-9) se intercalan en el momento en que ocurren; entre ellos, un grupo por llamada con hasta cuatro etiquetas (**Política**, **Veredicto**, **Decisión**, **Resultado**) según cómo acabó: ver [Finales de llamada](#finales-de-llamada-en-la-línea-de-tiempo). Cada llamada muestra el objetivo con el que se evaluó; el resumen, el último. Argumentos y respuesta, plegados y desplegables uno a uno. Arriba, el resumen en pares etiqueta/valor: agente, último objetivo, inicio, número de llamadas y porcentaje de aprobación humana con «n de m llamadas retenidas», y la etiqueta «En curso» si la sesión sigue activa. |
-| Alta de servidor | Alta de servidor | Nombre, URL y credencial (campo de contraseña). «Registrar» se activa con los tres rellenos y muestra «Conectando…» mientras la pasarela prueba. Si va bien, lleva al servidor. Si falla, muestra el motivo, conserva lo escrito salvo la credencial y no guarda nada (FR-3). Después, la credencial nunca se muestra: solo «Credencial guardada». |
+| Alta de servidor | Alta de servidor | Nombre, URL y credencial (campo de contraseña), con 100, 2048 y 4096 caracteres como máximo. «Registrar» se activa con los tres rellenos y muestra «Conectando…» mientras la pasarela prueba. Si va bien, lleva al servidor. Si falla, muestra el motivo, conserva lo escrito salvo la credencial y no guarda nada (FR-3). Después, la credencial nunca se muestra: solo «Credencial guardada». |
 | Volver a leer herramientas | Servidor | Relee las herramientas (FR-5) y resume «{n} nuevas, {n} retiradas, {n} cambiadas», nombrando solo las partes que no son cero (por ejemplo «2 nuevas, 1 retirada»); las cambiadas son las que cambiaron de clasificación derivada. Si no cambia nada: «Sin cambios». Las nuevas llegan con su política propuesta; las retiradas salen de la tabla y se conservan para las sesiones pasadas. Una herramienta retirada que reaparece vuelve con sus ajustes (clasificación y política). |
 | Espera máxima | Ajustes | Campo numérico en minutos, de 1 a 30 (5 por defecto), con «Guardar». Fuera de rango: «Escribe un número de 1 a 30.». Se aplica a las llamadas que se retengan después; las pendientes conservan su plazo. |
 | Indicador de conexión | Cabecera de la Bandeja | «● En vivo» con la conexión en tiempo real; «● Reconectando» al perderla. |
@@ -132,7 +134,7 @@ Qué etiquetas lleva cada llamada de la Sesión. «—» significa que la etique
 | No entregada | La aplicada | El que tenía | La que hubo, si la hubo | «No entregada: el agente ya no esperaba» |
 | Servidor no disponible | La aplicada | El que tenía | La que hubo, si la hubo | «Error para el agente» y «Servidor no disponible: no se pudo llegar a {servidor}.» |
 | Error marcado por el propio servidor (`isError`) | La aplicada | El que tenía | La que hubo, si la hubo | «Error del servidor» y su contenido, plegable como la respuesta |
-| En curso (sesión «En curso») | La aplicada | El que tenía, o «Evaluando…» mientras el supervisor responde | Si está retenida: «Retenida por…» y «Pendiente», en el color de pendiente | «Esperando respuesta» mientras la herramienta no ha respondido |
+| En curso (sesión «En curso») | La aplicada | El que tenía | Si está retenida: «Retenida por…» y «Pendiente», en el color de pendiente | «Esperando respuesta» mientras la herramienta no ha respondido |
 
 Si la política pedía aprobación sin permiso de sesión y además el veredicto no fue «Encaja», manda «Retenida por la política». Con permiso de sesión, una llamada retenida lo es siempre por el supervisor: «Retenida por el supervisor» (lo dice `sessionGrantApplied` del evento `PolicyApplied`). Un veredicto «? No disponible» lleva su explicación (ver [State Patterns](#state-patterns)).
 
@@ -164,13 +166,13 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | Guardado | Ajustes | Tras «Guardar», «✔ Guardado» junto al botón unos segundos. |
 | Cancelar el alta | Alta de servidor | «Cancelar» vuelve a Servidores sin guardar nada. |
 | Avisos del navegador | Bandeja | «Activar avisos» solo aparece mientras el navegador no tiene permiso de notificaciones (ni concedido ni denegado). |
-| Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol `[ASSUMPTION]`. |
+| Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol. |
 
 ## Interaction Primitives
 
 - **Aprobar:** un clic, sin confirmación.
-- **Rechazar:** abre en la petición «Motivo del rechazo (opcional)» con «Confirmar rechazo» y «Cancelar»; `Intro` confirma y `Esc` cancela. Sin motivo, el agente recibe el genérico (FR-14).
-- **Aprobar para toda la sesión:** confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). No hay diálogos en el MVP.
+- **Rechazar:** abre en la petición «Motivo del rechazo (opcional)», de 500 caracteres como máximo, con «Confirmar rechazo» y «Cancelar»; `Intro` confirma y `Esc` cancela. Sin motivo, el agente recibe el genérico (FR-14).
+- **Aprobar para toda la sesión:** solo en las peticiones con objetivo. Confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). No hay diálogos en el MVP.
 - **Sin deshacer:** una decisión es definitiva.
 - **Teclado:** todo se hace con el teclado, con el orden de tabulación de la lectura. Sin atajos propios.
 
@@ -178,9 +180,9 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 
 Tres avisos de llamada retenida nueva, que se suman:
 
-1. **Título de la pestaña:** «({n}) {Pantalla} · Holdpoint» en todas las pantallas, con `n` pendientes si el usuario tiene el rol de responsable; sin pendientes, «{Pantalla} · Holdpoint».
+1. **Título de la pestaña:** «({n}) {Pantalla} · Holdpoint» en todas las pantallas, con `n` pendientes si el usuario tiene el rol de responsable; sin pendientes, «{Pantalla} · Holdpoint». `{Pantalla}` es el nombre de la columna «Pantalla» de la tabla de pantallas (por ejemplo «Alta de servidor»), que es también su `h1`. El número sale de `GET /api/calls?status=1` al entrar en el panel y se actualiza con los avisos.
 2. **Insignia** con el mismo número junto a «Bandeja».
-3. **Notificación del navegador** (Notification API) por cada llamada retenida nueva: título «Llamada retenida: {herramienta}» y cuerpo «{agente} · {veredicto}».
+3. **Notificación del navegador** (Notification API) por cada llamada retenida nueva: título «Llamada retenida: {herramienta}» y cuerpo «{agente} · {veredicto}», con `tag` = id de la llamada para que varias pestañas no la repitan.
    - **Permiso:** nunca por sorpresa. En la Bandeja, el responsable ve «Activar avisos» y el navegador pregunta solo al pulsarlo. Si lo deniega, queda «Avisos del navegador desactivados» y siguen el título y la insignia.
    - **Al pulsarla:** el navegador pasa a la pestaña del panel ya abierta (no abre otra) y navega a `/inbox?call={id}`.
    - **Límite:** solo con alguna pestaña del panel abierta; sin push ni service worker. Sin sonido.

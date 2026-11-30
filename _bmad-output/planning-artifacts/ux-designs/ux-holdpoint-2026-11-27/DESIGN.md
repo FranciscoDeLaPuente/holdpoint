@@ -218,7 +218,7 @@ Componentes propios sin librería, con catálogo en Storybook ([arquitectura, AD
 
 Maquetas, en claro y oscuro:
 
-- Dirección Consola: [claro](mockups/direction-consola.html) · [oscuro](mockups/direction-consola-oscuro.html).
+- Dirección Consola: [claro](mockups/direction-consola.html) · [oscuro](mockups/direction-consola-oscuro.html). Es histórica: sirvió para elegir la dirección y no se mantiene; donde difiera de las maquetas clave o de EXPERIENCE.md (rutas, textos, orden), mandan estas.
 - Entrar: [claro](mockups/key-login.html) · [oscuro](mockups/key-login-oscuro.html).
 - Bandeja: [claro](mockups/key-inbox.html) · [oscuro](mockups/key-inbox-oscuro.html).
 - Sesiones: [claro](mockups/key-sessions.html) · [oscuro](mockups/key-sessions-oscuro.html).
