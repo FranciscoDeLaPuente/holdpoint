@@ -5,9 +5,12 @@ Un único sitio para las reglas, con tres usos:
 
   convenciones.py hook-claude        Hook PreToolUse (Bash) de Claude Code. Lee el JSON
                                      por stdin; si el comando crea una rama o hace un
-                                     commit con un nombre o mensaje inválido, o hace un
-                                     commit directo en main, sale con código 2 y lo
-                                     explica por stderr.
+                                     commit con un nombre o mensaje inválido, hace un
+                                     commit directo en main, se salta los hooks de git
+                                     (--no-verify, -n, core.hooksPath), nombra un fichero
+                                     de secretos (.env y variantes salvo .env.example,
+                                     *.pem, *.key) o menciona una variable de emergencia,
+                                     sale con código 2 y lo explica por stderr.
   convenciones.py commit-msg <fich>  Hook commit-msg de git (lo llama .githooks/commit-msg).
   convenciones.py pre-commit         Hook pre-commit de git: bloquea los commits directos
                                      en main (los merges, no) y los que llevan secretos
@@ -38,6 +41,13 @@ VARS_EMERGENCIA = (VAR_PERMITIR_MAIN, VAR_OMITIR_GITLEAKS)
 RE_FICHERO_SECRETO = re.compile(
     r"(?<![\w.-])\.env(?:\.(?!example\b)[\w.-]+)?(?![\w.-])"
     r"|[\w./-]+\.(?:pem|key)\b"
+)
+# Formas de saltarse los hooks de git (main, gitleaks y commit-msg). Se permite activar
+# los del repo (git config core.hooksPath .githooks) y consultar el valor (--get).
+RE_SALTA_HOOKS = re.compile(r"--no-verify\b|(?<!--get )core\.hooksPath(?!\s+\.githooks\b)")
+AYUDA_SALTA_HOOKS = (
+    "El comando se salta los hooks de git (--no-verify, -n o core.hooksPath): son los que "
+    "protegen main y pasan gitleaks (AD-24). Solo una persona, en su terminal, puede hacerlo."
 )
 
 RE_RAMA = re.compile(
@@ -230,6 +240,8 @@ def revisar_comando(comando, cwd=None):
     if m:
         return [f"El comando nombra «{m.group(0)}», un fichero con secretos: Claude Code no "
                 f"los lee ni los modifica (AD-24). Usa .env.example para los valores de prueba."]
+    if RE_SALTA_HOOKS.search(comando):
+        return [AYUDA_SALTA_HOOKS]
     try:
         partes = segmentos(comando)
     except ValueError:
@@ -248,6 +260,10 @@ def revisar_comando(comando, cwd=None):
         sub, args = r
         if sub in ("checkout", "switch", "worktree", "reset", "rebase"):
             rama_incierta = True
+        if sub == "commit" and any(
+                a.startswith("-") and not a.startswith("--") and "n" in a[1:].split("m")[0]
+                for a in args):
+            errores.append(AYUDA_SALTA_HOOKS)  # -n es --no-verify en git commit
         if (sub == "commit" and not rama_incierta and en_rama_protegida(cwd)
                 and not merge_en_curso(cwd)):
             errores.append(AYUDA_MAIN)
