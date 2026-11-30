@@ -358,6 +358,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Prevents:** la misma pieza repetida con variaciones en cada pantalla, estilos fuera de los tokens de DESIGN.md, o componentes que piden datos por su cuenta y no se pueden probar ni ver aislados.
 - **Rule:**
   - **Base.** Componentes propios, sin librería de componentes, con los tokens de DESIGN.md como variables CSS (`tokens.css`) y CSS Modules. Ningún componente usa un color, tamaño o espaciado literal.
+  - **`tokens.css`.** Sigue las tres capas de DESIGN.md. La paleta va como variables `--paleta-*` (`--paleta-azul-600`), y es el único sitio con valores. Los colores semánticos van como variables con su nombre sin sufijo (`--acento`): en `:root` apuntan a la paleta con los valores claros, y dentro de `@media (prefers-color-scheme: dark)` se redefinen con los de su pareja `-oscuro`. Los componentes usan solo los semánticos sin sufijo: nunca `--paleta-*` ni un nombre `-oscuro`.
   - **Tres capas** en `src/panel/src/`, que solo importan hacia abajo:
 
     | Capa | Carpeta | Qué contiene | Qué no hace |
