@@ -2,7 +2,7 @@
 title: "PRD: Holdpoint"
 status: final
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 # PRD: Holdpoint
@@ -200,7 +200,7 @@ La pasarela decide cada llamada con las reglas anteriores.
 
 #### FR-12: Errores comprensibles para el agente
 
-Cada vez que una llamada no llega al servidor, el agente recibe un error con el motivo: bloqueada por política, rechazada (con el motivo del responsable), caducada o servidor no disponible.
+Cada vez que una llamada no da un resultado del servidor, el agente recibe un error con el motivo: bloqueada por política, rechazada (con el motivo del responsable), caducada, servidor no disponible o error HTTP del servidor (con el código HTTP que devolvió).
 
 **Consecuencias (comprobables):**
 - El error se marca como error de herramienta en MCP, de forma que el agente no lo confunda con un resultado.
@@ -297,7 +297,7 @@ El auditor puede ver las sesiones con su agente, objetivo, inicio, número de ll
 
 #### FR-23: Recorrer una sesión
 
-El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el agente, qué decidió la política, qué dijo el supervisor, quién aprobó o rechazó y qué devolvió la herramienta.
+El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el agente, qué decidió la política, qué dijo el supervisor, quién aprobó o rechazó y qué devolvió la herramienta. Encima, un resumen de la sesión con su agente, su último objetivo, su inicio, su número de llamadas y su porcentaje de aprobación humana.
 
 **Consecuencias (comprobables):**
 - La sesión de la demo se puede recorrer entera desde el panel.
@@ -332,14 +332,20 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 | Épica | Contenido |
 | --- | --- |
-| 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain` y CI), acceso y roles (FR-1, FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Sin funcionalidad de negocio. Redis entra con la épica 3 |
+| 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain` y CI), acceso y roles (FR-1 y el mecanismo de FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Cubre NFR-1 con SM-2, NFR-2, NFR-3 con SM-4 y NFR-4. Sin funcionalidad de negocio. Redis entra con la épica 3 |
 | 1. Registrar un servidor | FR-3 a FR-5 |
 | 2. Políticas | FR-6 a FR-8 |
-| 3. Aprobación en tiempo real | FR-9 a FR-12 (sesión, objetivo y motor de decisión), FR-13 a FR-17 y el agente con guion fijo de SM-1 |
+| 3. Aprobación en tiempo real | FR-9 a FR-12 (sesión, objetivo y motor de decisión), FR-13 a FR-17, FR-21 (registro de eventos con los argumentos sensibles ocultos) y el agente con guion fijo de SM-1 |
 | 4. Supervisor de intención | FR-18 a FR-20 y el conjunto de casos de SM-3 y SM-C1 |
-| 5. Reproducir una sesión | FR-21 a FR-23 |
+| 5. Reproducir una sesión | FR-22 y FR-23 (lectura del registro de eventos) |
 
-**Secuencia.** Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, acceso y roles, servidor de ejemplo y la épica 1 (registrar un servidor) de extremo a extremo. El `managed-settings.json` de ejemplo y el resto de la épica 0 quedan para la entrega final. Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final».
+**Requisitos transversales.** FR-2 se aplica en cada épica: la épica 0 monta el mecanismo de roles y cada épica exige el rol de FR-2 en sus operaciones y pantallas. NFR-5 (idioma y textos separados del código) vale para todas las épicas.
+
+**Secuencia.** Las épicas van en orden: 0, 1, 2, 3, 4 y 5. Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. Hasta que existen las épicas siguientes:
+- La épica 1 muestra la política efectiva de cada herramienta con la regla de FR-7. Lo que FR-5 y FR-6 cambian para el agente (herramientas que dejan de ofrecerse, cambios que se aplican a las llamadas siguientes) se comprueba en la épica 3, con el motor de decisión.
+- Hasta la épica 4, la pasarela no llama al supervisor: el veredicto es «no disponible» y la llamada queda retenida, como en FR-19.
+
+El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, CI, acceso y roles, servidor de ejemplo y la épica 1 (registrar un servidor) de extremo a extremo. El `managed-settings.json` de ejemplo y el resto de la épica 0 quedan para la entrega final.
 
 ### 7.2 Fuera
 
@@ -365,7 +371,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 Si el calendario aprieta, se recorta en este orden:
 
-1. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada de FR-23.
+1. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada que define la UX.
 2. La historia 2 se simplifica: políticas manuales (FR-6), sin política propuesta según el riesgo (FR-7 y FR-8).
 3. La aprobación en tiempo real (FR-13 a FR-17) y el supervisor (FR-18 a FR-20) no se recortan: son el núcleo del producto.
 
@@ -386,7 +392,7 @@ Si el calendario aprieta, se recorta en este orden:
 
 1. **Camino de espera** (A, B o C): resuelta. La arquitectura elige el camino A ([AD-5](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-5--espera-con-la-llamada-abierta-y-progreso-camino-a)).
 2. **Modelo del supervisor con Ollama:** qué modelo local da veredictos aceptables en un portátil sin GPU. Se decide al preparar los casos de prueba.
-3. **Conjunto de casos de prueba del supervisor:** cuántos casos y quién los escribe. Propuesta: unos 20 pares «objetivo + llamada» sobre el gestor de tareas, al menos 10 contrarios al objetivo (SM-3).
+3. **Conjunto de casos de prueba del supervisor:** resuelta. Unos 20 pares «objetivo + llamada» sobre el gestor de tareas, al menos 10 contrarios al objetivo (SM-3), en `tests/supervisor-cases`; se escriben en la épica 4 (arquitectura, convención «Pruebas»).
 4. **Límite de la sesión:** resuelta. La sesión la abre `declare_goal` y se identifica con un argumento propio, `holdpoint_session`; sin él, la llamada va a la sesión implícita del agente ([AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado)).
 
 ## 10. Supuestos y riesgos
