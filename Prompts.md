@@ -20,7 +20,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). Previsto también para Issues y `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
@@ -308,6 +308,34 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Errores HTTP del servidor con su propio código (D9):** para distinguir las causas. Un error HTTP no es lo mismo que no llegar al servidor.
 
 **Commits:** en la rama `docs/coherencia-readiness`: `6272d52` PRD, plan y CLAUDE.md; `09cca4e` arquitectura; `65d146f` datos y API; `b1c8226` UX y maquetas; `38bd18c` arnés. De la sesión anterior: `89d8bf8` parche de create-epics y `2bfe4c2` las trece contradicciones.
+
+### 2026-11-30 · Tipos de issue y paleta de tokens
+
+**Qué se hizo:** dos ajustes de preparación antes de la sesión 6, en la misma sesión que la revisión de readiness.
+- **GitHub:**
+  - se creó en la cuenta el tipo de issue `Ticket` y el campo de issue «Capa» (Backend, Frontend o BD), fijado a ese tipo;
+  - las épicas son `Feature`, las historias `Task` y los fallos `Bug`;
+  - «Capa» se añadió al Project «Holdpoint»;
+  - se borraron las etiquetas que sobraban (`backend`, `frontend`, `bd`, `bug` y `enhancement`);
+  - el Issue #1 pasó a `Task`;
+  - CLAUDE.md recoge la equivalencia entre los estados de BMAD y la columna `Status` del tablero.
+- **UI:** los tokens tenían dos capas (semánticos y de componente). Se añadió una paleta de primitivos con cinco familias del 50 al 950, generada en OKLCH con los colores en uso como anclas, sin cambiar el contraste comprobado. AD-23 fija cómo pasan a `tokens.css` la paleta, los semánticos y el modo oscuro.
+
+**Herramienta y modelos:** Claude Code (CLI) con `gh` y la API GraphQL de GitHub (tipos y campos de issue, Project), para lo que hubo que ampliar los permisos del token. Claude Opus 5.5 (123 respuestas).
+
+**Prompts clave:**
+
+1. «mejor que crear etiquetas para tipar los issues, ¿por que no crear nuevos tipos de issues? con los campos que naturalmente necesiten» → tipos `Feature`, `Task`, `Ticket` y `Bug`, con el campo «Capa» en los tickets.
+2. «quita la setiquetas que sobran. Revisa la estructura de los issues, que los campos encajen en nuestras necesidades» → revisión nivel a nivel, el campo «Capa» en el Project y cuatro ajustes, aplicados con «haz los cuatro».
+3. «sí, añádela. y añade una capa de primitivos. Quiero una paleta sobre la que escoger no inventar valores para cada semantica» → paleta `palette` en DESIGN.md y la regla de `tokens.css` en AD-23.
+
+**Criterio humano:**
+
+- **Tipos de issue en lugar de etiquetas:** el tipo y la capa son datos estructurados, que no se escriben mal y se filtran en el Project, y además es lo que GitHub ya ofrece para tipar issues, en lugar de imitarlo con etiquetas.
+- **Corrección a Claude:** Claude dijo primero que los tipos de issue solo existen en las organizaciones; Francisco le señaló que el repo ya tenía `Feature`, `Task` y `Bug`, y se comprobó por la API.
+- **Paleta de primitivos:** para escoger de una paleta y no inventar un valor para cada color semántico.
+
+**Commits:** `575faea` tipos de issue y campo «Capa»; `d824256` equivalencia de estados con el tablero; `9940142` paleta de primitivos.
 
 ## Índice
 
