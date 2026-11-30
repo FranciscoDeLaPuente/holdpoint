@@ -254,8 +254,10 @@ So that trabajo con los permisos de mis roles.
 - **AC-7.** **Given** los componentes del panel **When** se ejecutan las pruebas **Then** fallan si un texto de la interfaz no sale del fichero de textos con `t()` o si una clave usada no existe en él (NFR-5).
 - **AC-8.** **Given** `tokens.css` con las tres capas de DESIGN.md **When** se comprueban los CSS de `ui/`, `components/` y `pages/` **Then** ninguno usa un color, tamaño o espaciado literal, ni `--paleta-*` ni un nombre `-oscuro`.
 - **AC-9.** **Given** la pantalla Entrar y sus primitivos (`Button`, `TextField`) **When** CI compila Storybook **Then** cada estado tiene su historia en modo claro y oscuro con el complemento de accesibilidad, y ESLint aplica la regla de capas de AD-23.
-- **AC-10.** **Given** el bff **When** se compila **Then** escribe `docs/openapi.yaml`; la prueba de contrato falla si difiere del fichero, y el hook `pre-commit` rechaza un commit que cambia el bff o `Domain` con `docs/openapi.yaml` cambiado sin añadir (AD-20).
+- **AC-10.** **Given** el bff **When** se compila **Then** escribe `docs/openapi.yaml`, que sustituye al escrito a mano (el objetivo queda en `docs/openapi-objetivo.yaml`); la prueba de contrato falla si difiere del fichero, y el hook `pre-commit` rechaza un commit que cambia el bff o `Domain` con `docs/openapi.yaml` cambiado sin añadir (AD-20).
 - **AC-11.** **Given** el bff **When** una prueba busca SQL en los literales de C# y compara su catálogo con `db/queries/bff/` **Then** no hay SQL en el código, cada fichero se usa y cada nombre usado existe (AD-22).
+- **AC-12.** **Given** el bff en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, con retención de 30 días, sin cuerpos de petición.
+- **AC-13.** **Given** el compose **When** arranca **Then** `bff` espera a que `migrations` termine (`service_completed_successfully`) y el humo lo comprueba en `docker compose config`.
 
 ### Story 0.6: Navegar según mis roles
 
@@ -316,6 +318,11 @@ So that la pasarela lo conoce y es la única que guarda su credencial.
 - **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.».
 - **AC-12.** **Given** la gateway **When** se llama a `/internal/servers` desde fuera de la red `internal` o sin `X-Holdpoint-Service-Key` **Then** no responde desde fuera y responde `401` sin la clave (completa SM-2).
 - **AC-13.** **Given** un usuario sin el rol de administrador **When** llama a `/api/servers` o abre `/servers` **Then** recibe `403` y Servidores no aparece en su navegación (FR-2).
+- **AC-14.** **Given** `POST /api/servers` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint (ruta, cuerpo, respuestas y errores), o cada diferencia está resuelta a conciencia en el código o en el objetivo (AD-20).
+- **AC-15.** **Given** la gateway **When** una prueba busca SQL en los literales de C# y compara su catálogo con `db/queries/gateway/` **Then** no hay SQL en el código, cada fichero se usa y cada nombre usado existe (AD-22).
+- **AC-16.** **Given** la gateway en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición ni credenciales.
+- **AC-17.** **Given** el compose **When** arranca **Then** `gateway` espera a que `migrations` termine (`service_completed_successfully`) y el humo lo comprueba en `docker compose config`.
+- **AC-18.** **Given** las pruebas de integración de los repositorios de la gateway y el bff, marcadas con `Category=Integration` **When** se ejecuta CI **Then** corren en Linux contra PostgreSQL real con Testcontainers, y en Windows se excluyen por su trait.
 
 ### Story 1.2: Ver las herramientas de un servidor
 
@@ -509,6 +516,7 @@ So that el agente recibe el resultado o sabe por qué se le detiene.
 - **AC-9.** **Given** la Bandeja **When** el responsable aprueba **Then** es un clic sin confirmación; «Rechazar» abre en la petición «Motivo del rechazo (opcional)», de 500 caracteres como máximo, con `Intro` para confirmar y `Esc` para cancelar; el foco va al campo y vuelve al botón al cerrar, y las acciones se desactivan mientras se envía.
 - **AC-10.** **Given** una aprobada **When** el servidor está ejecutando **Then** el agente recibe progreso con «Aprobada. Ejecutando la herramienta.».
 - **AC-11.** **Given** un usuario solo con el rol de auditor **When** intenta aprobar o rechazar **Then** la API responde `403` y no ve esas acciones (FR-2).
+- **AC-12.** **Given** `POST /api/calls/{id}/approve` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
 
 ### Story 3.6: Aprobar para toda la sesión
 
@@ -652,6 +660,7 @@ So that explico qué hizo el agente, qué se decidió y quién lo decidió.
 - **AC-7.** **Given** una sesión «En curso» abierta **When** se inserta un evento **Then** aparece al final sin recargar (`sessionEvent` en el grupo `session:{id}`), sin duplicados por `seq`, y al reconectar el panel vuelve a llamar a `JoinSession` y recarga.
 - **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de aprobación humana (SM-5).
 - **AC-9.** **Given** un usuario solo con el rol de administrador **When** pide la sesión o sus eventos **Then** recibe `403` (FR-2).
+- **AC-10.** **Given** `GET /api/sessions/{id}/events` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
 
 ## Cobertura de los requisitos de UX
 

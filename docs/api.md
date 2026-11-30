@@ -1,6 +1,6 @@
 # API
 
-Contratos entre las piezas de Holdpoint para el MVP. Los tres endpoints principales, uno por historia: la 1, la 3 y la 5, están también en formato OpenAPI 3.1 en [openapi.yaml](openapi.yaml). El código es la fuente de verdad del contrato (AD-20): desde la entrega 2, `openapi.yaml` lo genera el bff, y la parte REST de este documento se reduce a la lista de rutas y roles. Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
+Contratos entre las piezas de Holdpoint para el MVP. Los tres endpoints principales, uno por historia: la 1, la 3 y la 5, están también en formato OpenAPI 3.1 en [openapi.yaml](openapi.yaml), y su objetivo, en [openapi-objetivo.yaml](openapi-objetivo.yaml), que se conserva cuando el bff empieza a generar `openapi.yaml` (historia 0.5). El código es la fuente de verdad del contrato (AD-20): desde la entrega 2, `openapi.yaml` lo genera el bff, y la parte REST de este documento se reduce a la lista de rutas y roles. Las reglas están en el [documento de arquitectura](../_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md) y el modelo, en [modelo-datos.md](modelo-datos.md).
 
 | Superficie | Quién la usa | Puerto | Autenticación |
 | --- | --- | --- | --- |
