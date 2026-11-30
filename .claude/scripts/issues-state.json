@@ -1,0 +1,387 @@
+{
+  "E1": {
+    "id": "I_kwDOV5KUT88AAAABj5aoUg",
+    "number": 2,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/2"
+  },
+  "S1.1": {
+    "id": "I_kwDOV5KUT88AAAABj5bBMw",
+    "number": 3,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/3"
+  },
+  "T1.1-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5bKGQ",
+    "number": 4,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/4"
+  },
+  "T1.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5bTRQ",
+    "number": 5,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/5"
+  },
+  "T1.1-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5bcQQ",
+    "number": 6,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/6"
+  },
+  "S1.2": {
+    "id": "I_kwDOV5KUT88AAAABj5bksQ",
+    "number": 7,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/7"
+  },
+  "T1.2-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5btEA",
+    "number": 8,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/8"
+  },
+  "T1.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5b2IQ",
+    "number": 9,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/9"
+  },
+  "T1.2-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5b-Fg",
+    "number": 10,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/10"
+  },
+  "S1.3": {
+    "id": "I_kwDOV5KUT88AAAABj5cF6Q",
+    "number": 11,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/11"
+  },
+  "T1.3-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5cOrg",
+    "number": 12,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/12"
+  },
+  "T1.3-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5cXvg",
+    "number": 13,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/13"
+  },
+  "E0": {
+    "id": "I_kwDOV5KUT88AAAABj5kxHQ",
+    "number": 14,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/14"
+  },
+  "S0.1": {
+    "id": "I_kwDOV5KUT88AAAABj5k5sA",
+    "number": 15,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/15"
+  },
+  "T0.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5lC1w",
+    "number": 16,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/16"
+  },
+  "S0.2": {
+    "id": "I_kwDOV5KUT88AAAABj5lMIA",
+    "number": 17,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/17"
+  },
+  "T0.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5lWOQ",
+    "number": 18,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/18"
+  },
+  "S0.3": {
+    "id": "I_kwDOV5KUT88AAAABj5ldVg",
+    "number": 19,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/19"
+  },
+  "T0.3-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5ljfw",
+    "number": 20,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/20"
+  },
+  "T0.3-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5lsOw",
+    "number": 21,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/21"
+  },
+  "S0.4": {
+    "id": "I_kwDOV5KUT88AAAABj5l0dw",
+    "number": 22,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/22"
+  },
+  "T0.4-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5l8Tg",
+    "number": 23,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/23"
+  },
+  "S0.5": {
+    "id": "I_kwDOV5KUT88AAAABj5mCVA",
+    "number": 24,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/24"
+  },
+  "T0.5-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5mIUg",
+    "number": 25,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/25"
+  },
+  "T0.5-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5mPzw",
+    "number": 26,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/26"
+  },
+  "T0.5-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5mY6A",
+    "number": 27,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/27"
+  },
+  "S0.6": {
+    "id": "I_kwDOV5KUT88AAAABj5mjBA",
+    "number": 28,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/28"
+  },
+  "T0.6-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5mreA",
+    "number": 29,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/29"
+  },
+  "T0.6-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5myWQ",
+    "number": 30,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/30"
+  },
+  "S0.7": {
+    "id": "I_kwDOV5KUT88AAAABj5m4lA",
+    "number": 31,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/31"
+  },
+  "T0.7-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5m95A",
+    "number": 32,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/32"
+  },
+  "E2": {
+    "id": "I_kwDOV5KUT88AAAABj5nHfg",
+    "number": 33,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/33"
+  },
+  "S2.1": {
+    "id": "I_kwDOV5KUT88AAAABj5nOhA",
+    "number": 34,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/34"
+  },
+  "T2.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5nW1Q",
+    "number": 35,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/35"
+  },
+  "T2.1-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5nfRw",
+    "number": 36,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/36"
+  },
+  "S2.2": {
+    "id": "I_kwDOV5KUT88AAAABj5nnuQ",
+    "number": 37,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/37"
+  },
+  "T2.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5nxKg",
+    "number": 38,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/38"
+  },
+  "T2.2-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5n4iA",
+    "number": 39,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/39"
+  },
+  "E3": {
+    "id": "I_kwDOV5KUT88AAAABj5oHyQ",
+    "number": 40,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/40"
+  },
+  "S3.1": {
+    "id": "I_kwDOV5KUT88AAAABj5oP0Q",
+    "number": 41,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/41"
+  },
+  "T3.1-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5oXQw",
+    "number": 42,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/42"
+  },
+  "T3.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5ohOA",
+    "number": 43,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/43"
+  },
+  "S3.2": {
+    "id": "I_kwDOV5KUT88AAAABj5ootw",
+    "number": 44,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/44"
+  },
+  "T3.2-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5o0zw",
+    "number": 45,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/45"
+  },
+  "T3.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5o7-g",
+    "number": 46,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/46"
+  },
+  "S3.3": {
+    "id": "I_kwDOV5KUT88AAAABj5pDbw",
+    "number": 47,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/47"
+  },
+  "T3.3-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5pMFA",
+    "number": 48,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/48"
+  },
+  "T3.3-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5pURA",
+    "number": 49,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/49"
+  },
+  "S3.4": {
+    "id": "I_kwDOV5KUT88AAAABj5pdhw",
+    "number": 50,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/50"
+  },
+  "T3.4-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5pncQ",
+    "number": 51,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/51"
+  },
+  "T3.4-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5pyHQ",
+    "number": 52,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/52"
+  },
+  "S3.5": {
+    "id": "I_kwDOV5KUT88AAAABj5p7wQ",
+    "number": 53,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/53"
+  },
+  "T3.5-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5qFtA",
+    "number": 54,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/54"
+  },
+  "T3.5-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5qPQQ",
+    "number": 55,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/55"
+  },
+  "S3.6": {
+    "id": "I_kwDOV5KUT88AAAABj5qY-Q",
+    "number": 56,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/56"
+  },
+  "T3.6-BD": {
+    "id": "I_kwDOV5KUT88AAAABj5qjYg",
+    "number": 57,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/57"
+  },
+  "T3.6-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5qsvQ",
+    "number": 58,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/58"
+  },
+  "T3.6-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5q0Ag",
+    "number": 59,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/59"
+  },
+  "S3.7": {
+    "id": "I_kwDOV5KUT88AAAABj5q85A",
+    "number": 60,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/60"
+  },
+  "T3.7-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5rF0A",
+    "number": 61,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/61"
+  },
+  "T3.7-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5rOcA",
+    "number": 62,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/62"
+  },
+  "S3.8": {
+    "id": "I_kwDOV5KUT88AAAABj5rXWg",
+    "number": 63,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/63"
+  },
+  "T3.8-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5rghQ",
+    "number": 64,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/64"
+  },
+  "E4": {
+    "id": "I_kwDOV5KUT88AAAABj5rpXw",
+    "number": 65,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/65"
+  },
+  "S4.1": {
+    "id": "I_kwDOV5KUT88AAAABj5rxWA",
+    "number": 66,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/66"
+  },
+  "T4.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5r52w",
+    "number": 67,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/67"
+  },
+  "S4.2": {
+    "id": "I_kwDOV5KUT88AAAABj5sChw",
+    "number": 68,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/68"
+  },
+  "T4.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5sK9w",
+    "number": 69,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/69"
+  },
+  "S4.3": {
+    "id": "I_kwDOV5KUT88AAAABj5sUZg",
+    "number": 70,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/70"
+  },
+  "T4.3-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5sdBA",
+    "number": 71,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/71"
+  },
+  "E5": {
+    "id": "I_kwDOV5KUT88AAAABj5smEA",
+    "number": 72,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/72"
+  },
+  "S5.1": {
+    "id": "I_kwDOV5KUT88AAAABj5svpw",
+    "number": 73,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/73"
+  },
+  "T5.1-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5s5lg",
+    "number": 74,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/74"
+  },
+  "T5.1-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5tB8g",
+    "number": 75,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/75"
+  },
+  "S5.2": {
+    "id": "I_kwDOV5KUT88AAAABj5tLqg",
+    "number": 76,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/76"
+  },
+  "T5.2-Backend": {
+    "id": "I_kwDOV5KUT88AAAABj5tVVg",
+    "number": 77,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/77"
+  },
+  "T5.2-Frontend": {
+    "id": "I_kwDOV5KUT88AAAABj5tdyw",
+    "number": 78,
+    "url": "https://github.com/FranciscoDeLaPuente/holdpoint/issues/78"
+  }
+}
