@@ -86,6 +86,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 13 | `unauthenticated` | Cualquier pantalla | Sin texto: lleva a `/login` y, al entrar, vuelve a la ruta en la que estaba |
 | 19 | `invalid_request` | Formularios y acciones | «No se pudo guardar: faltan datos o no son válidos.» |
 | 20 | `gateway_unavailable` | Alta y relectura | «No se pudo llegar a la pasarela. No se ha guardado nada.» (en la relectura, «No se ha cambiado nada.») |
+| 22 | `server_credential_rejected` | Alta y relectura | «El servidor no aceptó la credencial. No se ha guardado nada.» (en la relectura, «No se ha cambiado nada.») |
 | — | Sin `code` o sin respuesta (500, 502, fallo de red) | Cualquier pantalla o acción | «No se pudo completar. Inténtalo de nuevo.» Es también el motivo de «Error al cargar» |
 
 `{motivo}` sale de `ConnectionFailureReason`:
@@ -96,10 +97,9 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 2 | `connection_refused` | «el servidor rechazó la conexión» |
 | 3 | `dns_failure` | «no se encuentra el nombre del servidor» |
 | 4 | `tls_failure` | «falló el certificado o la conexión segura» |
-| 5 | `unauthorized` | «la credencial no es válida» |
-| 6 | `http_error` | «el servidor respondió con un error HTTP» |
-| 7 | `protocol` | «la respuesta no sigue el protocolo MCP» |
-| 8 | `other` | «error inesperado» |
+| 5 | `http_error` | «el servidor respondió con un error HTTP» |
+| 6 | `protocol` | «la respuesta no sigue el protocolo MCP» |
+| 7 | `other` | «error inesperado» |
 
 ## Component Patterns
 

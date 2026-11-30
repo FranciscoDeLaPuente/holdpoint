@@ -108,9 +108,9 @@ Los usuarios vienen de la configuración (AD-14); los de prueba, de `.env.exampl
 | Método y ruta | Rol | Cuerpo → respuesta |
 | --- | --- | --- |
 | `GET /api/servers` | Admin | → `[{ id, name, url, toolCount, toolsReadAt }]` (`toolCount` cuenta solo las herramientas activas) |
-| `POST /api/servers` | Admin | `{ name, url, credential }` → `201 Server`. Errores: `400 invalid_request`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`; `409 server_name_taken` o `tool_conflict`; `503 gateway_unavailable`. Si falla, no se guarda nada (FR-3) |
+| `POST /api/servers` | Admin | `{ name, url, credential }` → `201 Server`. Errores: `400 invalid_request`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`, o `422 server_credential_rejected`; `409 server_name_taken` o `tool_conflict`; `503 gateway_unavailable`. Si falla, no se guarda nada (FR-3) |
 | `GET /api/servers/{id}` | Admin | → `Server`. `404 server_not_found` |
-| `POST /api/servers/{id}/refresh` | Admin | → `{ added: [name], retired: [name], changed: [name], server: Server }`. Errores: `404 server_not_found`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`; `409 tool_conflict`; `503 gateway_unavailable` (FR-5) |
+| `POST /api/servers/{id}/refresh` | Admin | → `{ added: [name], retired: [name], changed: [name], server: Server }`. Errores: `404 server_not_found`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`, o `422 server_credential_rejected`; `409 tool_conflict`; `503 gateway_unavailable` (FR-5) |
 | `PUT /api/tools/{id}/classification` | Admin | `{ classification }`, obligatorio → `Tool` (FR-8). `400 invalid_request`; `404 tool_not_found`, también si la herramienta está retirada |
 | `PUT /api/tools/{id}/policy` | Admin | `{ policy }`, obligatorio → `Tool` (FR-6). `400 invalid_request`; `404 tool_not_found`, también si la herramienta está retirada |
 
@@ -166,7 +166,7 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 
 Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`codeDesc`), como el código de estado y su frase. Los dos son enumerados de `Holdpoint.Domain` (AD-9): `ErrorCode` y `ConnectionFailureReason`. El panel traduce por el número; `codeDesc` y `reasonDesc` hacen legibles los logs y las respuestas. En las tablas de este documento los errores se citan por su `codeDesc`.
 
-**`ErrorCode`.** Del 1 al 13, el 19 y el 20, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). Los valores nuevos se añaden al final, sin reordenar.
+**`ErrorCode`.** Del 1 al 13, el 19, el 20 y el 22, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). Los valores nuevos se añaden al final, sin reordenar.
 
 | `code` | Nombre en `Domain` | `codeDesc` | HTTP | Cuándo |
 | --- | --- | --- | --- | --- |
@@ -191,6 +191,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 19 | `InvalidRequest` | `invalid_request` | 400 | La petición no es válida: falta un campo, tiene un tipo incorrecto, supera su longitud máxima o los parámetros no encajan |
 | 20 | `GatewayUnavailable` | `gateway_unavailable` | 503 | El bff no llega a la gateway en el alta o la relectura de un servidor, o no responde en `HP_BFF_GATEWAY_TIMEOUT_SECONDS` (AD-10) |
 | 21 | `ServerHttpError` | `server_http_error` | MCP | Al agente: el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código (AD-17) |
+| 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial. Sin `reason` |
 
 **`ConnectionFailureReason`.** Acompaña a `server_unreachable` y `not_an_mcp_server`.
 
@@ -200,10 +201,9 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 2 | `ConnectionRefused` | `connection_refused` | El puerto rechaza la conexión |
 | 3 | `DnsFailure` | `dns_failure` | El nombre no resuelve |
 | 4 | `TlsFailure` | `tls_failure` | Falla el certificado o el TLS |
-| 5 | `Unauthorized` | `unauthorized` | El servidor responde 401 o 403: la credencial no vale |
-| 6 | `HttpError` | `http_error` | Cualquier otra respuesta HTTP que no sea 2xx |
-| 7 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `initialize` o el JSON-RPC no es válido |
-| 8 | `Other` | `other` | Cualquier otro fallo no previsto; el detalle va en `detail` y en el log |
+| 5 | `HttpError` | `http_error` | Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan `server_credential_rejected` |
+| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `initialize` o el JSON-RPC no es válido |
+| 7 | `Other` | `other` | Cualquier otro fallo no previsto; el detalle va en `detail` y en el log |
 
 ## Tiempo real
 
