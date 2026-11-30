@@ -2,49 +2,111 @@
 title: "DESIGN: Holdpoint"
 status: final
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-11-30
 sources:
   - ../../prds/prd-holdpoint-2026-11-26/prd.md
   - ../../prds/prd-holdpoint-2026-11-26/addendum.md
 name: Holdpoint
 description: Panel web de escritorio de Holdpoint, dirección «Consola». Denso y técnico, neutros, monoespaciada para herramientas y argumentos, y color solo para los estados. Componentes propios sin librería, con catálogo en Storybook (arquitectura, AD-23); estos tokens son la fuente del tema.
+palette:
+  # Primitivos: la única capa con valores. Los colores semánticos solo apuntan aquí.
+  blanco: '#FFFFFF'
+  gris-50: '#F4F5F7'
+  gris-100: '#EEF0F3'
+  gris-150: '#E6E8EB'
+  gris-200: '#D8DBE0'
+  gris-300: '#B2B8C1'
+  gris-400: '#8B94A0'
+  gris-500: '#7C8591'
+  gris-550: '#646D78'
+  gris-600: '#5B6470'
+  gris-700: '#424852'
+  gris-800: '#2A2F36'
+  gris-850: '#1B1F24'
+  gris-900: '#15181C'
+  gris-950: '#0E1013'
+  azul-50: '#F1F5FE'
+  azul-100: '#E2EBFE'
+  azul-200: '#CADBFF'
+  azul-300: '#A8C4FE'
+  azul-400: '#6C92F0'
+  azul-500: '#5783EC'
+  azul-600: '#2F5FD0'
+  azul-700: '#26489F'
+  azul-800: '#1D3574'
+  azul-900: '#112149'
+  azul-950: '#081431'
+  verde-50: '#E3F4E9'
+  verde-100: '#D7F4DF'
+  verde-200: '#B3EAC4'
+  verde-300: '#86DAA3'
+  verde-400: '#4CC27A'
+  verde-500: '#30A162'
+  verde-600: '#14753A'
+  verde-700: '#155F37'
+  verde-800: '#19452A'
+  verde-900: '#12281B'
+  verde-950: '#0A1A10'
+  rojo-50: '#FDE8E6'
+  rojo-100: '#FEE4E2'
+  rojo-200: '#FFCDC9'
+  rojo-300: '#FEABA6'
+  rojo-400: '#FF7B70'
+  rojo-500: '#DE5555'
+  rojo-600: '#B42318'
+  rojo-700: '#8C2529'
+  rojo-800: '#622222'
+  rojo-900: '#34161A'
+  rojo-950: '#240F0E'
+  ambar-50: '#FBF0D6'
+  ambar-100: '#FCE9C6'
+  ambar-200: '#F5D6A0'
+  ambar-300: '#E6BD72'
+  ambar-400: '#E5B04A'
+  ambar-500: '#AD811F'
+  ambar-600: '#8A5A00'
+  ambar-700: '#674A04'
+  ambar-800: '#4C370A'
+  ambar-900: '#33270D'
+  ambar-950: '#1E1403'
 colors:
+  # Semánticos: cada uno apunta a un escalón de la paleta
   # Modo claro
-  fondo: '#F4F5F7'
-  superficie: '#FFFFFF'
-  borde: '#D8DBE0'
-  borde-control: '#7C8591'
-  texto: '#1B1F24'
-  texto-tenue: '#5B6470'
-  codigo-fondo: '#EEF0F3'
-  acento: '#2F5FD0'
-  sobre-acento: '#FFFFFF'
-  encaja: '#14753A'
-  encaja-fondo: '#E3F4E9'
-  no-encaja: '#B42318'
-  no-encaja-fondo: '#FDE8E6'
-  no-disponible: '#8A5A00'
-  no-disponible-fondo: '#FBF0D6'
-  urgente: '#B42318'
-  sobre-urgente: '#FFFFFF'
+  fondo: '{palette.gris-50}'
+  superficie: '{palette.blanco}'
+  borde: '{palette.gris-200}'
+  borde-control: '{palette.gris-500}'
+  texto: '{palette.gris-850}'
+  texto-tenue: '{palette.gris-600}'
+  codigo-fondo: '{palette.gris-100}'
+  acento: '{palette.azul-600}'
+  sobre-acento: '{palette.blanco}'
+  encaja: '{palette.verde-600}'
+  encaja-fondo: '{palette.verde-50}'
+  no-encaja: '{palette.rojo-600}'
+  no-encaja-fondo: '{palette.rojo-50}'
+  no-disponible: '{palette.ambar-600}'
+  no-disponible-fondo: '{palette.ambar-50}'
+  urgente: '{palette.rojo-600}'
+  sobre-urgente: '{palette.blanco}'
   # Modo oscuro
-  fondo-oscuro: '#0E1013'
-  superficie-oscuro: '#15181C'
-  borde-oscuro: '#2A2F36'
-  borde-control-oscuro: '#646D78'
-  texto-oscuro: '#E6E8EB'
-  texto-tenue-oscuro: '#8B94A0'
-  codigo-fondo-oscuro: '#1C2026'
-  acento-oscuro: '#6C92F0'
-  sobre-acento-oscuro: '#0E1013'
-  encaja-oscuro: '#4CC27A'
-  encaja-fondo-oscuro: '#12281B'
-  no-encaja-oscuro: '#FF7B70'
-  no-encaja-fondo-oscuro: '#34161A'
-  no-disponible-oscuro: '#E5B04A'
-  no-disponible-fondo-oscuro: '#33270D'
-  urgente-oscuro: '#FF7B70'
-  sobre-urgente-oscuro: '#0E1013'
+  fondo-oscuro: '{palette.gris-950}'
+  superficie-oscuro: '{palette.gris-900}'
+  borde-oscuro: '{palette.gris-800}'
+  borde-control-oscuro: '{palette.gris-550}'
+  texto-oscuro: '{palette.gris-150}'
+  texto-tenue-oscuro: '{palette.gris-400}'
+  codigo-fondo-oscuro: '{palette.gris-850}'
+  acento-oscuro: '{palette.azul-400}'
+  sobre-acento-oscuro: '{palette.gris-950}'
+  encaja-oscuro: '{palette.verde-400}'
+  encaja-fondo-oscuro: '{palette.verde-900}'
+  no-encaja-oscuro: '{palette.rojo-400}'
+  no-encaja-fondo-oscuro: '{palette.rojo-900}'
+  no-disponible-oscuro: '{palette.ambar-400}'
+  no-disponible-fondo-oscuro: '{palette.ambar-900}'
+  urgente-oscuro: '{palette.rojo-400}'
+  sobre-urgente-oscuro: '{palette.gris-950}'
 typography:
   cuerpo:
     fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -231,7 +293,11 @@ Si una maqueta contradice DESIGN.md o EXPERIENCE.md, mandan los documentos.
 
 ## Colors
 
-Cada token tiene pareja oscura (sufijo `-oscuro`); el modo sigue a `prefers-color-scheme`.
+**Tres capas.** La **paleta** (`palette`) es la única con valores: cinco familias (`gris`, `azul`, `verde`, `rojo` y `ambar`, más `blanco`) con escalones del 50, el más claro, al 950, el más oscuro. Los **colores semánticos** (`colors`) solo apuntan a un escalón de la paleta, y los **componentes** (`components`) solo usan colores semánticos. Un color nuevo se elige de la paleta; añadir un escalón o una familia es una decisión de diseño explícita, no un valor suelto.
+
+- **Regla de escalones:** fondo de estado en claro, 50; color de estado en claro, 600; color de estado en oscuro, 400; fondo de estado en oscuro, 900. Los neutros siguen la misma idea con `gris`.
+- **Contraste:** está comprobado para los pares de la tabla de abajo. Un escalón que hoy no usa ningún semántico no tiene contraste comprobado: se comprueba al darle un uso.
+- **Modo oscuro:** cada semántico tiene pareja oscura (sufijo `-oscuro`); el modo sigue a `prefers-color-scheme`. En el código, los componentes usan solo el nombre sin sufijo (arquitectura, AD-23).
 
 - **Neutros** (`fondo`, `superficie`, `borde`, `texto`, `texto-tenue`, `codigo-fondo`): chrome, filas y bloques de argumentos. `{colors.borde}` es decorativo (separadores y filas); el límite de campos, selectores y botones secundarios usa `{colors.borde-control}`.
 - **Acento** (`{colors.acento}`): acción principal (Aprobar), foco, elemento activo de la navegación, estado pendiente y resalte de la petición abierta desde un aviso. Nunca decorativo.
