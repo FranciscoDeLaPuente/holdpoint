@@ -20,8 +20,8 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas). Previsto también para la revisión de código |
-| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). Previsto también para Issues y `/registro-ia` |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas). Previsto también para la revisión de código |
+| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
@@ -47,7 +47,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | Fase | Estado |
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
-| Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`) |
+| Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
 | Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
 | Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final |
 | Despliegue | Diseñado: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura). Se implementa en la entrega 2 |
@@ -337,6 +337,32 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Commits:** `575faea` tipos de issue y campo «Capa»; `d824256` equivalencia de estados con el tablero; `9940142` paleta de primitivos.
 
+### 2026-11-30 · Sesión 6: épicas, historias y tickets
+
+**Qué se hizo:**
+- **Épicas e historias** con `bmad-create-epics-and-stories`, por el camino más ligero (sin elicitación avanzada ni party mode). Salen 6 épicas con el reparto del PRD (§7.1) y 25 historias verticales, cada una con su hito, FR, AD y capas. Tienen 194 criterios de aceptación en Given/When/Then, uno por cada consecuencia de su FR, porque cada criterio será una prueba. La validación final de BMAD encontró tres dependencias hacia delante y se corrigieron.
+- **Comprobación de readiness** con `bmad-sprint-planning`. Primero dio «CONCERNS» con un conflicto: la prueba de contrato del OpenAPI llega con el primer endpoint (el login), y habría borrado el objetivo escrito a mano de tres endpoints que se implementan en historias posteriores. Se resolvió guardando ese objetivo en `docs/openapi-objetivo.yaml`, que citan las historias 1.1, 3.5 y 5.2. Además, se añadieron criterios para cuatro prácticas de la arquitectura que ninguna historia recogía: logs, catálogo SQL de la gateway, integración en CI y orden de arranque. Con eso quedó en «PASS».
+- **Código de error nuevo:** `server_credential_rejected` (22), para cuando el servidor rechaza la credencial en el alta o la relectura. Se retiró el motivo `unauthorized` y se renumeraron los siguientes, porque aún no hay código.
+- **Issues en GitHub:** 77 en total (6 `Feature`, 25 `Task` y 46 `Ticket`), con sus sub-issues, el campo «Capa», los hitos «Entrega 2» (28) y «Entrega final» (49), y todos en Todo en el Project. Se creó primero la épica 1 a mano y se revisó. Al prepararla salió otro problema de orden: la clasificación de las herramientas pasó de la historia 1.2 a la 1.1, porque la 1.1 ya la guarda. El resto lo redactaron dos subagentes con Sonnet y lo creó un script con la API GraphQL, que es idempotente. Al final se comprobaron por la API el tipo, el padre, la capa, el hito y el estado de cada Issue.
+
+**Herramienta y modelos:** Claude Code (CLI) con las skills de BMAD, `gh` y la API GraphQL de GitHub (`createIssue` con tipo, hito, padre y campo de issue en una sola llamada, comprobado antes con introspección). Claude Opus 5.5 (125 respuestas) y dos subagentes con Claude Sonnet 5.5 (41 respuestas) para redactar los tickets.
+
+**Prompts clave:**
+
+1. «Sesión 6 de Holdpoint: épicas e historias con BMAD, comprobación de readiness e Issues en GitHub. […] Criterios de aceptación comprobables, uno por cada consecuencia de su FR, porque cada uno será una prueba […] PARA aquí: enséñame el resumen de épicas e historias […]» → `epics.md` con las 6 épicas y las 25 historias, y una parada en cada paso para decidir.
+2. «1. codigo de error propio. ¿porque necesitamos proteger la red interna?» → código `server_credential_rejected` y una explicación del riesgo de SSRF en el alta de servidores.
+3. «sí, opción a) y los criterios de 2 a 5» → `docs/openapi-objetivo.yaml` y los criterios nuevos que dejaron la readiness en «PASS».
+4. «sí, adelante con la épica 1» y «sí, adelante con el resto» → la épica 1 creada y revisada a mano, y las otras cinco por el mismo script.
+
+**Criterio humano:**
+
+- **Código de error propio para la credencial rechazada:** no es un fallo de conexión, así que no debe ir con `server_unreachable`.
+- **Descartado proteger la red interna en el alta de servidores** (SSRF): «si el admin registra un mcp local, tendrá sus razones». Ni siquiera va a líneas futuras.
+- **Objetivo del OpenAPI aparte** (opción a), en lugar de retrasar la prueba de contrato hasta la última historia.
+- **Dos revisiones antes de crear nada:** el resumen de épicas e historias, y la épica 1 completa en GitHub.
+
+**Commits:** `030e325` código de error de credencial rechazada; `cb76d1a` épicas e historias; `c2d99d4` huecos de la readiness; `52864ea` clasificación en la historia 1.1.
+
 ## Índice
 
 1. [Descripción general del producto](#1-descripción-general-del-producto)
@@ -435,9 +461,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (sesión 3, PRD con BMAD) «los agentes ahora usaran un token y en el futuro se gestionaran desde el panel» → FR-10 del PRD: agentes con credencial fija en la configuración y su gestión desde el panel como línea futura.
 
-**Prompt 2:**
+**Prompt 2:** (sesión 6, épicas e historias con BMAD) «Criterios de aceptación comprobables, uno por cada consecuencia de su FR, porque cada uno será una prueba (TDD con subagente aislado). […]» → 25 historias con 194 criterios en Given/When/Then, cada una con su hito, FR, AD y capas (`epics.md`).
 
-**Prompt 3:**
+**Prompt 3:** (sesión 6, readiness) «sí, opción a) y los criterios de 2 a 5» → el objetivo del OpenAPI en `docs/openapi-objetivo.yaml` y los criterios que faltaban para dejar las historias listas para implementar.
 
 ---
 
@@ -445,9 +471,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (revisión de coherencia) «tenemos que seguir el readme» → épica como Issue padre, historia como sub-issue y un ticket por capa (backend, frontend, bd).
 
-**Prompt 2:**
+**Prompt 2:** (sesión 6) «Crea primero una épica completa (épica, historias y tickets), enséñamela con sus enlaces y, si la doy por buena, crea el resto.» → épica 1 creada por la API GraphQL con tipo, hito, padre y «Capa», y revisada antes de seguir.
 
-**Prompt 3:**
+**Prompt 3:** (sesión 6) «sí, adelante con el resto» → dos subagentes con Sonnet redactan los tickets de las demás épicas, y un script crea los 77 Issues, comprobados después por la API.
 
 ---
 
