@@ -297,7 +297,7 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 
 ### Story 1.1: Registrar un servidor
 
-**Milestone:** Entrega 2 · **Covers:** FR-3, FR-2, NFR-1, NFR-2 · **AD:** AD-3, AD-10, AD-14, AD-15, AD-19, AD-21, AD-22 · **Layers:** BD, Backend, Frontend
+**Milestone:** Entrega 2 · **Covers:** FR-3, FR-4 (clasificación), FR-2, NFR-1, NFR-2 · **AD:** AD-3, AD-9, AD-10, AD-14, AD-15, AD-19, AD-21, AD-22 · **Layers:** BD, Backend, Frontend
 
 As a administrador (Lucía),
 I want registrar un servidor MCP con su nombre, URL y credencial,
@@ -323,6 +323,10 @@ So that la pasarela lo conoce y es la única que guarda su credencial.
 - **AC-16.** **Given** la gateway en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición ni credenciales.
 - **AC-17.** **Given** el compose **When** arranca **Then** `gateway` espera a que `migrations` termine (`service_completed_successfully`) y el humo lo comprueba en `docker compose config`.
 - **AC-18.** **Given** las pruebas de integración de los repositorios de la gateway y el bff, marcadas con `Category=Integration` **When** se ejecuta CI **Then** corren en Linux contra PostgreSQL real con Testcontainers, y en Windows se excluyen por su trait.
+- **AC-19.** **Given** una herramienta sin `readOnlyHint` ni `destructiveHint` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Unannotated`.
+- **AC-20.** **Given** una herramienta con `readOnlyHint: true` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `ReadOnly`.
+- **AC-21.** **Given** una herramienta con `readOnlyHint: false` y `destructiveHint: false` explícito **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Normal`.
+- **AC-22.** **Given** cualquier otra combinación (por ejemplo, solo `readOnlyHint: false`, o `destructiveHint: true`) **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Destructive`.
 
 ### Story 1.2: Ver las herramientas de un servidor
 
@@ -336,15 +340,11 @@ So that sé qué riesgo declara cada una y qué le pasará al agente.
 
 **Acceptance Criteria:**
 
-- **AC-1.** **Given** una herramienta sin `readOnlyHint` ni `destructiveHint` **When** se clasifica **Then** es `Unannotated`.
-- **AC-2.** **Given** una herramienta con `readOnlyHint: true` **When** se clasifica **Then** es `ReadOnly`.
-- **AC-3.** **Given** una herramienta con `readOnlyHint: false` y `destructiveHint: false` explícito **When** se clasifica **Then** es `Normal`.
-- **AC-4.** **Given** cualquier otra combinación (por ejemplo, solo `readOnlyHint: false`, o `destructiveHint: true`) **When** se clasifica **Then** es `Destructive`.
-- **AC-5.** **Given** cada clasificación **When** `Domain.ProposedPolicy` la evalúa **Then** solo lectura → permitir, destructiva → pedir aprobación, normal → permitir y sin anotar → pedir aprobación (FR-7).
-- **AC-6.** **Given** un servidor registrado **When** se pide `GET /api/servers/{id}` **Then** devuelve sus herramientas activas con `description`, `classification`, `classificationSource` y la política efectiva con `policySource` (`Proposed` mientras no haya ajustes).
-- **AC-7.** **Given** el servidor de ejemplo **When** el administrador abre `/servers/{id}` **Then** ve `list_tasks` «solo lectura · permitir · Propuesta», `delete_task` «destructiva · pedir aprobación · Propuesta» y `edit_task` «sin anotar · pedir aprobación · Propuesta», y «Credencial guardada» sin el valor.
-- **AC-8.** **Given** un `id` que no existe **When** se abre el servidor **Then** la API responde `404 server_not_found` y el panel muestra «No existe este servidor» con enlace a la lista.
-- **AC-9.** **Given** un usuario sin el rol de administrador **When** pide el servidor **Then** recibe `403` (FR-2).
+- **AC-1.** **Given** cada clasificación **When** `Domain.ProposedPolicy` la evalúa **Then** solo lectura → permitir, destructiva → pedir aprobación, normal → permitir y sin anotar → pedir aprobación (FR-7).
+- **AC-2.** **Given** un servidor registrado **When** se pide `GET /api/servers/{id}` **Then** devuelve sus herramientas activas con `description`, `classification`, `classificationSource` y la política efectiva con `policySource` (`Proposed` mientras no haya ajustes).
+- **AC-3.** **Given** el servidor de ejemplo **When** el administrador abre `/servers/{id}` **Then** ve `list_tasks` «solo lectura · permitir · Propuesta», `delete_task` «destructiva · pedir aprobación · Propuesta» y `edit_task` «sin anotar · pedir aprobación · Propuesta», y «Credencial guardada» sin el valor.
+- **AC-4.** **Given** un `id` que no existe **When** se abre el servidor **Then** la API responde `404 server_not_found` y el panel muestra «No existe este servidor» con enlace a la lista.
+- **AC-5.** **Given** un usuario sin el rol de administrador **When** pide el servidor **Then** recibe `403` (FR-2).
 
 ### Story 1.3: Volver a leer las herramientas
 
