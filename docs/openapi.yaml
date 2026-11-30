@@ -128,8 +128,9 @@ paths:
         '422':
           description: |
             La gateway no pudo conectar con el servidor (`server_unreachable`)
-            o el servidor no responde como servidor MCP (`not_an_mcp_server`).
-            Siempre lleva `reason` y `reasonDesc`.
+            o el servidor no responde como servidor MCP (`not_an_mcp_server`),
+            y entonces lleva `reason` y `reasonDesc`; o el servidor responde
+            401 o 403 a la credencial (`server_credential_rejected`), sin `reason`.
           content:
             application/problem+json:
               schema:
@@ -689,9 +690,9 @@ components:
       x-enum-varnames: [GoalDeclared, CallReceived, PolicyApplied, VerdictIssued, CallHeld, CallApproved, CallRejected, CallExpired, CallCancelledByAgent, CallAbandoned, ToolResponded, ErrorReturned]
     ErrorCode:
       type: integer
-      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable, ServerHttpError]
+      enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+      x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable, ServerHttpError, ServerCredentialRejected]
     ConnectionFailureReason:
       type: integer
-      enum: [1, 2, 3, 4, 5, 6, 7, 8]
-      x-enum-varnames: [Timeout, ConnectionRefused, DnsFailure, TlsFailure, Unauthorized, HttpError, Protocol, Other]
+      enum: [1, 2, 3, 4, 5, 6, 7]
+      x-enum-varnames: [Timeout, ConnectionRefused, DnsFailure, TlsFailure, HttpError, Protocol, Other]
