@@ -55,7 +55,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 ## Reglas
 
 - **`main` no lleva código hasta el 4 de diciembre**: solo documentación (`docs/`, `_bmad-output/`, `README.md`, `Prompts.md`) y la configuración del arnés (`.claude/`, `.githooks/`, `_bmad/`). El código de la prueba de concepto va en `poc/pasarela`, en `poc/`, y se fusiona después de la entrega 1.
-- **Nunca se abre una pull request**, y menos contra el repo de LIDR. La entrega es una rama más el Typeform.
+- **Pull requests:** la entrega es una rama más el Typeform, nunca una pull request, y nunca se abre una contra el repo de LIDR. Hasta la entrega 1, todo se integra en local sin pull request. **Desde la entrega 2, cada historia se integra en `main` con una pull request interna** (de su rama a `main` de este repo), revisada antes de fusionar; son las que documenta la sección 7 de la plantilla. La documentación y el arnés pueden seguir integrándose en local.
 - **Nada de secretos** en el repo: solo `.env.example` con valores de prueba.
 - **Todo en español**: documentos, commits, Issues y comentarios en el código.
 - **BMAD no se usa en la prueba de concepto**, que se hace en vibe coding. BMAD empieza en la sesión 3 (brief y PRD), partiendo de `docs/entrada-bmad.md`.
@@ -65,9 +65,9 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 
 ## Ramas
 
-Formato: `main`, `feature/entrega-N-fp` (la de LIDR) o `<tipo>/<slug-en-kebab-case>`, con el número de Issue opcional al principio del slug: `feature/12-registrar-servidor`, `fix/34-timeout-espera`, `docs/arquitectura`. Los tipos permitidos están en `.githooks/convenciones.py`.
+Formato: `main`, `feature/entrega-N-fp` y `final-project-fp` (las de LIDR; la final, sin `feature/`) o `<tipo>/<slug-en-kebab-case>`, con el número de Issue opcional al principio del slug: `feature/12-registrar-servidor`, `fix/34-timeout-espera`, `docs/arquitectura`. Los tipos permitidos están en `.githooks/convenciones.py`.
 
-**No se commitea directamente en `main`.** Cada cambio va en una rama (`docs/...`, `chore/...`) y se integra en `main` con `git merge --no-ff <rama>` en local, sin pull request. Los merges sí se permiten en `main`; los commits, no.
+**No se commitea directamente en `main`.** Cada cambio va en una rama (`docs/...`, `chore/...`) y se integra en `main` con `git merge --no-ff <rama>` en local, o, desde la entrega 2 y para las historias, con una pull request interna fusionada con commit de merge (ver «Reglas»). Los merges sí se permiten en `main`; los commits, no.
 
 ## Commits
 
