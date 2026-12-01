@@ -17,7 +17,7 @@ El TFM es el proyecto final del curso AI4Devs de LIDR. La propuesta es Holdpoint
 La entrega 1 es solo documentación, sin código:
 
 - Va en dos ficheros del repo: `README.md` (ficha, descripción, arquitectura, modelo de datos, API, historias de usuario, tickets y stack) y `Prompts.md` (registro del uso de la IA).
-- Se entrega con la rama `feature/entrega-1-fp` y el Typeform. No se abre ninguna pull request.
+- Se entrega con la rama `feature/entrega-1-fpg` y el Typeform. No se abre ninguna pull request.
 - La revisión valora el problema y el caso de uso, que el MVP sea viable, la coherencia entre arquitectura, modelo de datos, API y tickets, y el uso de la IA en al menos 4 de las 6 fases del ciclo de vida.
 - Las reglas completas están en las lecciones 1 y 2 del curso. Si algo choca, manda la lección 1.
 
@@ -115,7 +115,7 @@ Se ejecuta al final de la sesión 1, de la prueba de concepto, del brief y el PR
 | 28-29 nov | 5. BMAD: arquitectura | Componentes, modelo de datos, API y stack. Si no detalla el modelo de datos o la API, se completan en `docs/` |
 | 29-30 nov | 6. BMAD: épicas e historias, y tickets en GitHub Issues | Épica 0 (base) y una épica por historia imprescindible; comprobación de readiness de BMAD **antes** de crear los Issues; Issues de épica, historia y ticket por capa (backend, frontend y bd) |
 | 1-2 dic | 7. Coherencia y README | `README.md` compuesto y `Prompts.md` al día |
-| 3 dic | 8. Entrega | Rama `feature/entrega-1-fp` desde `main` y Typeform |
+| 3 dic | 8. Entrega | Rama `feature/entrega-1-fpg` desde `main` y Typeform |
 | Desde el 4 dic | Entrega 2 (fecha por confirmar) | Fusionar `poc/pasarela` en `main`. Corte mínimo: validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, CI, acceso y roles, servidor de ejemplo y épica 1 (registrar un servidor) de extremo a extremo; el resto del esqueleto entra con la primera historia que lo usa (PRD, §7.1) |
 
 **Contenido de `docs/entrada-bmad.md`.** Lo redacta el agente de la sesión 2 como entrada del brief: resumen de la visión, resultados de la prueba de concepto y limitaciones encontradas (SDK, tiempos de espera), alcance y fuera de alcance del MVP, las cinco historias, las reglas de «Alcance y calendario» y lo que exige la entrega 1 (modelo de datos, API y tickets de backend, frontend y base de datos). Se guarda en `main`, porque es documentación y BMAD trabaja allí.
@@ -151,5 +151,5 @@ Recoge el análisis previo hecho en claude.ai, en el proyecto «ai4devs -TFM», 
 - [ ] `Prompts.md` con herramientas, modelos, contexto avanzado, prompts clave y criterio humano
 - [ ] IA usada o prevista en al menos 4 de las 6 fases: análisis, diseño, implementación, pruebas, despliegue y mantenimiento
 - [ ] Arquitectura, modelo de datos, API y tickets coherentes entre sí
-- [ ] Rama `feature/entrega-1-fp` sin código
+- [ ] Rama `feature/entrega-1-fpg` sin código
 - [ ] Typeform enviado con el correo del calendario de formación y el enlace directo a la rama

@@ -14,7 +14,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | 24-25 nov | Prueba de concepto en `poc/pasarela` |
 | 26 nov | Decisión: seguir con Holdpoint o cambiar de propuesta |
 | 26 nov-2 dic | Documentación de la entrega 1 con BMAD |
-| 3 dic | Rama `feature/entrega-1-fp` y Typeform |
+| 3 dic | Rama `feature/entrega-1-fpg` y Typeform |
 | 4 dic | Fecha límite de la entrega 1 |
 
 1. **El alcance es el de la visión, concretado en el PRD, que manda:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco.
@@ -65,7 +65,7 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 
 ## Ramas
 
-Formato: `main`, `feature/entrega-N-fp` y `final-project-fp` (las de LIDR; la final, sin `feature/`) o `<tipo>/<slug-en-kebab-case>`, con el número de Issue opcional al principio del slug: `feature/12-registrar-servidor`, `fix/34-timeout-espera`, `docs/arquitectura`. Los tipos permitidos están en `.githooks/convenciones.py`.
+Formato: `main`, `feature/entrega-N-fpg` y `final-project-fpg` (las de LIDR; la final, sin `feature/`) o `<tipo>/<slug-en-kebab-case>`, con el número de Issue opcional al principio del slug: `feature/12-registrar-servidor`, `fix/34-timeout-espera`, `docs/arquitectura`. Los tipos permitidos están en `.githooks/convenciones.py`.
 
 **No se commitea directamente en `main`.** Cada cambio va en una rama (`docs/...`, `chore/...`) y se integra en `main` con `git merge --no-ff <rama>` en local, o, desde la entrega 2 y para las historias, con una pull request interna fusionada con commit de merge (ver «Reglas»). Los merges sí se permiten en `main`; los commits, no.
 
