@@ -7,7 +7,7 @@ paradigm: 'Servicios distribuidos con base de datos compartida y un único escri
 scope: 'MVP de Holdpoint: gateway MCP, bff del panel, supervisor, panel y servidor de ejemplo (FR-1 a FR-23, NFR-1 a NFR-5)'
 status: final
 created: '2026-11-28'
-updated: '2026-11-30'
+updated: '2026-12-01'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5]
 sources:
   - ../../prds/prd-holdpoint-2026-11-26/prd.md
@@ -304,7 +304,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
     1. **Al compilar.** El bff escribe el documento en cada `dotnet build` (`Microsoft.Extensions.ApiDescription.Server`), así que `git status` muestra el cambio en cuanto se produce, venga del bff o de `Domain`.
     2. **Hook `pre-commit` de git** (`.githooks/`). Si el commit incluye cambios en `src/Holdpoint.Bff/` o `src/Holdpoint.Domain/` y `docs/openapi.yaml` tiene cambios sin añadir, rechaza el commit con «El contrato OpenAPI ha cambiado: revísalo y añádelo». Nunca añade el fichero por su cuenta.
     3. **Prueba de contrato** en `Holdpoint.Bff.Tests`, también en CI. Levanta el bff en memoria, pide el documento y lo compara con `docs/openapi.yaml`; si difieren, falla. Con `HP_UPDATE_OPENAPI=1` lo reescribe. Es la garantía: cubre los clones sin hooks y los commits con `--no-verify`.
-  - **Transición.** Hasta la entrega 2, `docs/openapi.yaml` está escrito a mano con los tres endpoints principales y es el objetivo. La historia que los implemente acepta el primer documento generado solo si coincide en esos endpoints; cada diferencia se resuelve cambiando el código o el contrato a conciencia. El hook y la prueba llegan con el primer endpoint.
+  - **Transición.** El objetivo de los tres endpoints principales está escrito a mano en `docs/openapi-objetivo.yaml`, que no se genera ni lo compara la prueba de contrato. Desde la historia 0.5, `docs/openapi.yaml` lo genera el bff. Cada historia que implementa uno de esos endpoints acepta el documento generado solo si coincide con el objetivo en su endpoint; cada diferencia se resuelve cambiando el código o el contrato a conciencia. El hook y la prueba llegan con el primer endpoint.
   - **[docs/api.md](../../../../docs/api.md).** Cuando exista el documento generado, su parte REST se queda en la lista de rutas y roles y remite a `docs/openapi.yaml` para cuerpos y respuestas. MCP, tiempo real e internas siguen allí, porque no son REST.
 
 ### AD-21 — El bff, backend exclusivo del panel, en capas

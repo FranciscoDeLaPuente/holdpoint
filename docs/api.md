@@ -231,7 +231,7 @@ El bff la llama en `HP_GATEWAY_INTERNAL_URL` y la espera `HP_BFF_GATEWAY_TIMEOUT
 
 | Método y ruta | Cuerpo → respuesta |
 | --- | --- |
-| `POST /internal/servers` | `{ name, url, credential }` → `201 { id }`. `422` con `code` y `reason` si no conecta o no es MCP; `409 server_name_taken` o `tool_conflict` |
+| `POST /internal/servers` | `{ name, url, credential }` → `201 { id }`. `422` con `code` y `reason` si no conecta o no es MCP, y `422 server_credential_rejected`, sin `reason`, si el servidor responde `401` o `403` a la credencial; `409 server_name_taken` o `tool_conflict` |
 | `POST /internal/servers/{id}/refresh` | → `{ added: [name], retired: [name], changed: [name] }`. Los mismos errores, más `404 server_not_found` |
 
 ### Supervisor
