@@ -451,20 +451,492 @@ Todavía no hay código, así que no hay pruebas ejecutadas. La estrategia está
 
 ## 3. Modelo de Datos
 
+El modelo completo, con cada columna, sus índices, las transiciones de estado y la forma de cada evento, está en [docs/modelo-datos.md](docs/modelo-datos.md). Base de datos: PostgreSQL 18. Convenciones comunes a todas las tablas:
+
+- **Identificadores** UUID v7, salvo `session_events.seq` (`bigint` de identidad, que da el orden del registro) y `settings.id` (`int`, siempre `1`).
+- **Claves foráneas** con el nombre de la tabla a la que apuntan más `_id` (`sessions_id` apunta a `sessions`) y `ON DELETE RESTRICT`: el MVP no borra servidores, herramientas ni sesiones, y el registro de eventos nunca se borra.
+- **Enumerados** como `smallint`, empezando en 1, con un `CHECK` del rango válido. Su única definición está en `Holdpoint.Domain`.
+- **Fechas** en UTC (`timestamptz`), puestas siempre por PostgreSQL con `clock_timestamp()`.
+- **Usuarios y agentes no están en la base de datos:** vienen de la configuración. Las columnas que dicen quién hizo algo (`decided_by`, `granted_by`, `updated_by`, `actor`) guardan su nombre visible en ese momento.
+- **Esquema, roles y permisos** solo en las migraciones SQL de `db/migrations/`. Cada tabla tiene un único servicio que escribe en ella, y PostgreSQL lo impone con un rol por servicio (`hp_gateway`, `hp_bff`).
+
 ### **3.1. Diagrama del modelo de datos:**
 
-> Recomendamos usar mermaid para el modelo de datos, y utilizar todos los parámetros que permite la sintaxis para dar el máximo detalle, por ejemplo las claves primarias y foráneas.
+```mermaid
+erDiagram
+  servers ||--o{ tools : "servers_id"
+  tools ||--o| tool_settings : "tools_id"
+  sessions ||--o{ tool_calls : "sessions_id"
+  tools ||--o{ tool_calls : "tools_id"
+  tool_calls ||--o| held_calls : "tool_calls_id"
+  sessions ||--o{ session_grants : "sessions_id"
+  tools ||--o{ session_grants : "tools_id"
+  held_calls ||--o| session_grants : "held_calls_id"
+  sessions ||--o{ session_events : "sessions_id"
+  tool_calls |o--o{ session_events : "tool_calls_id"
 
+  servers {
+    uuid id PK
+    text name UK "not null, collation ci_ai, max 100"
+    text url "not null, max 2048"
+    bytea credential_encrypted "not null, AES-GCM"
+    timestamptz created_at "not null"
+    timestamptz tools_read_at "not null"
+  }
+  tools {
+    uuid id PK
+    uuid servers_id FK "not null"
+    text name "not null, UK con servers_id y UK parcial si is_active"
+    text description "null"
+    jsonb input_schema "not null"
+    jsonb annotations "null"
+    smallint derived_classification "not null"
+    bool is_active "not null, CHECK is_active = (retired_at IS NULL)"
+    timestamptz discovered_at "not null"
+    timestamptz retired_at "null"
+  }
+  tool_settings {
+    uuid tools_id PK, FK
+    smallint classification_override "null"
+    smallint policy_override "null"
+    text updated_by "not null"
+    timestamptz updated_at "not null"
+  }
+  settings {
+    int id PK "CHECK id = 1"
+    int max_wait_minutes "not null, default 5, CHECK 1 a 30"
+    text updated_by "null"
+    timestamptz updated_at "not null"
+  }
+  sessions {
+    uuid id PK
+    smallint kind "not null, Declared o Implicit"
+    text agent_name "not null, UK parcial si Implicit"
+    text current_goal "null, CHECK solo en Declared, max 1000"
+    timestamptz started_at "not null"
+    timestamptz last_activity_at "not null"
+  }
+  tool_calls {
+    uuid id PK
+    uuid sessions_id FK "not null"
+    uuid tools_id FK "not null"
+    jsonb arguments_redacted "not null"
+    text goal_applied "null"
+    smallint classification_applied "not null"
+    smallint policy_applied "not null"
+    smallint policy_source "not null"
+    bool session_grant_applied "not null"
+    smallint verdict "null"
+    text verdict_explanation "null, max 300"
+    smallint outcome "not null, default InProgress"
+    timestamptz received_at "not null"
+    timestamptz forwarded_at "null"
+    timestamptz lease_until "null"
+    timestamptz completed_at "null"
+  }
+  held_calls {
+    uuid tool_calls_id PK, FK
+    smallint status "not null, default Pending"
+    timestamptz held_at "not null"
+    timestamptz expires_at "not null, CHECK > held_at"
+    timestamptz lease_until "not null"
+    text decided_by "null"
+    timestamptz decided_at "null"
+    text rejection_reason "null, max 500"
+    bool session_grant "not null"
+  }
+  session_grants {
+    uuid id PK
+    uuid sessions_id FK "not null, UK con tools_id"
+    uuid tools_id FK "not null"
+    uuid held_calls_id FK "not null"
+    text granted_by "not null"
+    timestamptz granted_at "not null"
+  }
+  session_events {
+    bigint seq PK "identity"
+    uuid id UK "not null"
+    uuid sessions_id FK "not null"
+    uuid tool_calls_id FK "null"
+    smallint type "not null"
+    text actor "not null"
+    jsonb payload "not null"
+    timestamptz occurred_at "not null"
+  }
+  data_protection_keys {
+    uuid id PK
+    text friendly_name UK "not null"
+    text xml "not null"
+    timestamptz created_at "not null"
+  }
+```
+
+`schema_versions`, la tabla con la que DbUp anota las migraciones aplicadas, no aparece porque no es del dominio.
 
 ### **3.2. Descripción de entidades principales:**
 
-> Recuerda incluir el máximo detalle de cada entidad, como el nombre y tipo de cada atributo, descripción breve si procede, claves primarias y foráneas, relaciones y tipo de relación, restricciones (unique, not null…), etc.
+| Entidad | Qué representa | Claves y relaciones | Restricciones principales | Escribe |
+| --- | --- | --- | --- | --- |
+| `servers` | Servidor MCP registrado (FR-3) | PK `id`. 1 a 0..n con `tools` | `name` único sin distinguir mayúsculas ni acentos (intercalación ICU `ci_ai`: «Gestor» = «géstor»), 100 caracteres; `url` de 2048 como máximo; `credential_encrypted` cifrada con AES-GCM, que el rol del bff no puede leer | gateway |
+| `tools` | Herramienta tal como la declara el servidor (FR-4, FR-5) | PK `id`; FK `servers_id` → `servers`. 1 a 0..1 con `tool_settings`, 1 a 0..n con `tool_calls` y `session_grants` | Único (`servers_id`, `name`) y único parcial (`name`) `WHERE is_active`: dos servidores activos no pueden ofrecer la misma herramienta. `derived_classification` sale de las anotaciones; una herramienta que el servidor ya no ofrece se retira (`is_active = false`), no se borra | gateway |
+| `tool_settings` | Lo que el administrador cambia de una herramienta (FR-6, FR-8); solo hay fila si cambió algo | PK y FK `tools_id` → `tools` (1 a 0..1) | `classification_override` y `policy_override` admiten `NULL`: sin valor, vale la clasificación derivada y la política propuesta, que se calcula y no se guarda | bff |
+| `settings` | Ajustes generales: la espera máxima (FR-16) | PK `id` | Una sola fila (`CHECK id = 1`), creada por la migración; `max_wait_minutes` de 1 a 30, 5 por defecto | bff |
+| `sessions` | Sesión de un agente (FR-9, FR-10) | PK `id`, que es el `holdpoint_session` que devuelve `declare_goal`. 1 a 0..n con `tool_calls`, `session_grants` y `session_events` | `kind`: `Declared` (la abre `declare_goal`) o `Implicit` (sin objetivo, una por agente: único parcial sobre `agent_name`). `current_goal` obligatorio en las declaradas y nulo en las implícitas (`CHECK`) | gateway |
+| `tool_calls` | Cada llamada a una herramienta y cómo terminó | PK `id`; FK `sessions_id` → `sessions` y `tools_id` → `tools`. 1 a 0..1 con `held_calls` | Guarda los valores con los que se decidió (objetivo, clasificación, política, veredicto), con los argumentos ya ocultos. `outcome` empieza en `InProgress` y termina en uno de siete finales (`Forwarded`, `Blocked`, `Rejected`, `Expired`…); varios `CHECK` atan `forwarded_at`, `lease_until` y `completed_at` al `outcome` | gateway |
+| `held_calls` | Llamada retenida, a la espera de una persona (FR-13 a FR-17) | PK y FK `tool_calls_id` → `tool_calls` (1 a 0..1). 1 a 0..1 con `session_grants` | `status`: `Pending` → `Approved`, `Rejected`, `Expired` o `CancelledByAgent`, todos finales. `CHECK`: `decided_by` solo en aprobadas o rechazadas, `rejection_reason` (500 caracteres) solo en rechazadas, `expires_at > held_at` | gateway inserta; los dos cambian el estado, solo con `UPDATE` condicionados |
+| `session_grants` | Permiso de sesión: la herramienta queda permitida el resto de la sesión (FR-15) | PK `id`; FK `sessions_id`, `tools_id` y `held_calls_id` (la aprobación que lo concedió) | Único (`sessions_id`, `tools_id`): un permiso por sesión y herramienta | bff |
+| `session_events` | Registro de eventos de la sesión, de solo inserción (FR-21, FR-23) | PK `seq` (identidad, da el orden); `id` único; FK `sessions_id` → `sessions` y `tool_calls_id` → `tool_calls` (nula en `GoalDeclared`) | Ningún rol tiene `UPDATE` ni `DELETE`. `type` es uno de 12 eventos (`GoalDeclared`, `CallReceived`, `PolicyApplied`, `VerdictIssued`, `CallHeld`, `CallApproved`, `CallRejected`…), y `payload` (`jsonb`) lleva los datos de cada tipo | los dos, solo insertan |
+| `data_protection_keys` | Claves con las que el bff firma la cookie del panel, para que sobrevivan a los reinicios | PK `id` | `friendly_name` único | bff |
+
+**Enumerados.** `Classification` (`ReadOnly`, `Normal`, `Destructive`, `Unannotated`), `Policy` (`Allow`, `Block`, `RequireApproval`), `Verdict` (`Fits`, `DoesNotFit`, `Unavailable`), `HeldCallStatus`, `CallOutcome`, `SessionEventType` y otros seis. El número de cada valor está en [docs/modelo-datos.md](docs/modelo-datos.md#enumerados).
+
+**Cómo encaja con las historias.** El alta de un servidor (historia 1) escribe `servers` y `tools` en una sola transacción. Cada llamada del agente crea su `tool_calls` y sus eventos; si se retiene, una `held_calls` (historia 3). Al aprobar, el bff cambia el estado de `held_calls` e inserta `CallApproved`, y, con permiso de sesión, una `session_grants`. Recorrer una sesión (historia 5) es leer `session_events` por `sessions_id` en el orden de `seq`.
 
 ---
 
 ## 4. Especificación de la API
 
-> Si tu backend se comunica a través de API, describe los endpoints principales (máximo 3) en formato OpenAPI. Opcionalmente puedes añadir un ejemplo de petición y de respuesta para mayor claridad
+Holdpoint tiene tres superficies: el **MCP de la gateway**, que usan los agentes (con la herramienta propia `declare_goal`); la **API REST del bff**, que usa solo el panel, más su hub de tiempo real (SignalR); y las **API internas** entre servicios. El contrato completo de las tres está en [docs/api.md](docs/api.md).
+
+Estos son los tres endpoints principales de la API REST, uno por cada historia que recorre el flujo: registrar un servidor (historia 1), aprobar una llamada retenida (historia 3) y recorrer una sesión (historia 5). El OpenAPI 3.1 de abajo es un extracto del objetivo escrito a mano, [docs/openapi-objetivo.yaml](docs/openapi-objetivo.yaml), que tiene además todas las respuestas de error con su ejemplo. Desde la entrega 2, el contrato lo genera el código del bff al compilar ([AD-20](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-20--el-código-genera-el-contrato-openapi)) y cada historia comprueba que coincide con el objetivo en su endpoint.
+
+Convenciones: JSON en camelCase, fechas ISO 8601 en UTC, enumerados como números (con su nombre en `x-enum-varnames`) y errores como `ProblemDetails` (RFC 9457) con un `code` numérico estable y su texto `codeDesc`. Todos los endpoints exigen la cookie de sesión del panel y un rol: sin sesión responden `401`, y sin el rol, `403`.
+
+```yaml
+openapi: 3.1.0
+info:
+  title: Holdpoint, API REST del panel
+  version: 0.1.0
+servers:
+  - url: http://localhost:8081   # nginx del panel hace de proxy de /api hacia el bff
+security:
+  - panelCookie: []
+
+paths:
+  /api/servers:
+    post:
+      operationId: registerServer
+      summary: Registrar un servidor MCP
+      description: |
+        Rol: administrador (FR-3). El bff reenvía el alta a la gateway, que se
+        conecta al servidor, lee sus herramientas, las clasifica y lo guarda
+        todo en una transacción. Si algo falla, no se guarda nada. La
+        credencial se cifra en la gateway y nunca vuelve en una respuesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterServerRequest' }
+      responses:
+        '201':
+          description: Servidor registrado, con sus herramientas activas
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Server' }
+        '400': { $ref: '#/components/responses/Problem' }  # invalid_request
+        '401': { $ref: '#/components/responses/Problem' }  # unauthenticated
+        '403': { $ref: '#/components/responses/Problem' }  # forbidden
+        '409': { $ref: '#/components/responses/Problem' }  # server_name_taken, tool_conflict
+        '422': { $ref: '#/components/responses/Problem' }  # server_unreachable, not_an_mcp_server, server_credential_rejected
+        '503': { $ref: '#/components/responses/Problem' }  # gateway_unavailable
+
+  /api/calls/{id}/approve:
+    post:
+      operationId: approveCall
+      summary: Aprobar una llamada retenida
+      description: |
+        Rol: responsable (FR-14). Pasa la llamada de Pending a Approved con un
+        UPDATE condicionado: solo si sigue pendiente, en plazo y con el agente
+        esperando. Si dos responsables deciden a la vez, gana el primero y el
+        segundo recibe 409 con el estado real. Con sessionGrant, la herramienta
+        queda permitida el resto de la sesión (FR-15). Después, la gateway
+        reenvía la llamada al servidor; esta respuesta no espera al resultado.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApproveCallRequest' }
+      responses:
+        '200':
+          description: Llamada aprobada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeldCallResponse' }
+        '400': { $ref: '#/components/responses/Problem' }  # invalid_request
+        '401': { $ref: '#/components/responses/Problem' }  # unauthenticated
+        '403': { $ref: '#/components/responses/Problem' }  # forbidden
+        '404': { $ref: '#/components/responses/Problem' }  # call_not_found
+        '409':                                             # already_resolved
+          description: Ya no está pendiente; item trae su estado real
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ProblemDetails' }
+                  - { $ref: '#/components/schemas/HeldCallResponse' }
+
+  /api/sessions/{id}/events:
+    get:
+      operationId: listSessionEvents
+      summary: Recorrer una sesión evento a evento
+      description: |
+        Rol: auditor o responsable (FR-23). Devuelve el registro de eventos de
+        la sesión, de solo inserción, en el orden de seq, con los argumentos
+        sensibles ya ocultos.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Eventos de la sesión, en orden
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SessionEvent' }
+        '401': { $ref: '#/components/responses/Problem' }  # unauthenticated
+        '403': { $ref: '#/components/responses/Problem' }  # forbidden
+        '404': { $ref: '#/components/responses/Problem' }  # session_not_found
+
+components:
+  securitySchemes:
+    panelCookie: { type: apiKey, in: cookie, name: .Holdpoint.Auth }
+  responses:
+    Problem:
+      description: Error con su código estable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    RegisterServerRequest:
+      type: object
+      required: [name, url, credential]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        url: { type: string, format: uri, maxLength: 2048 }
+        credential: { type: string, minLength: 1, maxLength: 4096, writeOnly: true }
+    Server:
+      type: object
+      required: [id, name, url, hasCredential, toolsReadAt, tools]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string, format: uri }
+        hasCredential: { type: boolean, const: true }
+        toolsReadAt: { type: string, format: date-time }
+        tools: { type: array, items: { $ref: '#/components/schemas/Tool' } }
+    Tool:
+      type: object
+      required: [id, name, description, classification, classificationSource, policy, policySource]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        classification: { type: integer, enum: [1, 2, 3, 4], x-enum-varnames: [ReadOnly, Normal, Destructive, Unannotated] }
+        classificationSource: { type: integer, enum: [1, 2], x-enum-varnames: [Derived, Manual] }
+        policy: { $ref: '#/components/schemas/Policy' }
+        policySource: { type: integer, enum: [1, 2], x-enum-varnames: [Proposed, Manual] }
+    ApproveCallRequest:
+      type: object
+      required: [sessionGrant]
+      additionalProperties: false
+      properties:
+        sessionGrant: { type: boolean }
+    HeldCallResponse:
+      type: object
+      required: [serverTime, item]
+      properties:
+        serverTime: { type: string, format: date-time }  # hora de PostgreSQL, para la cuenta atrás
+        item: { $ref: '#/components/schemas/HeldCall' }
+    HeldCall:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        agentName: { type: string }
+        goal: { type: [string, 'null'] }
+        tool: { type: string }
+        server: { type: string }
+        arguments: { type: object }                      # sensibles ocultos como "••••••"
+        policy: { $ref: '#/components/schemas/Policy' }
+        sessionGrantApplied: { type: boolean }
+        verdict:
+          type: object
+          required: [value, explanation]
+          properties:
+            value: { type: integer, enum: [1, 2, 3], x-enum-varnames: [Fits, DoesNotFit, Unavailable] }
+            explanation: { type: string, maxLength: 300 }
+        status: { type: integer, enum: [1, 2, 3, 4, 5], x-enum-varnames: [Pending, Approved, Rejected, Expired, CancelledByAgent] }
+        heldAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        decidedBy: { type: [string, 'null'] }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        rejectionReason: { type: [string, 'null'], maxLength: 500 }
+        sessionGrant: { type: boolean }
+    SessionEvent:
+      type: object
+      required: [seq, toolCallId, type, actor, payload, occurredAt]
+      properties:
+        seq: { type: integer, format: int64 }
+        toolCallId: { type: [string, 'null'], format: uuid }
+        type:
+          type: integer
+          enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+          x-enum-varnames: [GoalDeclared, CallReceived, PolicyApplied, VerdictIssued, CallHeld, CallApproved,
+                            CallRejected, CallExpired, CallCancelledByAgent, CallAbandoned, ToolResponded, ErrorReturned]
+        actor: { type: string }                          # agente, responsable o "system"
+        payload: { type: object }                        # forma por tipo en docs/modelo-datos.md
+        occurredAt: { type: string, format: date-time }
+    Policy: { type: integer, enum: [1, 2, 3], x-enum-varnames: [Allow, Block, RequireApproval] }
+    ProblemDetails:
+      type: object
+      required: [type, title, status, code, codeDesc]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: integer }                          # ErrorCode, en docs/api.md
+        codeDesc: { type: string }
+        reason: { type: integer }                        # ConnectionFailureReason, en los fallos de conexión
+        reasonDesc: { type: string }
+```
+
+### Ejemplos
+
+**Registrar el servidor de ejemplo** (UJ-1):
+
+```http
+POST /api/servers
+Content-Type: application/json
+
+{
+  "name": "gestor-tareas",
+  "url": "http://sample-server:8080/mcp",
+  "credential": "prueba-token-servidor-ejemplo"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Location: /api/servers/0193f0a2-7c1e-7d3a-9b2e-5f4c3a2b1c0d
+Content-Type: application/json
+
+{
+  "id": "0193f0a2-7c1e-7d3a-9b2e-5f4c3a2b1c0d",
+  "name": "gestor-tareas",
+  "url": "http://sample-server:8080/mcp",
+  "hasCredential": true,
+  "toolsReadAt": "2026-12-10T09:15:02.481Z",
+  "tools": [
+    { "id": "0193f0a2-7c20-7aa1-8c3d-1e2f3a4b5c6d", "name": "list_tasks", "description": "Lista las tareas existentes",
+      "classification": 1, "classificationSource": 1, "policy": 1, "policySource": 1 },
+    { "id": "0193f0a2-7c21-7bb2-9d4e-2f3a4b5c6d7e", "name": "delete_task", "description": "Borra una tarea por su id",
+      "classification": 3, "classificationSource": 1, "policy": 3, "policySource": 1 },
+    { "id": "0193f0a2-7c22-7cc3-ae5f-3a4b5c6d7e8f", "name": "edit_task", "description": "Cambia el título o la fecha de una tarea",
+      "classification": 4, "classificationSource": 1, "policy": 3, "policySource": 1 }
+  ]
+}
+```
+
+`list_tasks` es de solo lectura (1) y se propone permitir (1); `delete_task`, destructiva (3), y `edit_task`, sin anotar (4), se proponen con «pedir aprobación» (3). La credencial no vuelve: solo `hasCredential: true`. Si el servidor no responde en 10 s:
+
+```http
+HTTP/1.1 422 Unprocessable Entity
+Content-Type: application/problem+json
+
+{
+  "type": "about:blank",
+  "title": "No se pudo conectar con el servidor",
+  "status": 422,
+  "code": 2,
+  "codeDesc": "server_unreachable",
+  "reason": 1,
+  "reasonDesc": "timeout",
+  "detail": "Timeout after 10 s connecting to http://sample-server:8080/mcp"
+}
+```
+
+**Aprobar un borrado retenido** (UJ-2), sin permiso de sesión:
+
+```http
+POST /api/calls/0193f0b4-5e6f-7a8b-9c0d-1e2f3a4b5c6d/approve
+Content-Type: application/json
+
+{ "sessionGrant": false }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "serverTime": "2026-12-10T09:21:40.112Z",
+  "item": {
+    "id": "0193f0b4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "sessionId": "0193f0ac-1111-7222-8333-444455556666",
+    "agentName": "claude-code-dev",
+    "goal": "Limpia las tareas duplicadas del proyecto",
+    "tool": "delete_task",
+    "server": "gestor-tareas",
+    "arguments": { "id": 491 },
+    "policy": 3,
+    "sessionGrantApplied": false,
+    "verdict": { "value": 1, "explanation": "Encaja con el objetivo. Borra una tarea marcada como duplicada." },
+    "status": 2,
+    "heldAt": "2026-12-10T09:19:58.004Z",
+    "expiresAt": "2026-12-10T09:24:58.004Z",
+    "decidedBy": "Lucía",
+    "decidedAt": "2026-12-10T09:21:40.098Z",
+    "rejectionReason": null,
+    "sessionGrant": false
+  }
+}
+```
+
+Si otro responsable ya la había decidido, la respuesta es `409` con `code` 11 (`already_resolved`) y el mismo `item` con su estado real, para que el panel muestre «Ya la resolvió…».
+
+**Recorrer una sesión** (UJ-4). Aquí, el objetivo declarado y un borrado que Lucía rechazó:
+
+```http
+GET /api/sessions/0193f0ad-0000-7111-8222-333344445555/events
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[
+  { "seq": 1041, "toolCallId": null, "type": 1, "actor": "claude-code-dev",
+    "payload": { "goal": "Limpia las tareas duplicadas del proyecto", "previousGoal": null },
+    "occurredAt": "2026-12-10T09:18:30.220Z" },
+  { "seq": 1047, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 2, "actor": "claude-code-dev",
+    "payload": { "tool": "delete_task", "server": "gestor-tareas", "arguments": { "id": 482 },
+                 "goal": "Limpia las tareas duplicadas del proyecto" },
+    "occurredAt": "2026-12-10T09:19:57.950Z" },
+  { "seq": 1048, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 3, "actor": "system",
+    "payload": { "classification": 3, "policy": 3, "policySource": 1, "sessionGrantApplied": false },
+    "occurredAt": "2026-12-10T09:19:57.951Z" },
+  { "seq": 1049, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 4, "actor": "system",
+    "payload": { "verdict": 1, "explanation": "Encaja con el objetivo. Borra una tarea marcada como duplicada." },
+    "occurredAt": "2026-12-10T09:19:58.003Z" },
+  { "seq": 1050, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 5, "actor": "system",
+    "payload": { "expiresAt": "2026-12-10T09:24:58.004Z" },
+    "occurredAt": "2026-12-10T09:19:58.004Z" },
+  { "seq": 1053, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 7, "actor": "Lucía",
+    "payload": { "reason": "No está duplicada, es de otro navegador" },
+    "occurredAt": "2026-12-10T09:21:39.870Z" },
+  { "seq": 1054, "toolCallId": "0193f0b1-1a2b-7c3d-8e4f-5a6b7c8d9e0f", "type": 12, "actor": "system",
+    "payload": { "code": 15, "message": "Rechazada por Lucía: No está duplicada, es de otro navegador" },
+    "occurredAt": "2026-12-10T09:21:39.902Z" }
+]
+```
+
+La secuencia se lee así: objetivo declarado (1), llamada recibida (2), política aplicada (3), veredicto del supervisor (4), llamada retenida (5), rechazo de Lucía (7) y el error que recibió el agente (12), con el motivo. Los huecos en `seq` son eventos de otras sesiones.
 
 ---
 
