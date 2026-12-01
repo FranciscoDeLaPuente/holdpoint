@@ -76,6 +76,8 @@ El MVP tiene cinco historias imprescindibles, cada una de extremo a extremo (pan
 | 4. Supervisor de intención | Veredicto «encaja» o «no encaja» con una explicación breve, en modo simulado (determinista, para pruebas y demo) o con un modelo local de Ollama. Si falla, el veredicto es «no disponible» y la llamada queda retenida | FR-18 a FR-20 |
 | 5. Reproducir una sesión | Registro de cada evento con los argumentos sensibles ocultos, lista de sesiones con su porcentaje de aprobación humana y línea de tiempo de cada sesión | FR-21 a FR-23 |
 
+La tabla agrupa los requisitos como el PRD (§4). En el reparto en épicas, el registro de eventos (FR-21) se construye en la épica 3, junto con la decisión sobre cada llamada, y la épica 5 lo lee (FR-22 y FR-23).
+
 **La regla de decisión** es el corazón de la pasarela ([PRD, §4.5](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#45-decisión-sobre-cada-llamada)), y se aplica en este orden:
 
 1. Si la política es **bloquear**, el agente recibe un error y la llamada no llega al servidor.
@@ -87,6 +89,13 @@ El MVP tiene cinco historias imprescindibles, cada una de extremo a extremo (pan
 **Recorridos.** El PRD los cuenta con un servidor de ejemplo, un gestor de tareas: Lucía registra el servidor y revisa las políticas propuestas (UJ-1); un agente al que se le pide «limpia las tareas duplicadas» intenta borrar una tarea y Lucía rechaza el borrado desde el panel mientras el agente espera (UJ-2); el supervisor retiene un cambio de fecha que la política permitiría, porque no encaja con el objetivo (UJ-3); y Jorge, el auditor, reconstruye la sesión al día siguiente (UJ-4).
 
 **Alcance.** Fuera del MVP quedan el transporte stdio, los recursos y prompts de MCP, OAuth y la gestión de usuarios, la separación por equipos, la nube y la alta disponibilidad, y la edición o baja de servidores. Las ideas que salieron durante la planificación sin entrar en el alcance están en las [líneas futuras](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#73-líneas-futuras): freno automático cuando un agente entra en bucle, hook de Claude Code, credenciales por usuario o torre local, entre otras. El reparto en épicas y el corte de la entrega 2 están en el [PRD, §7.1](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#71-dentro), y las métricas de éxito (SM-1 a SM-5), en el [§8](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#8-métricas-de-éxito).
+
+**Viabilidad y plan por entregas.** El MVP son 25 historias pequeñas en seis épicas (una base y una por historia imprescindible), y cada una se puede construir y probar por separado. Se reparte así:
+
+- **Entrega 2:** la base que conecta todas las piezas y el primer flujo de extremo a extremo. Incluye la validación con Claude Code de los dos supuestos de riesgo (la espera con progreso y el identificador de sesión), la solución con `Holdpoint.Domain` y CI, el compose con PostgreSQL y migraciones, el servidor de ejemplo, el acceso y los roles, y registrar un servidor (épica 1) desde el panel hasta la base de datos.
+- **Entrega final:** políticas (épica 2), aprobación en tiempo real (épica 3), supervisor (épica 4), reproducir una sesión (épica 5) y la configuración de ejemplo de Claude Code.
+
+Si el calendario aprieta, el PRD fija el orden de recorte ([§7.4](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#74-prioridad-y-recorte)): primero se simplifica la historia 5 (lista plana de eventos, sin línea de tiempo), después la 2 (políticas manuales, sin propuesta según el riesgo). La aprobación en tiempo real y el supervisor no se recortan, porque son el núcleo del producto.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
@@ -155,13 +164,13 @@ gitleaks version
 
 En otros sistemas, la [página de releases de gitleaks](https://github.com/gitleaks/gitleaks/releases) tiene los binarios y los paquetes.
 
-Los secretos solo viven en `.env`, que no se sube al repositorio. En el repositorio solo hay un `.env.example` con valores de prueba. Si gitleaks da un falso positivo, se marca con un comentario `gitleaks:allow` en esa línea. Si el falso positivo está en un fichero generado, o es un valor de prueba con el prefijo `prueba-`, se excluye en `.gitleaks.toml` explicando el motivo.
+Los secretos solo viven en `.env`, que no se sube al repositorio. En el repositorio solo habrá un `.env.example` con valores de prueba, que llega con el código en la entrega 2. Si gitleaks da un falso positivo, se marca con un comentario `gitleaks:allow` en esa línea. Si el falso positivo está en un fichero generado, o es un valor de prueba con el prefijo `prueba-`, se excluye en `.gitleaks.toml` explicando el motivo.
 
 **Si trabajas con Claude Code**, la configuración del proyecto (`.claude/settings.json`) ya impide que lea o edite `.env`, `*.pem` y `*.key`, y sus hooks aplican las mismas convenciones de ramas y commits.
 
 #### Desplegar Holdpoint con Docker Compose (desde la entrega 2)
 
-Todo el sistema (panel, bff, pasarela, supervisor, PostgreSQL, Redis, migraciones y servidor de ejemplo) arranca en un paso con Docker Compose y datos de prueba, sin cuentas externas (NFR-3, SM-4). Las imágenes se construyen en local a partir de los Dockerfiles del repositorio: no hay un registro de imágenes.
+Todo el sistema (panel, bff, pasarela, supervisor, PostgreSQL, Redis, migraciones y servidor de ejemplo) arranca en un paso con Docker Compose y datos de prueba, sin cuentas externas (NFR-3, SM-4). Estos pasos describen el sistema completo de la entrega final. Cada servicio entra en el compose con la primera historia que lo usa: en la entrega 2 estarán `postgres`, `migrations`, `sample-server`, `gateway`, `bff` y `panel`; `redis` llega con la aprobación en tiempo real (épica 3), y `supervisor`, con su perfil `ollama`, con la épica 4. Las imágenes se construyen en local a partir de los Dockerfiles del repositorio: no hay un registro de imágenes.
 
 **1. Instalar Docker con Compose.** En Linux, Docker Engine con el plugin de Docker Compose (versión 5.8.1 o posterior, la de la [tabla de stack](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#stack)), siguiendo la [guía oficial de Docker Engine](https://docs.docker.com/engine/install/). En Windows, [Docker Desktop](https://docs.docker.com/desktop/), que ya incluye Compose (NFR-4). Además, git. Para comprobarlo:
 
@@ -843,7 +852,7 @@ Content-Type: application/json
 }
 ```
 
-`list_tasks` es de solo lectura (1) y se propone permitir (1); `delete_task`, destructiva (3), y `edit_task`, sin anotar (4), se proponen con «pedir aprobación» (3). La credencial no vuelve: solo `hasCredential: true`. Si el servidor no responde en 10 s:
+El ejemplo es un extracto: muestra tres de las cinco herramientas del servidor de ejemplo (faltan `create_task` y `archive_task`). `list_tasks` es de solo lectura (1) y se propone permitir (1); `delete_task`, destructiva (3), y `edit_task`, sin anotar (4), se proponen con «pedir aprobación» (3). La credencial no vuelve: solo `hasCredential: true`. Si el servidor no responde en 10 s:
 
 ```http
 HTTP/1.1 422 Unprocessable Entity
@@ -942,7 +951,7 @@ La secuencia se lee así: objetivo declarado (1), llamada recibida (2), polític
 
 ## 5. Historias de Usuario
 
-Las historias salen del desglose de BMAD en [epics.md](_bmad-output/planning-artifacts/epics.md): seis épicas (una base y una por cada historia imprescindible del PRD) con 22 historias, cada una con su Issue en GitHub. Estas son tres de las principales, una por cada momento del flujo: registrar un servidor, decidir sobre una llamada retenida y auditar la sesión. Son las de los tres endpoints de la sección 4.
+Las historias salen del desglose de BMAD en [epics.md](_bmad-output/planning-artifacts/epics.md): seis épicas (una base y una por cada historia imprescindible del PRD) con 25 historias, cada una con su Issue en GitHub. Estas son tres de las principales, una por cada momento del flujo: registrar un servidor, decidir sobre una llamada retenida y auditar la sesión. Son las de los tres endpoints de la sección 4.
 
 Formato común: la cabecera dice el hito, los requisitos que cubre (`Covers`), las decisiones de arquitectura que la gobiernan (`AD`) y las capas que toca (un ticket por capa). La historia sigue el formato de BMAD (*As a / I want / So that*) y cada criterio de aceptación, *Given / When / Then*, es una prueba escrita antes del código por un subagente aislado (TDD).
 
@@ -1039,7 +1048,7 @@ So that explico qué hizo el agente, qué se decidió y quién lo decidió.
 
 ## 6. Tickets de Trabajo
 
-Cada historia se divide en un ticket por capa que toca (BD, Backend o Frontend), como sub-issues de su historia en GitHub: 47 tickets en total, visibles en el [Project «Holdpoint»](https://github.com/users/FranciscoDeLaPuente/projects/2). Los tres de abajo son los de la historia 1.1 (Registrar un servidor), así que encajan entre sí y con las secciones 3 y 4: el de BD crea las tablas `servers` y `tools`, el de Backend implementa `POST /api/servers` en el bff y en la gateway, y el de Frontend, las pantallas Servidores y Alta de servidor. Cada ticket lista los criterios de la historia que le tocan, con la parte que cubre entre paréntesis. Se reproducen tal cual están en GitHub.
+Cada historia se divide en un ticket por capa que toca (BD, Backend o Frontend), como sub-issues de su historia en GitHub: 46 tickets en total, visibles en el [Project «Holdpoint»](https://github.com/users/FranciscoDeLaPuente/projects/2). Los tres de abajo son los de la historia 1.1 (Registrar un servidor), así que encajan entre sí y con las secciones 3 y 4: el de BD crea las tablas `servers` y `tools`, el de Backend implementa `POST /api/servers` en el bff y en la gateway, y el de Frontend, las pantallas Servidores y Alta de servidor. Cada ticket lista los criterios de la historia que le tocan, con la parte que cubre entre paréntesis. Se reproducen tal cual están en GitHub.
 
 **Ticket 1**
 
