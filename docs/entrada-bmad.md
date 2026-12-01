@@ -99,7 +99,7 @@ Pendiente, aprobada, rechazada, caducada y **cancelada por el agente**. Los otro
 
 ## 5. Lo que exige la entrega 1
 
-Solo documentación, sin código, en la rama `feature/entrega-1-fp` (3 dic; fecha límite el 4 dic), más el Typeform. Sin pull request.
+Solo documentación, sin código, en la rama `feature/entrega-1-fpg` (3 dic; fecha límite el 4 dic), más el Typeform. Sin pull request.
 
 - **`README.md`:** ficha, descripción, arquitectura, **modelo de datos**, **API**, historias de usuario, tickets de trabajo y stack. Sin textos de ejemplo de la plantilla.
 - **`Prompts.md`:** herramientas, modelos, contexto avanzado, de 3 a 5 prompts clave y criterio humano.
