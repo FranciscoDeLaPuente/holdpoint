@@ -942,35 +942,249 @@ La secuencia se lee así: objetivo declarado (1), llamada recibida (2), polític
 
 ## 5. Historias de Usuario
 
-> Documenta 3 de las historias de usuario principales utilizadas durante el desarrollo, teniendo en cuenta las buenas prácticas de producto al respecto.
+Las historias salen del desglose de BMAD en [epics.md](_bmad-output/planning-artifacts/epics.md): seis épicas (una base y una por cada historia imprescindible del PRD) con 22 historias, cada una con su Issue en GitHub. Estas son tres de las principales, una por cada momento del flujo: registrar un servidor, decidir sobre una llamada retenida y auditar la sesión. Son las de los tres endpoints de la sección 4.
+
+Formato común: la cabecera dice el hito, los requisitos que cubre (`Covers`), las decisiones de arquitectura que la gobiernan (`AD`) y las capas que toca (un ticket por capa). La historia sigue el formato de BMAD (*As a / I want / So that*) y cada criterio de aceptación, *Given / When / Then*, es una prueba escrita antes del código por un subagente aislado (TDD).
 
 **Historia de Usuario 1**
 
+#### 1.1 · Registrar un servidor ([Issue #3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3))
+
+*Por qué esta:* Es la puerta de entrada del producto (UJ-1) y la primera historia de negocio, en el corte de la entrega 2. Toca las tres capas y su endpoint es el primero de la sección 4.
+
+**Milestone:** Entrega 2 · **Covers:** FR-3, FR-4 (clasificación), FR-2, NFR-1, NFR-2 · **AD:** AD-3, AD-9, AD-10, AD-14, AD-15, AD-19, AD-21, AD-22 · **Layers:** BD, Backend, Frontend
+
+As a administrador (Lucía),
+I want registrar un servidor MCP con su nombre, URL y credencial,
+So that la pasarela lo conoce y es la única que guarda su credencial.
+
+**Criterios de aceptación:**
+
+- **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`.
+- **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial.
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.».
+- **AC-4.** **Given** un servidor que responde, pero no como MCP **When** se registra **Then** responde `422 not_an_mcp_server` con `reason` 6 (`protocol`) y no guarda nada.
+- **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada.
+- **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre.
+- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway.
+- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`.
+- **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.».
+- **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera.
+- **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.».
+- **AC-12.** **Given** la gateway **When** se llama a `/internal/servers` desde fuera de la red `internal` o sin `X-Holdpoint-Service-Key` **Then** no responde desde fuera y responde `401` sin la clave (completa SM-2).
+- **AC-13.** **Given** un usuario sin el rol de administrador **When** llama a `/api/servers` o abre `/servers` **Then** recibe `403` y Servidores no aparece en su navegación (FR-2).
+- **AC-14.** **Given** `POST /api/servers` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint (ruta, cuerpo, respuestas y errores), o cada diferencia está resuelta a conciencia en el código o en el objetivo (AD-20).
+- **AC-15.** **Given** la gateway **When** una prueba busca SQL en los literales de C# y compara su catálogo con `db/queries/gateway/` **Then** no hay SQL en el código, cada fichero se usa y cada nombre usado existe (AD-22).
+- **AC-16.** **Given** la gateway en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición ni credenciales.
+- **AC-17.** **Given** el compose **When** arranca **Then** `gateway` espera a que `migrations` termine (`service_completed_successfully`) y el humo lo comprueba en `docker compose config`.
+- **AC-18.** **Given** las pruebas de integración de los repositorios de la gateway y el bff, marcadas con `Category=Integration` **When** se ejecuta CI **Then** corren en Linux contra PostgreSQL real con Testcontainers, y en Windows se excluyen por su trait.
+- **AC-19.** **Given** una herramienta sin `readOnlyHint` ni `destructiveHint` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Unannotated`.
+- **AC-20.** **Given** una herramienta con `readOnlyHint: true` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `ReadOnly`.
+- **AC-21.** **Given** una herramienta con `readOnlyHint: false` y `destructiveHint: false` explícito **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Normal`.
+- **AC-22.** **Given** cualquier otra combinación (por ejemplo, solo `readOnlyHint: false`, o `destructiveHint: true`) **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Destructive`.
+
 **Historia de Usuario 2**
 
+#### 3.5 · Aprobar o rechazar una llamada ([Issue #53](https://github.com/FranciscoDeLaPuente/holdpoint/issues/53))
+
+*Por qué esta:* Es el núcleo del producto (UJ-2): la decisión humana mientras el agente espera, con la concurrencia entre responsables y el reenvío único de la llamada aprobada.
+
+**Milestone:** Entrega final · **Covers:** FR-14, FR-12, FR-2 · **AD:** AD-2, AD-3, AD-4, AD-13, AD-17 · **Layers:** Backend, Frontend
+
+As a responsable (Lucía),
+I want aprobar o rechazar una llamada pendiente, con un motivo si rechazo,
+So that el agente recibe el resultado o sabe por qué se le detiene.
+
+**Criterios de aceptación:**
+
+- **AC-1.** **Given** una pendiente **When** el responsable la aprueba **Then** pasa a `Approved` con `CallApproved` (actor = `displayName`) en la misma transacción, el bff publica `holdpoint:calls:resolved`, la gateway reclama `forwarded_at`, reenvía la llamada y el agente recibe el resultado.
+- **AC-2.** **Given** una pendiente **When** el responsable la rechaza con motivo **Then** el agente recibe «Rechazada por {displayName}: {motivo}» (`code` 15) y `outcome` es `Rejected`.
+- **AC-3.** **Given** una pendiente **When** se rechaza sin motivo o con uno solo de espacios **Then** `rejection_reason` es `NULL` y el agente recibe «Rechazada por {displayName}: un responsable rechazó la llamada.» (`code` 16).
+- **AC-4.** **Given** dos responsables **When** deciden la misma llamada a la vez **Then** vale la primera; el segundo recibe `409 already_resolved` con el estado real y ve «Ya la resolvió {usuario}: {aprobada o rechazada}».
+- **AC-5.** **Given** una pendiente con el plazo o el arrendamiento vencidos **When** se aprueba **Then** responde `409 already_resolved`; si la fila sigue `Pending`, el panel muestra «Caducando…».
+- **AC-6.** **Given** una aprobada cuya herramienta se ha bloqueado mientras esperaba **When** la gateway va a reenviarla **Then** no la reenvía, el agente recibe «Bloqueada por política…» y `outcome` es `Blocked`.
+- **AC-7.** **Given** una aprobada cuyo agente ya no espera **When** la gateway la despierta **Then** no la reenvía, `outcome` es `NotDelivered` y se inserta `CallAbandoned`.
+- **AC-8.** **Given** dos avisos para la misma aprobada **When** la gateway los procesa **Then** la reenvía una sola vez, gracias al `UPDATE` condicionado sobre `forwarded_at`.
+- **AC-9.** **Given** la Bandeja **When** el responsable aprueba **Then** es un clic sin confirmación; «Rechazar» abre en la petición «Motivo del rechazo (opcional)», de 500 caracteres como máximo, con `Intro` para confirmar y `Esc` para cancelar; el foco va al campo y vuelve al botón al cerrar, y las acciones se desactivan mientras se envía.
+- **AC-10.** **Given** una aprobada **When** el servidor está ejecutando **Then** el agente recibe progreso con «Aprobada. Ejecutando la herramienta.».
+- **AC-11.** **Given** un usuario solo con el rol de auditor **When** intenta aprobar o rechazar **Then** la API responde `403` y no ve esas acciones (FR-2).
+- **AC-12.** **Given** `POST /api/calls/{id}/approve` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
+
 **Historia de Usuario 3**
+
+#### 5.2 · Recorrer una sesión ([Issue #76](https://github.com/FranciscoDeLaPuente/holdpoint/issues/76))
+
+*Por qué esta:* Cierra el ciclo (UJ-4): el auditor reconstruye qué hizo el agente, qué se decidió y quién, a partir del registro de eventos.
+
+**Milestone:** Entrega final · **Covers:** FR-23, FR-12 y FR-21 (en la Sesión), FR-2, SM-5 · **AD:** AD-2, AD-11, AD-13, AD-23 · **Layers:** Backend, Frontend
+
+As a auditor (Jorge),
+I want recorrer una sesión evento a evento con su resumen,
+So that explico qué hizo el agente, qué se decidió y quién lo decidió.
+
+**Criterios de aceptación:**
+
+- **AC-1.** **Given** una sesión **When** se pide `GET /api/sessions/{id}/events` **Then** devuelve sus eventos en orden de `seq`; con un `id` que no existe, `404 session_not_found`, y el panel muestra «No existe esta sesión» con enlace a la lista.
+- **AC-2.** **Given** una sesión **When** se abre `/sessions/{id}` **Then** el resumen muestra agente, último objetivo, inicio, número de llamadas, porcentaje de aprobación humana con «n de m llamadas retenidas» y «En curso» si sigue activa.
+- **AC-3.** **Given** cada final de la tabla «Finales de llamada en la línea de tiempo» de EXPERIENCE.md **When** se muestra su llamada **Then** lleva exactamente sus etiquetas Política, Veredicto, Decisión y Resultado (una prueba por fila).
+- **AC-4.** **Given** una sesión con cambios de objetivo **When** se recorre **Then** cada `GoalDeclared` aparece en su momento y cada llamada muestra el objetivo con el que se evaluó.
+- **AC-5.** **Given** una llamada con argumentos y respuesta **When** se muestra **Then** están plegados con `aria-expanded`, se despliegan uno a uno, y los ocultos se ven como `••••••` y se leen como «oculto».
+- **AC-6.** **Given** un `ErrorReturned` **When** se muestra **Then** lleva «Error para el agente» y su `message` tal cual.
+- **AC-7.** **Given** una sesión «En curso» abierta **When** se inserta un evento **Then** aparece al final sin recargar (`sessionEvent` en el grupo `session:{id}`), sin duplicados por `seq`, y al reconectar el panel vuelve a llamar a `JoinSession` y recarga.
+- **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de aprobación humana (SM-5).
+- **AC-9.** **Given** un usuario solo con el rol de administrador **When** pide la sesión o sus eventos **Then** recibe `403` (FR-2).
+- **AC-10.** **Given** `GET /api/sessions/{id}/events` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
 
 ---
 
 ## 6. Tickets de Trabajo
 
-> Documenta 3 de los tickets de trabajo principales del desarrollo, uno de backend, uno de frontend, y uno de bases de datos. Da todo el detalle requerido para desarrollar la tarea de inicio a fin teniendo en cuenta las buenas prácticas al respecto. 
+Cada historia se divide en un ticket por capa que toca (BD, Backend o Frontend), como sub-issues de su historia en GitHub: 47 tickets en total, visibles en el [Project «Holdpoint»](https://github.com/users/FranciscoDeLaPuente/projects/2). Los tres de abajo son los de la historia 1.1 (Registrar un servidor), así que encajan entre sí y con las secciones 3 y 4: el de BD crea las tablas `servers` y `tools`, el de Backend implementa `POST /api/servers` en el bff y en la gateway, y el de Frontend, las pantallas Servidores y Alta de servidor. Cada ticket lista los criterios de la historia que le tocan, con la parte que cubre entre paréntesis. Se reproducen tal cual están en GitHub.
 
 **Ticket 1**
 
+#### 1.1 [BD] Tablas servers y tools, colación ci_ai y permisos ([Issue #4](https://github.com/FranciscoDeLaPuente/holdpoint/issues/4))
+
+Tipo `Ticket` · Capa **BD** · Hito «Entrega 2» · Sub-issue de la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3), dentro de la épica [#2](https://github.com/FranciscoDeLaPuente/holdpoint/issues/2)
+
+##### Qué hacer
+
+- Migración nueva en `db/migrations/` (siguiente número libre, `V00N__servers_tools.sql`), con el comentario de cabecera en español de AD-22.
+- Crear la colación ICU no determinista `ci_ai` (sin distinguir mayúsculas ni acentos) para `servers.name`.
+- Crear `servers` y `tools` con las columnas, tipos, `CHECK` e índices de `docs/modelo-datos.md`: `servers_name_key` único con `ci_ai`, `tools_servers_id_name_key` y el único parcial `tools_name_active_key` (`name`) `WHERE is_active` (AD-19); `CHECK is_active = (retired_at IS NULL)`; `CHECK` del rango de `derived_classification` (1 a 4).
+- Permisos (AD-3, AD-10): `hp_gateway` con `SELECT`, `INSERT` y `UPDATE` en las dos tablas; `hp_bff` con `SELECT` en `tools` y en todas las columnas de `servers` salvo `credential_encrypted`.
+- Las consultas de los servicios no van en este ticket: cada servicio las añade en su carpeta de `db/queries/` en el ticket de Backend.
+
+##### Ficheros y carpetas
+
+Según el Structural Seed de la arquitectura:
+
+- `db/migrations/V00N__servers_tools.sql`
+- `tests/Holdpoint.Data.Migrations.Tests/` (pruebas de integración de la migración)
+
+##### Criterios de aceptación
+
+De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) que cubre este ticket:
+
+- **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada. *(en este ticket: (índice único parcial de nombres activos))*
+- **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: (unicidad de `servers.name` con `ci_ai`))*
+- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: (`hp_bff` no puede leer `credential_encrypted`))*
+
+##### Cómo se prueba
+
+Pruebas de integración (`Category=Integration`) con Testcontainers: aplican las migraciones sobre PostgreSQL 18 y comprueban que un segundo nombre que solo cambia en mayúsculas o tildes viola `servers_name_key`, que dos herramientas activas con el mismo nombre violan `tools_name_active_key` (y una retirada no), y que `SELECT credential_encrypted` con el rol `hp_bff` da `permission denied`. Primero en rojo, antes de escribir la migración.
+
+Historia: [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) · Capa: BD
+
 **Ticket 2**
 
+#### 1.1 [Backend] Alta del servidor en la gateway y en el bff ([Issue #5](https://github.com/FranciscoDeLaPuente/holdpoint/issues/5))
+
+Tipo `Ticket` · Capa **Backend** · Hito «Entrega 2» · Sub-issue de la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3), dentro de la épica [#2](https://github.com/FranciscoDeLaPuente/holdpoint/issues/2)
+
+##### Qué hacer
+
+- **Gateway** (`Holdpoint.Gateway`, primera historia que la crea): Kestrel con `:8080` y el endpoint interno `:8090`; las rutas `/internal/*` solo en `:8090` y con el filtro de `X-Holdpoint-Service-Key` (AD-14, AD-15). Serilog en JSON a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición. `SqlCatalog` con los recursos de `db/queries/gateway/`.
+- `POST /internal/servers` (docs/api.md, «Internas»): conecta con el servidor como cliente MCP con `Authorization: Bearer <credencial>`, sin capacidades de cliente, con un plazo de 10 s (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`) para conexión, `initialize` y `tools/list`. Traduce cada fallo a `server_unreachable` o `not_an_mcp_server` con su `ConnectionFailureReason`, o a `server_credential_rejected` si responde 401 o 403.
+- Clasificar cada herramienta con `Domain` (`Classification` a partir de las anotaciones, AD-9) y guardarla en `derived_classification`.
+- Comprobar los nombres antes de guardar: repetido con una herramienta activa de otro servidor, o reservado (`declare_goal`, `holdpoint_session`, definidos en `Domain`) → `409 tool_conflict`; nombre de servidor ya usado → `409 server_name_taken`.
+- Cifrar la credencial con AES-GCM (nonce de 12 bytes delante del texto cifrado y la etiqueta) y la clave SHA-256 de `HP_GATEWAY_CREDENTIAL_KEY` (AD-10). Guardar servidor y herramientas en una sola transacción, con `tools_read_at`.
+- **bff:** `ServersController` con `POST /api/servers` y `GET /api/servers`, `[Authorize(Roles = Admin)]`; validación de longitudes (100, 2048, 4096) → `400 invalid_request`; cliente de la gateway con `HP_GATEWAY_INTERNAL_URL`, la clave de servicio y 30 s (`HP_BFF_GATEWAY_TIMEOUT_SECONDS`) → `503 gateway_unavailable`; reenvía los errores de la gateway como `ProblemDetails`. `ServerDto` y `ServerTransformer` (AD-21); la credencial nunca sale del bff ni entra en un log. Consulta `db/queries/bff/servers_list.sql` y la de lectura del servidor creado.
+- Comparar el OpenAPI generado de `POST /api/servers` con `docs/openapi-objetivo.yaml` y resolver cada diferencia a conciencia (AD-20).
+- **Compose:** servicio `gateway` en las redes `internal` y `servers`, que publica solo `8080`, con `depends_on` de `migrations` (`service_completed_successfully`), el volumen `logs` y sus variables `HP_*`.
+- **CI:** trabajo de pruebas de integración (`Category=Integration`, Testcontainers) solo en Linux; en Windows se excluye ese trait.
+
+##### Ficheros y carpetas
+
+Según el Structural Seed de la arquitectura:
+
+- `src/Holdpoint.Gateway/` (`Core/`, `Adapters/`: cliente MCP hacia los servidores, PostgreSQL y cifrado)
+- `src/Holdpoint.Domain/` (clasificación y nombres reservados)
+- `src/Holdpoint.Bff/` (`Controllers/ServersController`, `Presentation/`, `Transformers/ServerTransformer`, `Services/`, `Data/`)
+- `db/queries/gateway/` (`servers_insert.sql`, `tools_insert.sql`, `tools_active_names_read.sql`…) y `db/queries/bff/` (`servers_list.sql`, `servers_read.sql`)
+- `docker-compose.yml`, `.env.example` (solo valores `prueba-`), `.github/workflows/`, `tests/smoke/`
+- `tests/Holdpoint.Gateway.Tests/`, `tests/Holdpoint.Bff.Tests/`, `tests/Holdpoint.Domain.Tests/`
+
+##### Criterios de aceptación
+
+De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) que cubre este ticket:
+
+- **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`. *(en este ticket: (respuesta `201` sin la credencial))*
+- **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial. *(en este ticket: (respuesta `422` con `reason` y nada guardado))*
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.». *(en este ticket: (respuesta `422 server_credential_rejected`))*
+- **AC-4.** **Given** un servidor que responde, pero no como MCP **When** se registra **Then** responde `422 not_an_mcp_server` con `reason` 6 (`protocol`) y no guarda nada.
+- **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada.
+- **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: (respuesta `409`))*
+- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: (cifrado y ausencia en respuestas y logs))*
+- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`.
+- **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.». *(en este ticket: (respuesta `503`))*
+- **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera. *(en este ticket: (respuesta `400`))*
+- **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.». *(en este ticket: (datos de `GET /api/servers`))*
+- **AC-12.** **Given** la gateway **When** se llama a `/internal/servers` desde fuera de la red `internal` o sin `X-Holdpoint-Service-Key` **Then** no responde desde fuera y responde `401` sin la clave (completa SM-2).
+- **AC-13.** **Given** un usuario sin el rol de administrador **When** llama a `/api/servers` o abre `/servers` **Then** recibe `403` y Servidores no aparece en su navegación (FR-2). *(en este ticket: (respuesta `403`))*
+- **AC-14.** **Given** `POST /api/servers` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint (ruta, cuerpo, respuestas y errores), o cada diferencia está resuelta a conciencia en el código o en el objetivo (AD-20).
+- **AC-15.** **Given** la gateway **When** una prueba busca SQL en los literales de C# y compara su catálogo con `db/queries/gateway/` **Then** no hay SQL en el código, cada fichero se usa y cada nombre usado existe (AD-22).
+- **AC-16.** **Given** la gateway en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición ni credenciales.
+- **AC-17.** **Given** el compose **When** arranca **Then** `gateway` espera a que `migrations` termine (`service_completed_successfully`) y el humo lo comprueba en `docker compose config`.
+- **AC-18.** **Given** las pruebas de integración de los repositorios de la gateway y el bff, marcadas con `Category=Integration` **When** se ejecuta CI **Then** corren en Linux contra PostgreSQL real con Testcontainers, y en Windows se excluyen por su trait.
+- **AC-19.** **Given** una herramienta sin `readOnlyHint` ni `destructiveHint` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Unannotated`.
+- **AC-20.** **Given** una herramienta con `readOnlyHint: true` **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `ReadOnly`.
+- **AC-21.** **Given** una herramienta con `readOnlyHint: false` y `destructiveHint: false` explícito **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Normal`.
+- **AC-22.** **Given** cualquier otra combinación (por ejemplo, solo `readOnlyHint: false`, o `destructiveHint: true`) **When** la gateway la clasifica al guardarla en `tools.derived_classification` con `Domain` **Then** es `Destructive`.
+
+##### Cómo se prueba
+
+TDD con subagente aislado, una prueba por criterio. Unitarias (xUnit v3) para la clasificación en `Domain` (AC-19 a AC-22) y el cifrado; el bff en memoria (`Microsoft.AspNetCore.Mvc.Testing`) con un doble de la gateway para AC-9, AC-10, AC-13 y la comparación con el objetivo (AC-14); integración con Testcontainers y un servidor MCP de prueba configurable (que responde bien, tarda, rechaza la credencial o no habla MCP) para AC-1 a AC-8; la prueba de catálogo SQL (AC-15); humo en `tests/smoke/` para AC-12 y AC-17; y la prueba de logs (AC-16) capturando la salida de Serilog.
+
+Historia: [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) · Capa: Backend
+
 **Ticket 3**
+
+#### 1.1 [Frontend] Pantallas Servidores y Alta de servidor ([Issue #6](https://github.com/FranciscoDeLaPuente/holdpoint/issues/6))
+
+Tipo `Ticket` · Capa **Frontend** · Hito «Entrega 2» · Sub-issue de la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3), dentro de la épica [#2](https://github.com/FranciscoDeLaPuente/holdpoint/issues/2)
+
+##### Qué hacer
+
+- Página `Servers` (`/servers`): nombre, URL, número de herramientas activas y «Última lectura» (`toolsReadAt`), y «Registrar servidor». Estados de carga (filas esqueleto), error al cargar con «Reintentar» y vacío («Todavía no hay servidores. Registra el primero.»).
+- Página `ServerNew` (`/servers/new`) con el componente `ServerForm`: nombre, URL y credencial (campo de contraseña), con sus longitudes máximas; «Registrar» solo activo con los tres campos y «Conectando…» mientras espera; «Cancelar» vuelve a Servidores sin guardar.
+- Errores por `ErrorCode` con los textos de EXPERIENCE.md (2, 3, 4 junto al nombre, 5, 19, 20 y 22) y `{motivo}` por `ConnectionFailureReason`. Si falla, conserva nombre y URL y vacía la credencial. Si va bien, navega a `/servers/{id}` (la pantalla del servidor llega con la historia 1.2).
+- Servidores solo en la navegación del rol de administrador.
+- Textos en el fichero de textos con `t()`; estilos solo con los tokens semánticos. Primitivos nuevos que hagan falta (`EmptyState`, `ErrorState`, `Skeleton`) en `ui/`, cada uno con su historia de Storybook y sus pruebas.
+
+##### Ficheros y carpetas
+
+Según el Structural Seed de la arquitectura:
+
+- `src/panel/src/pages/Servers/`, `src/panel/src/pages/ServerNew/`
+- `src/panel/src/components/ServerForm/` (`ServerForm.tsx`, `.module.css`, `.stories.tsx`, `.test.tsx`)
+- `src/panel/src/ui/` (primitivos nuevos)
+- Fichero de textos del panel
+
+##### Criterios de aceptación
+
+De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) que cubre este ticket:
+
+- **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`. *(en este ticket: (navegación a `/servers/{id}`))*
+- **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial. *(en este ticket: (mensaje y formulario conservado))*
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.». *(en este ticket: (mensaje del panel))*
+- **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: (mensaje junto al nombre))*
+- **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.». *(en este ticket: (mensaje del panel))*
+- **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera. *(en este ticket: (estado de «Registrar» y «Conectando…»))*
+- **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.».
+- **AC-13.** **Given** un usuario sin el rol de administrador **When** llama a `/api/servers` o abre `/servers` **Then** recibe `403` y Servidores no aparece en su navegación (FR-2). *(en este ticket: (navegación sin Servidores))*
+
+##### Cómo se prueba
+
+Vitest y Testing Library con la API simulada: una prueba por criterio, escrita antes por el subagente aislado (lo que se ve en cada estado, el teclado y la navegación). Historias de Storybook de `ServerForm` en cada estado (vacío, conectando, error con motivo), en modo claro y oscuro, que CI compila.
+
+Historia: [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) · Capa: Frontend
 
 ---
 
 ## 7. Pull Requests
 
-> Documenta 3 de las Pull Requests realizadas durante la ejecución del proyecto
+En la entrega 1 no hay pull requests. La entrega 1 es solo documentación, y por las reglas del proyecto ([CLAUDE.md](CLAUDE.md), «Reglas») hasta ella todo se integra en local: cada cambio va en su rama (`docs/...`, `chore/...`) y se fusiona en `main` con `git merge --no-ff`, sin pull request. La lección 1 tampoco las pide en esta entrega.
 
-**Pull Request 1**
-
-**Pull Request 2**
-
-**Pull Request 3**
+Desde la entrega 2, cada historia se integra en `main` con una pull request interna, de su rama a `main` de este repositorio, revisada antes de fusionar. Aquí se documentarán tres de ellas.
 
