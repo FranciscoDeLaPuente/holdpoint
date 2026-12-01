@@ -381,7 +381,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 2:** (sesión 3) «tengo una duda, lo de la "distribución de arnes" ahora que lo veo no me gusta tanto. parece un añadido poco integrado. tengo la sensación de que nos desvia del objetivo real» → la visión del brief se queda en controlar lo que hacen los agentes.
 
-**Prompt 3:**
+**Prompt 3:** (sesión 3, PRD con BMAD) «c) Uno de los sentido del MVP es que sea el propio cliente quien te ayude a orientar la evolución del producto. Si ya lo tienes todo decidido, ocupaste el backlog por mucho tiempo restirngiendo lo que el cliente demanda.» → MVP acotado a las cinco historias imprescindibles, con el resto en «Líneas futuras» del PRD.
 
 ---
 
@@ -391,9 +391,9 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (sesión 5, arquitectura con BMAD) «B. quiero módulos distibuidos, searación clara de responsabilidades. Si se necesita alta disponibilidad, que en un servicio de estas características me parece oportuno, no quiero rehacer todo el sistema.» → topología de servicios distribuidos y su diagrama de dependencias (AD-1, AD-2).
 
-**Prompt 2:**
+**Prompt 2:** (sesión 5) «5: El modo con estado es mas seguro, estable y sencillo. Pero el stateless favorece la alta disponibilidad, acualizaciones de la plataforma sin interrupciones. Necesito mas argumentos para convencerme.» → transporte MCP sin estado, con la sesión emitida por la gateway, y servicios sin estado de negocio en memoria (AD-1, AD-6).
 
-**Prompt 3:**
+**Prompt 3:** (sesión 5) «3 : Creo que encaja mejor en una infraestructura distirbuida. […] El revisor es una pieza intercambiable. Ahora uso un LLM local, luego uno de subscripción, luego decido que no aporta y lo elimino.» → el supervisor como servicio propio en el diagrama, al que solo llama la gateway (AD-8).
 
 ### **2.2. Descripción de componentes principales:**
 
@@ -415,17 +415,17 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (sesión 5) «la bbdd (postgresql) esta en un docker ¿como la hacemos persistente ante la parada del docker?» y «añade la advertencia y el pg_dump al documento» → volumen con nombre `pgdata`, advertencia sobre `down -v` y copia con `pg_dump`.
 
-**Prompt 2:**
+**Prompt 2:** (sesión 5) «2 : EL cambio a Redis, frent a LISTEN/NOTIFY de PostgreSQL, es coherente con la decisión de prepararse para la probable evolución del producto. […] deja la base bien que los cimientos sean escalables y cambia lo de enciam cuando y como lo necesites.» → Redis como timbre entre servicios y backplane de SignalR, con PostgreSQL como única fuente de verdad (AD-2).
 
-**Prompt 3:**
+**Prompt 3:** (sesión 5) «Nuevo: - .NET 10 - PostgreSQl 18 - Redis» → la pila del despliegue, con las versiones comprobadas en la web y fijadas en la tabla «Stack» de la arquitectura.
 
 ### **2.5. Seguridad**
 
 **Prompt 1:** (revisión de coherencia) «como vamos a hacer la proteccion de secretos, la implementa bmad?» → protección en cuatro capas: arnés de Claude Code, gitleaks en el commit, gitleaks en CI y revisor de secretos en BMAD (AD-24).
 
-**Prompt 2:**
+**Prompt 2:** (revisión de coherencia) «9 : La fuga de secretos es un gravisimo error de seguridad. En desarrollo es habitual dejar claves olvidadas. […] Hay que bloquearlo, si no se vuelve un caos. Aqui la disciplina no es negociable.» → gitleaks obligatorio en el hook `pre-commit` (sin gitleaks no hay commit) y en CI sobre todo el historial (AD-24).
 
-**Prompt 3:**
+**Prompt 3:** (sesión 6) «¿porque necesitamos proteger la red interna?» y «si el admin registra un mcp local, tendra sus razones» → se analizó el riesgo de SSRF en el alta de servidores y se descartó: el administrador es de confianza y ya controla la instalación.
 
 ### **2.6. Tests**
 
@@ -433,7 +433,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 2:** (revisión de coherencia) «queiro que las pruebas las genere una subagente aislado del contexto. Quiero una prueba por cada criterio de aceptación […]» → TDD obligatorio en `bmad-build` con un autor de pruebas aislado y comprobación por hashes.
 
-**Prompt 3:**
+**Prompt 3:** (prueba de concepto) «lee poc/cierre-poc.md y ejecuta las tres pruebas pendientes, con una hora como máximo y el cierre» → comprobaciones de la pasarela contra un Claude Code real, que fijaron los supuestos que valida la historia 0.1.
 
 ---
 
@@ -479,7 +479,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### 7. Pull Requests
 
-**Prompt 1:**
+**Prompt 1:** No aplica: por regla del proyecto (CLAUDE.md) nunca se abre una pull request. Cada cambio va en su rama y se integra en `main` con `git merge --no-ff` en local, después de revisarlo en la propia sesión; la entrega es una rama más el Typeform.
 
 **Prompt 2:**
 
