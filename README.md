@@ -244,29 +244,208 @@ docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 
 ## 2. Arquitectura del Sistema
 
-### **2.1. Diagrama de arquitectura:**
-> Usa el formato que consideres más adecuado para representar los componentes principales de la aplicación y las tecnologías utilizadas. Explica si sigue algún patrón predefinido, justifica por qué se ha elegido esta arquitectura, y destaca los beneficios principales que aportan al proyecto y justifican su uso, así como sacrificios o déficits que implica.
+La arquitectura completa está en el [Architecture Spine](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md): 24 decisiones (AD-1 a AD-24) que fijan solo lo que dos piezas construidas por separado podrían decidir de forma incompatible, más sus convenciones, el stack con versiones y la estructura del repositorio. Esta sección la resume; cada punto enlaza a su decisión.
 
+### **2.1. Diagrama de arquitectura:**
+
+```mermaid
+flowchart LR
+  agent["Agente de IA<br/>(Claude Code)"] -->|"MCP por HTTP<br/>Bearer + holdpoint_session"| gateway
+  browser["Navegador"] -->|"HTTP"| panel
+
+  subgraph holdpoint [Holdpoint]
+    panel["panel<br/>React + Vite, servido por nginx"] -->|"/api REST<br/>/hubs SignalR"| bff["bff<br/>ASP.NET Core"]
+    bff -->|"HTTP interno + clave de servicio<br/>(alta y relectura de servidores)"| gateway["gateway<br/>ASP.NET Core + SDK de MCP<br/>Core: motor de decisión<br/>Adapters: MCP, BD, Redis, supervisor"]
+    gateway -->|"POST /verdicts"| supervisor["supervisor<br/>ASP.NET Core<br/>simulado u Ollama"]
+    supervisor -.->|"opcional"| ollama["Ollama<br/>(modelo local)"]
+    gateway --> pg[("PostgreSQL<br/>única fuente de verdad")]
+    bff --> pg
+    gateway <-->|"avisos pub/sub"| redis[("Redis<br/>solo avisa")]
+    bff <-->|"avisos + backplane de SignalR"| redis
+    migrations["migrations<br/>DbUp"] --> pg
+  end
+
+  gateway -->|"MCP por HTTP<br/>con la credencial del servidor"| servers["Servidores MCP<br/>(en el MVP, el gestor de tareas de ejemplo)"]
+```
+
+Las flechas son las únicas dependencias permitidas: el panel solo habla con el bff; el bff no llega a los servidores MCP ni al supervisor; solo la gateway llega a los servidores, y es la única que tiene sus credenciales. Los tres servicios .NET comparten la biblioteca `Holdpoint.Domain` con los enumerados y las reglas comunes, y el panel usa un `enums.ts` generado desde ella.
+
+**Patrón.** Servicios distribuidos sobre una base de datos compartida, con un único servicio escritor por tabla ([AD-3](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-3--un-único-servicio-escribe-en-cada-tabla)). Dentro de cada servicio, el patrón que mejor encaja con su papel: la gateway en puertos y adaptadores (hexagonal), con el motor de decisión puro y sin E/S en `Core/`; el bff como *backend for frontend* del panel, en capas ([AD-21](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-21--el-bff-backend-exclusivo-del-panel-en-capas)); y el supervisor como una capa fina sin estado. PostgreSQL manda, también sobre el reloj; Redis solo avisa de los cambios ([AD-2](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-2--postgresql-manda-redis-solo-avisa)).
+
+**Por qué esta arquitectura.** El producto tiene tres exigencias que la condicionan: el agente no puede saltarse la pasarela (NFR-1), las credenciales de los servidores no pueden salir de ella (NFR-2) y una llamada retenida puede esperar minutos con la petición del agente abierta mientras una persona decide desde otro sitio. Separar la gateway del bff deja la superficie expuesta al agente reducida a MCP y aísla las credenciales; la base de datos compartida con un escritor por tabla evita la complejidad de un bus de eventos sin perder el control de quién cambia qué.
+
+**Beneficios:**
+- **Seguridad por construcción.** Solo la gateway tiene las credenciales y llega a los servidores, y la red de Docker impide que el agente vaya directo (lo comprueba la prueba SM-2).
+- **El núcleo se prueba sin infraestructura.** El motor de decisión es una función pura en `Gateway.Core`, con las reglas de FR-11 en orden; se cubre con pruebas unitarias sin base de datos ni red.
+- **Una sola verdad.** Todo el estado de negocio vive en PostgreSQL. Si se pierde un aviso de Redis no se pierde ninguna decisión: quien recibe el aviso vuelve a leer la fila, y la gateway relee sus llamadas abiertas cada 10 s.
+- **Reglas compartidas sin duplicar.** Clasificación, política propuesta, transiciones de estado, ocultación de argumentos y textos de error al agente viven una sola vez en `Holdpoint.Domain`.
+- **Preparada para crecer.** Ningún servicio guarda estado de negocio en memoria, así que nada impide tener varias réplicas más adelante.
+
+**Sacrificios y déficits:**
+- **Más piezas que un monolito** para un MVP: seis servicios propios más PostgreSQL, Redis y, opcionalmente, Ollama. Se compensa con el arranque en un paso con Docker Compose.
+- **La base de datos compartida acopla los servicios al esquema.** Se mitiga con un único dueño del esquema (las migraciones), un rol de PostgreSQL por servicio con permisos solo sobre sus tablas y todo el SQL revisable en `db/`.
+- **Una llamada retenida queda atada a la réplica que la recibió**, porque es esa petición HTTP la que espera. Con una réplica por servicio no importa; la alta disponibilidad queda aplazada.
+- **Sin alta disponibilidad ni TLS** en el MVP, que es local ([Deferred](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#deferred)).
+- **La espera depende del cliente MCP:** el agente debe enviar `progressToken` para que el progreso evite su límite de tiempo. La prueba de concepto lo observó con Claude Code, y la primera historia de la entrega 2 lo valida antes de construir nada.
+
+**La llamada retenida**, el flujo central (UJ-2), recorre todas las piezas:
+
+```mermaid
+sequenceDiagram
+  participant A as Agente
+  participant G as gateway
+  participant S as supervisor
+  participant DB as PostgreSQL
+  participant R as Redis
+  participant B as bff
+  participant P as panel
+  A->>G: tools/call delete_task (Bearer, holdpoint_session)
+  G->>G: resolver la sesión, ocultar argumentos sensibles, aplicar el motor
+  G->>S: POST /verdicts (objetivo, herramienta, argumentos ocultos)
+  S-->>G: veredicto y explicación
+  G->>DB: tool_calls + held_calls (Pending) + eventos, en una transacción
+  G->>R: calls:held {id}
+  R->>B: calls:held {id}
+  B->>P: callHeld (SignalR): aparece en la Bandeja
+  loop cada 10 s
+    G-->>A: notifications/progress («Esperando aprobación…»)
+    G->>DB: releer la llamada y renovar el arrendamiento
+  end
+  P->>B: POST /api/calls/{id}/approve
+  B->>DB: UPDATE … WHERE Pending y en plazo + CallApproved
+  B->>R: calls:resolved {id}
+  R->>G: calls:resolved {id}
+  G->>DB: releer y reclamar el reenvío (forwarded_at)
+  G->>G: comprobar que no se ha bloqueado mientras esperaba
+  G-->>A: progreso mientras el servidor ejecuta
+  G->>DB: ToolResponded
+  G-->>A: resultado de la herramienta
+```
+
+Si nadie decide en la espera máxima, la gateway pasa la llamada a `Expired` y el agente recibe un error que lo dice; si el agente abandona, pasa a `CancelledByAgent`. Dos responsables que deciden a la vez no se pisan: cada transición es un `UPDATE` condicionado y gana el primero ([AD-4](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-4--máquina-de-estados-de-la-llamada-retenida)).
 
 ### **2.2. Descripción de componentes principales:**
 
-> Describe los componentes más importantes, incluyendo la tecnología utilizada
+| Componente | Tecnología | Responsabilidad |
+| --- | --- | --- |
+| **gateway** (pasarela) | .NET 10, ASP.NET Core, SDK oficial de MCP para C# (`ModelContextProtocol.AspNetCore`), Dapper sobre Npgsql | Servidor MCP para los agentes (`/mcp`, en modo sin estado) y cliente MCP de los servidores registrados. Autentica al agente, resuelve su sesión con `declare_goal` y `holdpoint_session` ([AD-6](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado)), oculta los argumentos sensibles, aplica el motor de decisión ([AD-7](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-7--motor-de-decisión-en-el-núcleo-de-la-gateway)), mantiene la espera con progreso ([AD-5](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-5--espera-con-la-llamada-abierta-y-progreso-camino-a)), reenvía las llamadas y escribe el registro de eventos. Es la única con las credenciales cifradas de los servidores |
+| **bff** (backend del panel) | .NET 10, ASP.NET Core (controladores MVC), SignalR con backplane de Redis, Dapper, `Microsoft.AspNetCore.OpenApi` | API REST y hub de tiempo real del panel, hechos a la medida de sus pantallas. Inicio de sesión con cookie y roles, aprobación y rechazo, políticas, ajustes y lectura de sesiones. El alta de servidores la delega en la gateway. Genera el contrato OpenAPI al compilar ([AD-20](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-20--el-código-genera-el-contrato-openapi)) |
+| **supervisor** | .NET 10, ASP.NET Core, OllamaSharp | Servicio sin estado con un endpoint, `POST /verdicts`: compara la llamada con el objetivo y devuelve «encaja» o «no encaja» con una explicación. Modo simulado (reglas deterministas en configuración, el modo por defecto) o con un modelo local de Ollama, sin claves de API ([AD-8](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-8--supervisor-como-servicio-sin-estado)) |
+| **panel** | React 19, TypeScript, Vite, React Router, TanStack Query, cliente de SignalR, CSS Modules con los tokens de DESIGN.md, Storybook; servido por nginx | Las ocho pantallas de la UX. Componentes propios en tres capas (`ui/`, `components/`, `pages/`), sin librería de componentes ([AD-23](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-23--panel-por-componentes-reutilizables)). nginx sirve los estáticos y hace de proxy de `/api` y `/hubs` al bff: mismo origen y sin CORS |
+| **Holdpoint.Domain** | Biblioteca .NET sin dependencias de infraestructura | Enumerados de todo el sistema y las reglas que deben coincidir en todos los servicios: clasificación, política propuesta, transiciones de la llamada retenida, ocultación y textos de error al agente ([AD-9](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-9--biblioteca-compartida-holdpointdomain)) |
+| **migrations** | Ejecutable .NET con DbUp | Aplica las migraciones SQL de `db/migrations/` (esquema, roles y permisos) y termina antes de que arranquen gateway y bff. Es el único dueño del esquema ([AD-12](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-12--un-único-dueño-del-esquema)) |
+| **sample-server** | .NET 10, SDK de MCP | Servidor MCP de ejemplo, un gestor de tareas en memoria con tareas duplicadas para la demo y cinco herramientas de riesgo distinto: `list_tasks`, `create_task`, `edit_task`, `archive_task` y `delete_task` |
+| **PostgreSQL 18** | — | Única fuente de verdad del estado y del tiempo (`clock_timestamp()`). Cada servicio entra con su propio rol |
+| **Redis 8** | — | Avisos entre gateway y bff (solo llevan el `id` afectado) y backplane de SignalR |
+| **Ollama** (opcional) | — | Modelo local para el supervisor real, con el perfil `ollama` de Compose |
+
+**Stack tecnológico.** Backend en .NET 10 (LTS) con ASP.NET Core; acceso a datos con Dapper y SQL escrito a mano en `db/`, sin ORM ([AD-22](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-22--todo-el-sql-vive-en-db-fuera-del-código)); logs con Serilog. Frontend en React 19 con TypeScript y Vite. PostgreSQL 18, Redis 8 y Ollama, todo con Docker Compose. Pruebas con xUnit v3, Testcontainers, Vitest y Testing Library. La tabla con la versión exacta de cada pieza está en la [arquitectura (Stack)](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#stack).
+
+**Por qué este stack.** .NET 10 tiene un SDK oficial de MCP con transporte HTTP, y la prueba de concepto (24 y 25 de noviembre) confirmó con él que Claude Code usa las herramientas a través de la pasarela y aguanta una llamada retenida más de 60 s; React con Vite es la opción más extendida para un panel de una sola página; PostgreSQL da transacciones y `UPDATE` condicionados para la máquina de estados, y Redis, un pub/sub ligero que SignalR ya sabe usar como backplane. Ollama permite un supervisor con un LLM real sin claves de API ni cuentas externas.
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
-> Representa la estructura del proyecto y explica brevemente el propósito de las carpetas principales, así como si obedece a algún patrón o arquitectura específica.
+Es un monorepo: código, documentación y el arnés de trabajo con IA viven juntos. En la entrega 1 solo existen la documentación y el arnés:
+
+```text
+README.md, Prompts.md     # ficha de la entrega y registro del uso de la IA
+CLAUDE.md                 # instrucciones del proyecto para Claude Code
+_bmad/                    # instalación de BMAD 6.12 (no se edita); su configuración propia, en _bmad/custom/
+_bmad-output/             # artefactos de BMAD: brief, PRD, UX, arquitectura y épicas
+docs/                     # lo que BMAD no genera: visión, plan, modelo de datos, API y OpenAPI, capturas
+.claude/                  # arnés de Claude Code: permisos, hooks, skills propias y scripts
+.githooks/                # convenciones de ramas y commits, y gitleaks
+.gitleaks.toml            # exclusiones de gitleaks con su motivo
+```
+
+Desde la entrega 2 se añade el código, con esta estructura ([arquitectura, Repositorio](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#repositorio)):
+
+```text
+Holdpoint.sln
+docker-compose.yml, .env.example   # arranque en un paso desde la raíz
+db/
+  migrations/             # esquema, roles y permisos: V001__initial_schema.sql…
+  queries/{gateway,bff}/  # una consulta por fichero: held_calls_approve.sql…
+src/
+  Holdpoint.Domain/       # reglas y enumerados compartidos
+  Holdpoint.Data.Migrations/
+  Holdpoint.Gateway/      # Core/ (motor de decisión) y Adapters/ (MCP, PostgreSQL, Redis, supervisor)
+  Holdpoint.Bff/          # Controllers/, Presentation/, Transformers/, Services/, Data/
+  Holdpoint.Supervisor/
+  Holdpoint.SampleServer/
+  panel/                  # React: src/ui, src/components, src/pages; src/domain/enums.ts generado
+tests/
+  Holdpoint.<Proyecto>.Tests/   # unitarias e integración, una por proyecto de src/
+  smoke/                  # comprobaciones de infraestructura en bash
+  Holdpoint.E2E/          # agente con guion fijo contra el compose
+  supervisor-cases/       # pares objetivo + llamada para medir el supervisor
+deploy/
+  nginx/
+  claude-code/            # .mcp.json, managed-settings.json y CLAUDE.md de ejemplo
+.github/workflows/        # integración continua en Linux y Windows
+```
+
+Las carpetas siguen los patrones de 2.1: la gateway separa `Core/` de `Adapters/` (hexagonal) y el bff, sus cinco capas; todo el SQL vive en `db/`, fuera del código, para que se pueda revisar y para que cada servicio solo cargue sus consultas; y cada proyecto de `src/` tiene su proyecto de pruebas.
 
 ### **2.4. Infraestructura y despliegue**
 
-> Detalla la infraestructura del proyecto, incluyendo un diagrama en el formato que creas conveniente, y explica el proceso de despliegue que se sigue
+El MVP se despliega en local, en una sola máquina, con Docker Compose (Linux, o Windows con Docker Desktop). No hay nube ni alta disponibilidad: es una decisión del PRD ([§6](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#6-no-objetivos)).
+
+```mermaid
+flowchart LR
+  agent["Claude Code"] -->|":8080 /mcp"| gateway
+  browser["Navegador"] -->|":8081"| panel["panel (nginx)"]
+  subgraph internal ["red internal (sin puertos publicados)"]
+    panel --> bff
+    bff -->|":8090 /internal"| gateway
+    gateway --> supervisor
+    supervisor -.-> ollama["ollama (perfil opcional)"]
+    gateway --> postgres[("postgres<br/>volumen pgdata")]
+    bff --> postgres
+    gateway --> redis[(redis)]
+    bff --> redis
+    migrations --> postgres
+  end
+  subgraph servers ["red servers"]
+    gateway --> sample["sample-server"]
+  end
+```
+
+- **Dos puertos publicados:** `8080` (la pasarela, solo `/mcp`) y `8081` (el panel). Las rutas internas de la gateway responden solo en `8090`, dentro de la red `internal`.
+- **Dos redes:** `internal`, para los servicios de Holdpoint, y `servers`, que solo comparten la gateway y el servidor de ejemplo. Así, el agente no puede llamar directamente al servidor MCP ([AD-15](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-15--el-aislamiento-lo-garantiza-la-red)).
+- **Orden de arranque:** `postgres` y `redis` con comprobación de salud; `migrations` espera a `postgres` y termina; `gateway` y `bff` esperan a que `migrations` termine bien.
+- **Persistencia:** volúmenes con nombre `pgdata` (datos) y `logs` (logs en JSON, con 30 días de retención), sin montar carpetas del proyecto.
+- **Configuración:** variables `HP_*` desde `.env`, copia de `.env.example` (ver [1.4](#14-instrucciones-de-instalación)).
+- **Proceso de despliegue:** `docker compose up --build -d` construye las imágenes desde el código y arranca todo; para actualizar, `git pull` y el mismo comando. Los pasos completos están en [1.4](#14-instrucciones-de-instalación).
+- **Integración continua** (GitHub Actions, desde la entrega 2): compilación y pruebas unitarias en Linux y Windows; en Linux, además, integración, humo, extremo a extremo contra el compose, Vitest, ESLint, compilación de Storybook, prueba de contrato del OpenAPI, búsqueda de SQL fuera de `db/` y gitleaks sobre todo el historial.
 
 ### **2.5. Seguridad**
 
-> Enumera y describe las prácticas de seguridad principales que se han implementado en el proyecto, añadiendo ejemplos si procede
+| Práctica | Qué hace | Decisión |
+| --- | --- | --- |
+| La pasarela es el único camino | El servidor MCP solo es accesible desde la red `servers`, que comparte con la gateway. Una llamada directa falla, y lo comprueba una prueba (SM-2) | [AD-15](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-15--el-aislamiento-lo-garantiza-la-red), NFR-1 |
+| Credenciales solo en la gateway, cifradas | La credencial de cada servidor se cifra con AES-GCM antes de guardarla; la clave solo la tiene la gateway, y el rol del bff no puede leer esa columna. Nunca aparece en una respuesta, un log ni un evento. Ejemplo: tras registrar el servidor, la API devuelve `hasCredential: true`, nunca el valor | [AD-10](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-10--solo-la-gateway-tiene-las-credenciales-de-los-servidores), NFR-2 |
+| Argumentos sensibles ocultos una sola vez, a la entrada | La gateway sustituye por `"••••••"` las claves sensibles (`password`, `token`, `secret`, `api_key`, configurables) en cualquier nivel del JSON, antes de guardar, registrar en logs, enviar al supervisor o avisar al panel. Solo el servidor MCP recibe los valores originales | [AD-11](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-11--se-oculta-una-vez-a-la-entrada) |
+| Tres canales de autenticación | Navegador → bff con cookie `HttpOnly`, `SameSite=Strict` y roles como claims; agente → gateway con `Authorization: Bearer` (sin token, `401` y no ve herramientas); servicio → servicio con una clave compartida en cabecera y solo en la red interna. Las contraseñas y los tokens solo se guardan en memoria como hash | [AD-14](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-14--tres-canales-de-autenticación) |
+| Permisos por rol | Cada endpoint y cada pantalla exigen un rol: sin sesión, `401`; sin el rol, `403`, y la pantalla no aparece en la navegación | FR-2 |
+| Mínimo privilegio en la base de datos | Cada servicio se conecta con su propio rol de PostgreSQL, con escritura solo en sus tablas. El registro de eventos es de solo inserción | [AD-3](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-3--un-único-servicio-escribe-en-cada-tabla), [AD-13](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-13--tablas-de-estado-y-registro-de-eventos-de-solo-inserción) |
+| Sin inyección SQL | Todas las consultas usan parámetros con nombre, nunca texto concatenado | [AD-22](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-22--todo-el-sql-vive-en-db-fuera-del-código) |
+| Ante la duda, retener | Si el supervisor falla o tarda, o la sesión no tiene objetivo, la llamada queda retenida; nunca pasa por defecto | [AD-8](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-8--supervisor-como-servicio-sin-estado), FR-19 |
+| Sin secretos en el repositorio, en cuatro capas | 1) Claude Code no puede leer ni editar `.env`, `*.pem` ni `*.key`, y su hook bloquea los comandos que los nombran; 2) gitleaks en el `pre-commit` de git; 3) gitleaks sobre todo el historial en CI; 4) un revisor de secretos en la revisión de código de BMAD. En el repositorio solo está `.env.example`, con valores de prueba `prueba-` | [AD-24](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-24--protección-de-secretos-en-el-repositorio-y-en-el-proceso) |
+
+Las capas 1 y 2 ya funcionan en la entrega 1: el repositorio es público y los hooks protegen cada commit desde el primer día.
 
 ### **2.6. Tests**
 
-> Describe brevemente algunos de los tests realizados
+Todavía no hay código, así que no hay pruebas ejecutadas. La estrategia está fijada en la arquitectura ([convención «Pruebas»](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#consistency-conventions)) y cada criterio de aceptación de las historias es una prueba:
+
+- **TDD obligatorio, con pruebas escritas por un subagente aislado.** Para cada historia, un subagente que solo lee la especificación escribe una prueba por criterio de aceptación antes del código, y el agente que implementa no puede cambiarlas. Lo impone la configuración de BMAD en `_bmad/custom/`.
+- **Unitarias** (xUnit v3), sin E/S: el motor de decisión con cada rama de FR-11, la clasificación según las anotaciones (por ejemplo, una herramienta con `readOnlyHint: true` es `ReadOnly`, y una sin anotaciones, `Unannotated`), la política propuesta, las transiciones de la llamada retenida, la ocultación de argumentos y los transformadores del bff. En el panel, Vitest y Testing Library para cada componente en cada estado, con el teclado y los *callbacks*.
+- **Integración** contra PostgreSQL y Redis reales con Testcontainers: repositorios, consultas de `db/`, las transiciones condicionadas (dos responsables que aprueban a la vez: solo gana uno) y el reenvío único de una llamada aprobada. El bff se prueba en memoria con un doble de la gateway.
+- **Contrato:** el OpenAPI que genera el bff se compara con el publicado en `docs/openapi.yaml`.
+- **Humo** en bash para la infraestructura: el compose, el orden de arranque, las redes y las migraciones.
+- **Extremo a extremo** contra el compose completo: un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, se aprueba pasados 70 s y el agente recibe el resultado (SM-1); y una llamada directa al servidor de ejemplo falla (SM-2).
+- **Supervisor con un LLM real**, con criterios flexibles: unos 20 pares «objetivo + llamada», al menos 10 contrarios al objetivo, sobre los que se mide que el supervisor con Ollama marque como «no encaja» al menos el 90 % de los contrarios (SM-3) sin pasar del 20 % de falsas alarmas (SM-C1). Se comprueba el veredicto, no el texto exacto de la explicación. En el resto de pruebas, el supervisor va en modo simulado, con respuestas deterministas.
 
 ---
 
