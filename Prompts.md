@@ -10,7 +10,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | --- | --- |
 | Claude en claude.ai (proyecto «ai4devs -TFM», con las lecciones del curso como fuentes) | Análisis previo: elección de la idea, visión de producto y plan de arranque |
 | Claude Code (CLI) en WSL | Trabajo en el repositorio: arnés, prueba de concepto, documentación con BMAD y, en la entrega 2, el código |
-| GitHub CLI (`gh`), lanzado desde Claude Code | Etiquetas, Issues y hitos del repositorio (la API de hitos con `gh api`) |
+| GitHub CLI (`gh`), lanzado desde Claude Code | Etiquetas, Issues y hitos del repositorio (la API de hitos con `gh api`); en la sesión 6, los 77 Issues con la API GraphQL y la configuración de fusión del repositorio |
 | `tmux` y `claude -p`, lanzados desde Claude Code | Probar la pasarela con un Claude Code real, en modo no interactivo y en una sesión interactiva |
 | BMAD Method 6.12.4 (módulo BMM) | Método para brief, PRD, UX, arquitectura, épicas e historias, a partir de la sesión 3; en la revisión de coherencia, también su mesa de agentes (party mode) y la personalización de `bmad-build` |
 | gitleaks 8.30.1, desde los hooks de git | Rechazar cualquier commit con secretos; se pasó también por todo el historial del repositorio |
@@ -20,7 +20,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
@@ -362,6 +362,37 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Dos revisiones antes de crear nada:** el resumen de épicas e historias, y la épica 1 completa en GitHub.
 
 **Commits:** `030e325` código de error de credencial rechazada; `cb76d1a` épicas e historias; `c2d99d4` huecos de la readiness; `52864ea` clasificación en la historia 1.1.
+
+### 2026-11-30 y 12-01 · Ajustes tras la sesión 6: reglas de LIDR, ramas y pull requests
+
+**Qué se hizo:**
+- **Cierre de BMAD:** el script que creó los Issues pasó a `.claude/scripts/crear-issues.py`, con su registro `issues-state.json` para no duplicar nada. Se generó el `sprint-status.yaml` con `bmad-sprint-planning`, que faltaba porque la comprobación de readiness no lo crea, y se consultó el estado del sprint: 25 historias en `backlog`, sin riesgos. Se comprobó con el catálogo de BMAD que no queda ningún paso obligatorio de planificación: el siguiente es `bmad-build`, en la entrega 2.
+- **Huecos de la plantilla:** se llenaron 9 de los 11 huecos «Prompt N» con prompts textuales de los registros, y la sección 7 quedó con una nota.
+- **Reglas de LIDR:** Francisco pasó las lecciones 1 y 2 del proyecto final en PDF. Se leyeron enteras, se guardó un resumen en la memoria de Claude Code y se contrastaron con el proyecto. Salieron tres diferencias:
+  - la rama final debe ser `final-project-<iniciales>`, sin `feature/`, y los hooks no la admitían;
+  - la lección pide `.env.example` con las variables vacías, y el proyecto usa valores `prueba-`;
+  - la prueba del modelo real del supervisor es manual.
+- **Ramas de entrega:** los hooks admiten `final-project-*`, y las iniciales pasan de `fp` a `fpg`.
+- **Pull requests:** desde la entrega 2, cada historia entra en `main` con una pull request interna; la entrega sigue siendo rama más Typeform. En el repositorio solo se permite fusionar con commit de merge, y la rama se borra al fusionar.
+
+**Herramienta y modelos:** Claude Code (CLI), con lectura de PDF, `bmad-sprint-planning`, `bmad-help` y `gh api` para la configuración del repositorio. Claude Opus 5.5 (144 respuestas).
+
+**Prompts clave:**
+
+1. «bmad no ha creado el sprint-status.yaml» → generado con el script de `bmad-sprint-planning` y validado.
+2. «hay huecos en el fichero prompts.md ¿no tenemos suficiente material?» → 9 huecos llenados con prompts reales de las sesiones anteriores.
+3. «que dicen las normas del proyecto ¿deberiamos tener pull requests?» → análisis de la regla, que chocaba con la sección 7 de la plantilla, y la propuesta de PR internas.
+4. «los tienes en @[carpeta local con los PDF]» → lectura de las lecciones de LIDR y contraste con el proyecto.
+5. «sí, arregla el hook y PR internas desde la entrega 2» y «impónlo en el repositorio» → hook, CLAUDE.md y configuración de fusión en GitHub.
+
+**Criterio humano:**
+
+- **Corrección a Claude:** el `sprint-status.yaml` no se había generado, porque Claude ejecutó solo la comprobación de readiness; Francisco lo detectó.
+- **Iniciales `fpg`:** es la regla de LIDR, que pide las iniciales del nombre y los dos apellidos.
+- **Pull requests internas desde la entrega 2:** porque la sección 7 de la plantilla pide documentar tres, y la prohibición solo tenía sentido para no abrirlas contra el repo de LIDR; y porque así cada historia con código se revisa como un diff antes de entrar en `main`.
+- **Solo commit de merge, impuesto en el repositorio:** conserva los commits en rojo y en verde del TDD de cada historia, que es lo que se evalúa, y una regla escrita en CLAUDE.md se puede olvidar, mientras que la configuración del repositorio la hace cumplir.
+
+**Commits:** `2235e77` script de Issues; `e7be73b` `sprint-status.yaml`; `ba4c5c1` huecos de la plantilla; `049d86a` rama final y pull requests internas; `38d7eb8` iniciales `fpg`.
 
 ## Índice
 
