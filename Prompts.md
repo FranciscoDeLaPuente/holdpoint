@@ -1,8 +1,31 @@
-> Detalla en esta sección los prompts principales utilizados durante la creación del proyecto, que justifiquen el uso de asistentes de código en todas las fases del ciclo de vida del desarrollo. Esperamos un máximo de 3 por sección, principalmente los de creación inicial o  los de corrección o adición de funcionalidades que consideres más relevantes.
-Puedes añadir adicionalmente la conversación completa como link o archivo adjunto si así lo consideras
+## Índice
 
+- [Uso de la IA en el proyecto](#uso-de-la-ia-en-el-proyecto)
+- [Registro por hitos](#registro-por-hitos)
+
+1. [Descripción general del producto](#1-descripción-general-del-producto)
+2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
+3. [Modelo de datos](#3-modelo-de-datos)
+4. [Especificación de la API](#4-especificación-de-la-api)
+5. [Historias de usuario](#5-historias-de-usuario)
+6. [Tickets de trabajo](#6-tickets-de-trabajo)
+7. [Pull requests](#7-pull-requests)
+
+---
 
 ## Uso de la IA en el proyecto
+
+**Prompts clave**
+
+Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por fase. Cada uno enlaza a su hito, con el prompt completo y lo que produjo.
+
+| Fase | Flujo | Prompt | Hito |
+| --- | --- | --- | --- |
+| Implementación | Prueba de concepto en vibe coding, sin dejar que el modelo invente la API del SDK | «[…] Usa el SDK oficial de MCP para C#. Antes de escribir código, comprueba en el paquete instalado o en sus ejemplos oficiales cómo se llaman de verdad las clases y los métodos de esa versión. Si algo no existe, para y dímelo; no lo inventes. […]» | [Prueba de concepto](#2026-11-24--prueba-de-concepto-de-la-pasarela) |
+| Diseño | Arquitectura con `bmad-architecture` en modo guiado: cada decisión de peso, con sus alternativas, la elige Francisco | «B. quiero módulos distibuidos, searación clara de responsabilidades. Si se necesita alta disponibilidad, […] no quiero rehacer todo el sistema.» | [Sesión 5](#2026-11-28--sesión-5-arquitectura-con-bmad) |
+| Pruebas | TDD impuesto a `bmad-build`: un subagente aislado escribe una prueba por criterio antes del código | «queiro que las pruebas las genere una subagente aislado del contexto. Quiero una prueba por cada criterio de aceptación. COn el ciclo completo de TDD […]» | [Revisión de coherencia](#2026-11-28--revisión-de-coherencia-antes-de-las-historias) |
+| Análisis y planificación | Épicas, historias y 77 Issues, con una parada para revisar antes de crear nada | «Criterios de aceptación comprobables, uno por cada consecuencia de su FR, porque cada uno será una prueba (TDD con subagente aislado). […] PARA aquí: enséñame el resumen de épicas e historias […]» | [Sesión 6](#2026-11-30--sesión-6-épicas-historias-y-tickets) |
+| Revisión | README compuesto desde los artefactos y repaso de coherencia con un subagente aislado que solo lee | «Repaso de coherencia, en un subagente aislado con Opus que solo lea el README, los artefactos y la lección 1 […] Dame los hallazgos por gravedad y espera a que decida.» | [Sesión 7](#2026-12-01--sesión-7-readme-de-la-entrega-1) |
 
 **Herramientas**
 
@@ -20,7 +43,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
@@ -49,8 +72,8 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
 | Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
 | Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
-| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final |
-| Despliegue | Diseñado: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura). Se implementa en la entrega 2 |
+| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que apruebe desde la Bandeja, decidido en la sesión 7 para después de la entrega 1 |
+| Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). El compose y la CI se implementarán con IA en la entrega 2, con `bmad-build` y su TDD, en las historias 0.2 a 0.4 |
 | Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
 
 ## Registro por hitos
@@ -394,15 +417,35 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Commits:** `2235e77` script de Issues; `e7be73b` `sprint-status.yaml`; `ba4c5c1` huecos de la plantilla; `049d86a` rama final y pull requests internas; `38d7eb8` iniciales `fpg`.
 
-## Índice
+### 2026-12-01 · Sesión 7: README de la entrega 1
 
-1. [Descripción general del producto](#1-descripción-general-del-producto)
-2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
-3. [Modelo de datos](#3-modelo-de-datos)
-4. [Especificación de la API](#4-especificación-de-la-api)
-5. [Historias de usuario](#5-historias-de-usuario)
-6. [Tickets de trabajo](#6-tickets-de-trabajo)
-7. [Pull requests](#7-pull-requests)
+**Qué se hizo:**
+- **Plan del README** sección a sección: de qué artefacto sale cada una, qué se resume y qué se enlaza, con una parada para el visto bueno. Se releyó la lección 1 («Entrega 1» y «Proceso de Feedback»): pide también el stack tecnológico, que la plantilla no tiene, y va en la sección 2.2.
+- **README redactado en cuatro bloques**, con un commit cada uno y una revisión de Francisco tras cada bloque. La ficha y la descripción, con una tabla de qué introduce cada usuario y qué le devuelve el sistema. La 1.4 pasa a ser una guía de despliegue con Docker Compose. Los diagramas mermaid de componentes, de la llamada retenida y de despliegue, con el patrón, sus beneficios y sus sacrificios. El modelo de datos con PK, FK, tipos y restricciones. Los tres endpoints del OpenAPI objetivo con ejemplos. Tres historias (1.1, 3.5 y 5.2), una por endpoint, y los tres tickets de la historia 1.1 (BD, Backend y Frontend), copiados tal cual de `epics.md` y de los Issues por un script.
+- **Dos hallazgos al escribir la 1.4**, decididos por Francisco: la cookie `Secure` impide entrar en el panel por HTTP desde otra máquina (queda como limitación conocida), y los valores `prueba-` del `.env.example` son públicos (el README avisa de cambiarlos antes de abrir los puertos).
+- **Un hueco en las pruebas:** el E2E de la historia 3.8 aprueba por la API, y ninguna prueba automática recorre el panel en un navegador. Se corrigió la frase de la 2.6 y se decidió añadir Playwright después de la entrega 1.
+- **Repaso de coherencia** con un subagente aislado de Opus que solo leía el README, los artefactos, los Issues y la lección 1, sin las conclusiones de la sesión. Dio 🟡, sin bloqueantes, con 5 hallazgos importantes y 8 menores. Se corrigieron en el README (recuentos, plan por entregas y orden de recorte, servicios del compose por entrega), en este fichero (texto guía, prompts clave, títulos e índice) y en tres documentos que se habían quedado atrás: la SM-1 del PRD, la transición de AD-20 y un error de `/internal/servers` en `docs/api.md`.
+
+**Herramienta y modelos:** Claude Code (CLI), con `gh`, `curl` para comprobar las URLs, un script propio que comprueba los enlaces y las anclas con el formato de GitHub, el script de capturas de la UX y `pypdf` para leer la lección. Claude Opus 5.5 (140 respuestas, más 25 al cierre de la sesión anterior para preparar el prompt de esta) y un subagente revisor con Claude Opus 5.5 (75 respuestas).
+
+**Prompts clave:**
+
+1. «Sesión 7 de Holdpoint: README de la entrega 1 y repaso final de coherencia. […] Regla del README: resume y enlaza los artefactos de BMAD y de docs/, no los copia enteros. […] PARA aquí y espera mi visto bueno.» → plan sección a sección y redacción por bloques, con una parada en cada uno.
+2. «1.4 Aunque sea un docker compose local, habrá que desplegarlo. instalar dockers con compose, genenerar el contenedor a partir de la imagen. abrir los puetos para el acceso desde la red, etc» → guía de despliegue en siete pasos y los dos hallazgos de seguridad al abrir los puertos.
+3. «esoera como que la tabla con las 22 historias? eso se pide? se te ha ocurrido a ti?» → Claude reconoce que la idea era suya y no la pide la plantilla, y se quita.
+4. «mecorrigelo. me gustaria hacer pruebas con playwright. pero hacer una carreccion de alcance ahora ... ¿es tarde?» → frase de la 2.6 corregida y el E2E de navegador aplazado a después de la entrega 1, guardado en la memoria del proyecto.
+5. «Sí, adelante con todo, también el punto 3» → correcciones del repaso, también en el PRD, la arquitectura y `docs/api.md`, que Claude solo tocó con este permiso.
+
+**Criterio humano:**
+
+- **Despliegue real en la 1.4:** que se pueda instalar. Quien lo evalúe o lo use tiene que poder desplegarlo de verdad, no solo arrancarlo en la máquina del desarrollador.
+- **Fuera la tabla con todas las historias:** la había añadido la IA por su cuenta, y Francisco quiso saber si era un requisito antes de aceptarla. No lo era.
+- **Regeneración de capturas rechazada la primera vez:** antes quería aclarar lo de la tabla, no que la IA siguiera avanzando.
+- **Playwright, pero después de la entrega 1:** para probar como un usuario, porque el responsable aprueba desde el panel y el E2E por API no lo recorre. Se deja para después porque no afecta a la entrega 2 y las fechas mandan.
+- **Recomendaciones aceptadas:** limitación conocida para la cookie `Secure` y aviso de cambiar los valores `prueba-` antes de abrir los puertos.
+- **Corrección a Claude:** el README decía 22 historias y 47 tickets; eran 25 y 46. Lo encontró el revisor aislado, no la sesión que lo escribió.
+
+**Commits:** `ea0ae7f` ficha y descripción; `35ba781` arquitectura; `5cf1c68` modelo de datos y API; `fd07e36` historias, tickets y pull requests; `0cca1a5` el E2E aprueba por la API; `5fecf9a` recuentos y plan por entregas; `0fd560f` SM-1, AD-20 y API interna alineadas.
 
 ---
 
@@ -428,7 +471,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### **2.2. Descripción de componentes principales:**
 
-**Prompt 1:** (sesión 5) «Redis. El supervisor como servicio» → reparto de componentes: gateway, api, supervisor, panel, Redis y PostgreSQL (AD-1, AD-8).
+**Prompt 1:** (sesión 5) «Redis. El supervisor como servicio» → reparto de componentes: gateway, api (hoy, el bff, desde AD-21), supervisor, panel, Redis y PostgreSQL (AD-1, AD-8).
 
 **Prompt 2:** (sesión 5) «con biblioteca. pregunta 7 un único servicio que escribe en cada tabla, la pasarela como dueña de servidores y credenciales, y la credencial cifrada.» → biblioteca de dominio compartida y propiedad de los datos (AD-3, AD-9, AD-10).
 
@@ -468,7 +511,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
-### 3. Modelo de Datos
+## 3. Modelo de Datos
 
 **Prompt 1:** (sesión 5) «11 : tabla de estado + registro de eventos. La s2 reglas tambien.» → tablas de estado más un registro de eventos de solo inserción, con el cambio y su evento en la misma transacción (AD-13, `docs/modelo-datos.md`).
 
@@ -478,7 +521,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
-### 4. Especificación de la API
+## 4. Especificación de la API
 
 **Prompt 1:** (sesión 5) «9 : la 3 propuestas.» → tres canales de autenticación: cookie para el panel, Bearer para los agentes y clave interna entre servicios (AD-14, `docs/api.md`).
 
@@ -488,7 +531,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
-### 5. Historias de Usuario
+## 5. Historias de Usuario
 
 **Prompt 1:** (sesión 3, PRD con BMAD) «los agentes ahora usaran un token y en el futuro se gestionaran desde el panel» → FR-10 del PRD: agentes con credencial fija en la configuración y su gestión desde el panel como línea futura.
 
@@ -498,7 +541,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
-### 6. Tickets de Trabajo
+## 6. Tickets de Trabajo
 
 **Prompt 1:** (revisión de coherencia) «tenemos que seguir el readme» → épica como Issue padre, historia como sub-issue y un ticket por capa (backend, frontend, bd).
 
@@ -508,10 +551,10 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
-### 7. Pull Requests
+## 7. Pull Requests
 
 **Prompt 1:** Pendiente de la entrega 2. Hasta la entrega 1 no hubo pull requests: la integración fue con `git merge --no-ff` en local. Desde la entrega 2, cada historia se integra con una pull request interna (CLAUDE.md), y aquí irán las tres más relevantes.
 
-**Prompt 2:**
+**Prompt 2:** Pendiente de la entrega 2.
 
-**Prompt 3:**
+**Prompt 3:** Pendiente de la entrega 2.
