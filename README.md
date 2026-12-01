@@ -444,7 +444,7 @@ Todavía no hay código, así que no hay pruebas ejecutadas. La estrategia está
 - **Integración** contra PostgreSQL y Redis reales con Testcontainers: repositorios, consultas de `db/`, las transiciones condicionadas (dos responsables que aprueban a la vez: solo gana uno) y el reenvío único de una llamada aprobada. El bff se prueba en memoria con un doble de la gateway.
 - **Contrato:** el OpenAPI que genera el bff se compara con el publicado en `docs/openapi.yaml`.
 - **Humo** en bash para la infraestructura: el compose, el orden de arranque, las redes y las migraciones.
-- **Extremo a extremo** contra el compose completo: un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, se aprueba pasados 70 s y el agente recibe el resultado (SM-1); y una llamada directa al servidor de ejemplo falla (SM-2).
+- **Extremo a extremo** contra el compose completo: un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, un responsable la aprueba por la API del bff pasados 70 s y el agente recibe el resultado (SM-1); y una llamada directa al servidor de ejemplo falla (SM-2). La aprobación desde la pantalla del panel no la recorre una prueba automática: la cubren las pruebas de Vitest de la Bandeja y la misma comprobación hecha a mano con Claude Code en la demo.
 - **Supervisor con un LLM real**, con criterios flexibles: unos 20 pares «objetivo + llamada», al menos 10 contrarios al objetivo, sobre los que se mide que el supervisor con Ollama marque como «no encaja» al menos el 90 % de los contrarios (SM-3) sin pasar del 20 % de falsas alarmas (SM-C1). Se comprueba el veredicto, no el texto exacto de la explicación. En el resto de pruebas, el supervisor va en modo simulado, con respuestas deterministas.
 
 ---
