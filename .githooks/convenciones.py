@@ -53,6 +53,7 @@ AYUDA_SALTA_HOOKS = (
 RE_RAMA = re.compile(
     r"^(main"
     r"|feature/entrega-[0-9]+-fp"
+    r"|final-project-fp"  # rama de la entrega final de LIDR, sin prefijo feature/
     r"|(" + "|".join(TIPOS_RAMA) + r")/([0-9]+-)?[a-z0-9]+(-[a-z0-9]+)*"
     r")$"
 )
@@ -63,7 +64,7 @@ RE_ASUNTO = re.compile(
 RE_ASUNTO_GIT = re.compile(r"^(Merge |Revert \"|fixup! |squash! |amend! )")
 
 AYUDA_RAMA = (
-    "Formato de rama: main, feature/entrega-N-fp o <tipo>/<slug-en-kebab-case>\n"
+    "Formato de rama: main, feature/entrega-N-fp, final-project-fp o <tipo>/<slug-en-kebab-case>\n"
     f"  tipos: {', '.join(TIPOS_RAMA)}\n"
     "  número de Issue opcional al principio del slug\n"
     "  ejemplos: poc/pasarela, feature/12-registrar-servidor, docs/arquitectura"

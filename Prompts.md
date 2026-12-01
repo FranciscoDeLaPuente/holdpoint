@@ -26,7 +26,7 @@ Puedes añadir adicionalmente la conversación completa como link o archivo adju
 
 **Contexto avanzado**
 
-- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (`main` sin código hasta el 4 de diciembre, nada de PR ni de secretos), convenciones de ramas y commits y cuándo actualizar este registro.
+- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (`main` sin código hasta el 4 de diciembre, nada de secretos, y pull requests solo internas desde la entrega 2), convenciones de ramas y commits y cuándo actualizar este registro.
 - Skills propias: `/registro-ia` (redacta este fichero, con Sonnet) y `/revision-adversarial` (revisión hostil del diff de la rama, con Opus y en contexto aislado).
 - Hooks: `UserPromptSubmit` captura cada prompt en `.registro-ia/`; `PreToolUse` bloquea ramas y commits que no siguen las convenciones; el hook `commit-msg` de git valida también los commits manuales. Las reglas viven en un solo fichero, `.githooks/convenciones.py`.
 - En la prueba de concepto los hooks hicieron su trabajo: bloquearon cinco intentos de commit con el asunto de más de 72 caracteres, y hubo que acortarlos.
@@ -479,7 +479,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ### 7. Pull Requests
 
-**Prompt 1:** No aplica: por regla del proyecto (CLAUDE.md) nunca se abre una pull request. Cada cambio va en su rama y se integra en `main` con `git merge --no-ff` en local, después de revisarlo en la propia sesión; la entrega es una rama más el Typeform.
+**Prompt 1:** Pendiente de la entrega 2. Hasta la entrega 1 no hubo pull requests: la integración fue con `git merge --no-ff` en local. Desde la entrega 2, cada historia se integra con una pull request interna (CLAUDE.md), y aquí irán las tres más relevantes.
 
 **Prompt 2:**
 
