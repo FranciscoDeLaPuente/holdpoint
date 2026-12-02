@@ -147,9 +147,9 @@ Recoge el análisis previo hecho en claude.ai, en el proyecto «ai4devs -TFM», 
 
 ## Checklist de la entrega 1
 
-- [ ] `README.md` con ficha, descripción, arquitectura, modelo de datos, API, historias, tickets y stack, sin textos de ejemplo de la plantilla
-- [ ] `Prompts.md` con herramientas, modelos, contexto avanzado, prompts clave y criterio humano
-- [ ] IA usada o prevista en al menos 4 de las 6 fases: análisis, diseño, implementación, pruebas, despliegue y mantenimiento
-- [ ] Arquitectura, modelo de datos, API y tickets coherentes entre sí
+- [x] `README.md` con ficha, descripción, arquitectura, modelo de datos, API, historias, tickets y stack, sin textos de ejemplo de la plantilla
+- [x] `Prompts.md` con herramientas, modelos, contexto avanzado, prompts clave y criterio humano
+- [x] IA usada o prevista en al menos 4 de las 6 fases: análisis, diseño, implementación, pruebas, despliegue y mantenimiento
+- [x] Arquitectura, modelo de datos, API y tickets coherentes entre sí
 - [ ] Rama `feature/entrega-1-fpg` sin código
 - [ ] Typeform enviado con el correo del calendario de formación y el enlace directo a la rama

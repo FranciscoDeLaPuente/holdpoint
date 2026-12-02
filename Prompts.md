@@ -43,7 +43,7 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
@@ -446,6 +446,32 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Corrección a Claude:** el README decía 22 historias y 47 tickets; eran 25 y 46. Lo encontró el revisor aislado, no la sesión que lo escribió.
 
 **Commits:** `ea0ae7f` ficha y descripción; `35ba781` arquitectura; `5cf1c68` modelo de datos y API; `fd07e36` historias, tickets y pull requests; `0cca1a5` el E2E aprueba por la API; `5fecf9a` recuentos y plan por entregas; `0fd560f` SM-1, AD-20 y API interna alineadas.
+
+---
+
+### 2026-12-02 · Entrega 1: comprobación final y rama de entrega
+
+**Qué se hizo:**
+- **Prompt de la sesión preparado al cierre de la sesión 7**, con los pasos en orden y paradas para revisar.
+- **Comprobación previa, solo de lectura:** `main` limpio e igual a `origin/main`, sin código seguido por git (la carpeta `poc/` del disco solo tenía restos de compilación que git no sigue), y el checklist de la entrega 1 cumplido punto por punto, cada uno con el sitio donde se comprobó. Se comprobaron también los enlaces de README.md y Prompts.md: 115 relativos con sus anclas, las URL externas y los siete Issues enlazados. No había ninguno roto ni ningún error de contenido.
+- **Cierre en la rama `docs/cierre-entrega-1`:** checklist del plan marcado y esta entrada del registro. Después se crean la rama de entrega `feature/entrega-1-fpg` desde `main` y el Typeform, que envía Francisco.
+
+**Herramienta y modelos:** Claude Code (CLI), con `git`, `gh`, `curl` y un script de un solo uso que comprueba los enlaces y las anclas con el formato de GitHub. Claude Opus 5.5 (51 respuestas al cierre de la sesión 7, entre el push, la limpieza de ramas y el prompt de esta sesión, y unas 40 en esta). El prompt proponía Sonnet porque la sesión es mecánica, pero se trabajó con Opus, que era el modelo abierto.
+
+**Prompts clave:**
+
+1. «Sesión 8 de Holdpoint: entrega 1 (rama de entrega y Typeform). […] No cambies contenido salvo que aparezca un error claro; si lo encuentras, dímelo antes de tocarlo. […] PARA aquí y dame el resultado.» → comprobación previa con el sitio de cada punto, sin cambios en los documentos.
+2. «3. Crea la rama feature/entrega-1-fpg desde main, súbela a origin y comprueba que en GitHub tiene el mismo commit que main. […] No abras ninguna pull request.» → rama de entrega idéntica a `main`.
+3. «sigue con el paso 2» → checklist marcado, registro de la IA, merge a `main` y push.
+
+**Criterio humano:**
+
+- **Documentación congelada:** en la última sesión antes de la entrega no se cambia contenido. Si aparece un error claro, la IA lo señala y Francisco decide antes de tocar nada.
+- **Una parada tras la comprobación:** la rama de entrega no se crea hasta que Francisco ha revisado el resultado de la comprobación previa.
+- **Sin pull request:** la entrega es una rama más el Typeform, como dice la lección 1. El Typeform lo envía Francisco, no la IA.
+- **Las fechas mandan:** si algo se complica, se recorta, nunca la fecha.
+
+**Commits:** `d8db612` registro de la IA de la sesión 7 en el README (con su merge `28f5b7f`); y el commit de cierre de la entrega 1 de esta rama.
 
 ---
 
