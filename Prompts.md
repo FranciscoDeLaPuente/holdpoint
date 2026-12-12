@@ -43,13 +43,13 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas); inicio de la épica 0, con el flujo de ramas y la spec de la historia 0.1 con `bmad-build` (128 respuestas, más un subagente que compiló el contexto de la épica con 18). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
 
-- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (hasta la entrega 1, `main` sin código; desde el arranque de la implementación, una rama y una pull request interna por historia; nada de secretos), convenciones de ramas y commits y cuándo actualizar este registro.
+- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (hasta la entrega 1, `main` sin código; desde el inicio de la épica 0, ramas por work item, `epic/` desde `main` y `task/` desde su épica, y todo entra en `main` por pull request; nada de secretos), convenciones de ramas y commits y cuándo actualizar este registro.
 - Skills propias: `/registro-ia` (redacta este fichero, con Sonnet) y `/revision-adversarial` (revisión hostil del diff de la rama, con Opus y en contexto aislado).
 - Hooks: `UserPromptSubmit` captura cada prompt en `.registro-ia/`; `PreToolUse` bloquea ramas y commits que no siguen las convenciones; el hook `commit-msg` de git valida también los commits manuales. Las reglas viven en un solo fichero, `.githooks/convenciones.py`.
 - En la prueba de concepto los hooks hicieron su trabajo: bloquearon cinco intentos de commit con el asunto de más de 72 caracteres, y hubo que acortarlos.
@@ -57,7 +57,7 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 - En la sesión 3 se usaron `bmad-product-brief`, `bmad-prd` y `bmad-review` (lentes de estructura y redacción). Cada artefacto lleva una `.memlog.md` con todas las decisiones y un anexo con el detalle técnico para los pasos siguientes. Las búsquedas y revisiones se hicieron con subagentes en contexto aislado: búsqueda de alternativas en la web, contraste del PRD con sus entradas y revisión con la lista de calidad de BMAD.
 - En la sesión 4 se usó `bmad-ux`, que separa el aspecto (`DESIGN.md`, con tokens) del comportamiento (`EXPERIENCE.md`). Las opciones visuales y las maquetas se generaron en HTML con subagentes y se comprobaron con capturas de Chrome sin interfaz. La revisión se hizo con la rúbrica de BMAD en un subagente aislado.
 - En la sesión 5 se usó `bmad-architecture` en modo guiado: las decisiones de peso se presentaron con sus alternativas y las eligió Francisco. Cada decisión, versión y suposición quedó en la `.memlog.md`. Las versiones y el soporte del SDK de MCP se comprobaron en la web con subagentes. La revisión final la hicieron cinco subagentes en paralelo y aislados: contraste con el PRD, contraste con la UX, lista de calidad de BMAD, verificación de tecnologías y un ataque adversarial. Esa revisión encontró que la revisión 2026-07-28 de MCP elimina `Mcp-Session-Id`, y la decisión de sesión se rehízo.
-- Un hook `pre-commit` de git y el `PreToolUse` de Claude Code rechazan los commits directos en `main`; los cambios se integran con `git merge --no-ff`.
+- Un hook `pre-commit` de git y el `PreToolUse` de Claude Code rechazan los commits directos en `main`; hasta la entrega 1, los cambios se integraban con `git merge --no-ff`. Desde el inicio de la épica 0, un hook `pre-merge-commit` rechaza también los merges locales en `main`, el `PreToolUse` comprueba de qué rama parte cada `epic/` y `task/`, y `main` está protegida en GitHub: todo entra por pull request.
 - En la revisión de coherencia se añadieron:
   - **TDD obligatorio** con `bmad-customize`: una personalización de `bmad-build` y `bmad-build-auto` en `_bmad/custom/`. Un subagente aislado escribe una prueba por criterio de aceptación y la ve fallar; otro implementa sin tocarlas; el orquestador comprueba los hashes de las pruebas y ejecuta la suite.
   - **Protección de secretos en cuatro capas:** `permissions.deny` y bloqueo por shell en Claude Code, gitleaks en el hook `pre-commit`, gitleaks en CI (entrega 2) y un revisor `secrets-hunter` añadido a la revisión de BMAD.
@@ -71,7 +71,7 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
 | Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
-| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. El código funcional llega en la entrega 2, con `bmad-build` |
+| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. El código funcional llega en la entrega 2, con `bmad-build`: la historia 0.1 tiene ya su spec aprobada (`ready-for-dev`) |
 | Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que aprueba desde la Bandeja, incorporado tras la entrega 1 a la historia 3.8 (AC-6, ticket #79) con `bmad-correct-course` |
 | Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). El compose y la CI se implementarán con IA en la entrega 2, con `bmad-build` y su TDD, en las historias 0.2 a 0.4 |
 | Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
@@ -503,6 +503,34 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Commits:** `cd0439d` fusión de `poc/pasarela`; `c37f6d4` `CLAUDE.md` para la fase de implementación (merge `93c45f0`); `8601486` E2E de navegador con Playwright en la historia 3.8 (merge `2d275ab`).
 
+
+### 2026-12-12 · Inicio de la épica 0
+
+**Qué se hizo:**
+- **Flujo de ramas por work item, definido por Francisco:** cada épica (`Feature`) en `epic/<n>-<slug>` desde `main`; cada historia (`Task`) en `task/<n>-<slug>` desde la rama de su épica; los tickets, sin rama, en la de su tarea. Cada rama vuelve a la que la originó, y todo lo que entra en `main` entra por pull request.
+- **El flujo se hace cumplir en el arnés:** `convenciones.py` acepta `epic` y `task` y comprueba de qué rama parte cada una; los hooks `pre-commit` y el nuevo `pre-merge-commit` rechazan commits y merges en `main`; `CLAUDE.md` lo explica con una tabla. Se probaron diez casos del hook en una rama `chore/` y en un worktree de `main`. Entró por la primera pull request interna, la #80.
+- **`main` protegida en GitHub:** pull request obligatoria también para la persona administradora, sin push forzado ni borrado.
+- **Ramas de la épica 0 y de la historia 0.1:** `epic/14-base` y `task/15-validar-supuestos-ad-5-y-ad-6`, avanzadas hasta `main` tras fusionar la #80.
+- **Historia 0.1 con `bmad-build`, hasta la spec aprobada:** un subagente compiló el contexto de la épica 0 (`epic-0-context.md`); la investigación encontró el SDK de .NET 10.0.404 en `~/.dotnet` y el modo `Stateless` en el SDK de MCP 2.4.0; la spec quedó en `ready-for-dev` tras resolver cuatro preguntas abiertas.
+
+**Herramienta y modelos:** Claude Code (CLI) desde VS Code, con `git`, `gh` (pull requests y API de protección de ramas) y las skills `bmad-build` y `/registro-ia`. Claude Opus 5.5: 128 respuestas, más un subagente con Opus que compiló el contexto de la épica (18 respuestas). El modo automático de Claude Code bloqueó la fusión de la #80 hasta que Francisco la autorizó.
+
+**Prompts clave:**
+
+1. «Vamos a establecer el procedimiento de trabajo para las ramas del repositorio. La ramas se crearán según el work item con el que se este trabajando […] Los Tickets no tienen rama, se implementan en la rama de la tarea a la que pertenecen. […] Protege la rama `main` con estas 2 normas.» → flujo en el hook, `CLAUDE.md`, pull request #80 y protección de `main`.
+2. «Crea ya la rama para la primera épica y la primera task, y situate en ella» → `epic/14-base` y `task/15-validar-supuestos-ad-5-y-ad-6`.
+3. «empieza la historia 0.1 con bmad-build» → contexto de la épica 0 y spec de la validación de AD-5 y AD-6, con cuatro preguntas abiertas.
+4. «aprobar y parar» → spec en `ready-for-dev`; la implementación queda para una sesión nueva.
+
+**Criterio humano:**
+
+- **Ramas por work item y `main` solo por pull request:** por trazabilidad (cada rama es un Issue y el historial refleja épica → tarea → ticket) y para que `main` esté siempre estable, con la pull request como único punto de entrada.
+- **Decisiones de la spec de la 0.1:** el Claude Code que se valida lo maneja el agente con `tmux`; AC-1 se valida con Haiku y con Sonnet, porque pasar el identificador depende del modelo, y AC-2 a AC-4, que dependen del cliente, solo con Haiku; el servidor de prueba va en `docs/validaciones/ad5-ad6/`, junto al informe; y ruta `oneshot`, porque no hay código de producción.
+- **Aprobar y parar:** la sesión ya era larga; la implementación rinde mejor en una sesión nueva, con el contexto limpio.
+- **Fusión de la #80 autorizada a mano:** el modo automático la bloqueó y Francisco la permitió para ese comando concreto.
+
+**Commits:** `d65a00f` flujo de ramas por épica y tarea (pull request #80, merge `7c2adad`); `20385aa` contexto de la épica 0 y spec de la historia 0.1 (en `task/15-validar-supuestos-ad-5-y-ad-6`).
+
 ---
 
 ## 1. Descripción general del producto
@@ -609,7 +637,7 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ## 7. Pull Requests
 
-**Prompt 1:** Pendiente de la entrega 2. Hasta la entrega 1 no hubo pull requests: la integración fue con `git merge --no-ff` en local. Desde la entrega 2, cada historia se integra con una pull request interna (CLAUDE.md), y aquí irán las tres más relevantes.
+**Prompt 1:** (inicio de la épica 0) «Vamos a establecer el procedimiento de trabajo para las ramas del repositorio. […] Las Epicas se integran con Pull Requests. Todo lo que entra en main entra por Pull Requests. Protege la rama `main` con estas 2 normas.» → flujo `epic/` y `task/` en el hook, `main` protegida en GitHub y primera pull request interna, la [#80](https://github.com/FranciscoDeLaPuente/holdpoint/pull/80). Hasta la entrega 1 no hubo pull requests: la integración fue con `git merge --no-ff` en local.
 
 **Prompt 2:** Pendiente de la entrega 2.
 
