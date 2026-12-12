@@ -71,7 +71,7 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 - AD-8: supervisor sin estado, `POST /verdicts`, modos `Simulated` y `Ollama` (épica 4).
 - AD-10: credenciales cifradas con AES-GCM en la gateway; alta atómica y plazos (épica 1).
 - AD-11 y AD-13: ocultación a la entrada y registro de eventos de solo inserción (épica 3).
-- Convención «Pruebas»: TDD con subagente aislado; humo en `tests/smoke/` para infraestructura; integración con Testcontainers (`Category=Integration`); E2E contra el compose (SM-1, SM-2); casos del supervisor en `tests/supervisor-cases`.
+- Convención «Pruebas»: TDD con subagente aislado; humo en `tests/smoke/` para infraestructura; integración con Testcontainers (`Category=Integration`); E2E contra el compose (SM-1, SM-2), con una aprobación desde la Bandeja con Playwright; casos del supervisor en `tests/supervisor-cases`.
 - CI en Linux y Windows (compilación y unitarias); solo Linux: integración, humo, E2E, Vitest, ESLint, Storybook, contrato, búsqueda de SQL y gitleaks.
 - Servidor de ejemplo con cinco herramientas (`list_tasks`, `create_task`, `edit_task`, `archive_task`, `delete_task`) y unas 10 tareas con duplicados; `deploy/claude-code/` con `.mcp.json`, `CLAUDE.md` y `managed-settings.json` de ejemplo.
 
@@ -553,7 +553,7 @@ So that ajusto cuánto puede esperar un agente a una decisión.
 
 ### Story 3.8: Flujo completo con un agente de guion fijo
 
-**Milestone:** Entrega final · **Covers:** SM-1 (FR-11, FR-13, FR-14, FR-16) · **AD:** AD-5, convención «Pruebas» · **Layers:** Backend
+**Milestone:** Entrega final · **Covers:** SM-1 (FR-11, FR-13, FR-14, FR-16) · **AD:** AD-5, convención «Pruebas» · **Layers:** Backend, Frontend
 
 As a persona que evalúa Holdpoint,
 I want una prueba de extremo a extremo con un agente de guion fijo contra el compose,
@@ -566,6 +566,7 @@ So that el flujo completo de retención y aprobación queda comprobado en cada c
 - **AC-3.** **Given** otra llamada retenida **When** se rechaza con motivo **Then** el agente recibe el motivo.
 - **AC-4.** **Given** la espera máxima en 1 minuto **When** nadie decide **Then** el agente recibe el error de caducada.
 - **AC-5.** **Given** CI en Linux **When** se ejecuta **Then** corre `tests/Holdpoint.E2E` contra el compose y falla si alguna prueba falla.
+- **AC-6.** **Given** el compose con el servidor de ejemplo registrado y la llamada a `delete_task` del agente retenida **When** un responsable entra en el panel con un navegador (Playwright), abre la Bandeja y pulsa «Aprobar» en esa petición **Then** el agente recibe el resultado del servidor, y la petición pasa a «Resueltas» como aprobada, con el nombre del responsable.
 
 ## Épica 4: Supervisor de intención
 

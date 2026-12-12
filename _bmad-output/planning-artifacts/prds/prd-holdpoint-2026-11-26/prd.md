@@ -378,7 +378,7 @@ Si el calendario aprieta, se recorta en este orden:
 ## 8. Métricas de éxito
 
 **Principales**
-- **SM-1. Flujo completo:** un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, un responsable la aprueba pasados más de 60 s y el agente recibe el resultado. Prueba de extremo a extremo en verde, que aprueba por la API del bff (historia 3.8), más la misma comprobación a mano con Claude Code en la demo, aprobando desde el panel. La aprobación desde la Bandeja la cubren además las pruebas del panel. Valida FR-11, FR-13, FR-14 y FR-16.
+- **SM-1. Flujo completo:** un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, un responsable la aprueba pasados más de 60 s y el agente recibe el resultado. Prueba de extremo a extremo en verde, que aprueba por la API del bff (historia 3.8), más la misma comprobación a mano con Claude Code en la demo, aprobando desde el panel. La aprobación desde la Bandeja la recorre además una prueba de extremo a extremo con navegador (historia 3.8, AC-6). Valida FR-11, FR-13, FR-14 y FR-16.
 - **SM-2. Sin atajos:** una llamada directa al servidor MCP falla. Prueba de seguridad en verde. Valida NFR-1.
 - **SM-3. Supervisor útil:** con el modelo de Ollama (no en modo simulado), el supervisor marca como «no encaja» al menos el 90 % de las llamadas contrarias al objetivo. Se mide con un conjunto de casos de prueba «objetivo + llamada» que incluye al menos 10 de esas llamadas. Valida FR-18.
 - **SM-4. Arranque sin preguntas:** quien evalúa lo arranca con Docker Compose y el `.env.example` sin pedir ayuda. Valida NFR-3.
