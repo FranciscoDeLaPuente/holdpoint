@@ -44,7 +44,7 @@ La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feat
 | `_bmad-output/` | Artefactos de BMAD (brief, PRD, UX, arquitectura, épicas), en su estructura estándar |
 | `docs/` | Solo lo que BMAD no genera: visión, plan, `entrada-bmad.md` y lo que falte de modelo de datos o API |
 | `.claude/` | `settings.json`, hooks, skills (las propias y las de BMAD) y herramientas para documentar en `scripts/` (`capturas-ux.py` regenera las capturas del README desde las maquetas; `crear-issues.py` crea en GitHub las épicas, historias y tickets de una especificación JSON, con `issues-state.json` para no duplicarlos) |
-| `.githooks/` | Convenciones de ramas y commits (`convenciones.py`) y hook `commit-msg` de git |
+| `.githooks/` | Convenciones de ramas y commits (`convenciones.py`) y hooks de git `commit-msg`, `pre-commit` y `pre-merge-commit` |
 | `.registro-ia/` | Prompts en bruto. En `.gitignore`: nunca se sube |
 | `poc/` | Prueba de concepto de la pasarela, terminada y fusionada tras la entrega 1. Es referencia: no se amplía ni se reutiliza su código |
 
@@ -52,8 +52,8 @@ La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feat
 
 ## Reglas
 
-- **Una rama por historia**, `feature/<n.º de Issue>-<slug>` (por ejemplo, `feature/17-solucion-y-ci`), con los commits de sus tickets y `Refs #n` en cada uno.
-- **Pull requests:** la entrega es una rama más el Typeform, nunca una pull request, y nunca se abre una contra el repo de LIDR. **Cada historia se integra en `main` con una pull request interna** (de su rama a `main` de este repo), revisada antes de fusionar (`/revision-adversarial` o `bmad-code-review`) y fusionada con commit de merge; son las que documenta la sección 7 de la plantilla. La documentación y el arnés pueden seguir integrándose en local con `git merge --no-ff`.
+- **Ramas por work item** (ver «Ramas»): una por épica y una por historia (tarea), dentro de la de su épica. Los tickets no tienen rama.
+- **Pull requests:** la entrega es una rama más el Typeform, nunca una pull request, y nunca se abre una contra el repo de LIDR. **Todo lo que entra en `main` entra por una pull request interna** de este repo, fusionada con commit de merge: cada épica, y cualquier cambio de documentación o del arnés. Antes de fusionar la de una épica se revisa (`/revision-adversarial` o `bmad-code-review`); son las que documenta la sección 7 de la plantilla. `main` está protegida en GitHub: no admite push directo.
 - **Las ramas de entrega** (`feature/entrega-2-fpg` y `final-project-fpg`) se crean desde `main` el día del envío, cuando todas las historias de ese hito están en `done`.
 - **Nada de secretos** en el repo: solo `.env.example` con valores de prueba.
 - **Todo en español**: documentos, commits, Issues y comentarios en el código.
@@ -64,9 +64,19 @@ La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feat
 
 ## Ramas
 
-Formato: `main`, `feature/entrega-N-fpg` y `final-project-fpg` (las de LIDR; la final, sin `feature/`) o `<tipo>/<slug-en-kebab-case>`, con el número de Issue opcional al principio del slug: `feature/12-registrar-servidor`, `fix/34-timeout-espera`, `docs/arquitectura`. Los tipos permitidos están en `.githooks/convenciones.py`.
+Las ramas se crean según el work item con el que se trabaja:
 
-**No se commitea directamente en `main`.** Cada cambio va en una rama (`docs/...`, `chore/...`) y se integra en `main` con `git merge --no-ff <rama>` en local, o, desde la entrega 2 y para las historias, con una pull request interna fusionada con commit de merge (ver «Reglas»). Los merges sí se permiten en `main`; los commits, no.
+| Work item | Tipo de Issue | Rama | Parte de | Se integra en |
+| --- | --- | --- | --- | --- |
+| Épica | `Feature` | `epic/<n.º de Issue>-<slug>` | `main` | `main`, por pull request |
+| Historia (tarea) | `Task` | `task/<n.º de Issue>-<slug>` | la rama `epic/` de su épica | la rama de su épica, con `git merge --no-ff` en local |
+| Ticket | `Ticket` | Sin rama: se hace en la de su tarea, con `Refs #n` del ticket en sus commits | | |
+
+Ejemplo: `epic/14-base` y, dentro, `task/15-validar-supuestos-ad-5-y-ad-6`. Cada rama se integra en la misma de la que partió.
+
+Lo que no es de un work item (documentación, arnés, fallos) va en `<tipo>/<slug-en-kebab-case>` desde `main` y vuelve por pull request: `docs/arquitectura`, `chore/hooks`, `fix/34-timeout-espera`. Las de LIDR son `feature/entrega-N-fpg` y `final-project-fpg` (la final, sin `feature/`). Los tipos permitidos están en `.githooks/convenciones.py`.
+
+**En `main` no se commitea ni se fusiona en local.** Solo se actualiza desde `origin` (`git pull --ff-only`).
 
 ## Commits
 
@@ -77,12 +87,13 @@ Conventional Commits: `<tipo>(<ámbito opcional>): <descripción>`.
 
 **Cómo se hacen cumplir.** Las reglas están en un solo sitio, `.githooks/convenciones.py`; este fichero no las copia, para que no se desincronicen:
 
-- Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, cualquier `git commit` estando en `main`, los que se saltan los hooks de git (`--no-verify`, `-n` o `-c core.hooksPath`) y los comandos que nombran `.env` (salvo `.env.example`), `*.pem`, `*.key` o las variables de emergencia.
+- Hook `PreToolUse` de Claude Code: bloquea los `git checkout -b`, `git switch -c`, `git branch` y `git commit -m` que no cumplan, las ramas `epic/` que no parten de `main` y las `task/` que no parten de una `epic/`, cualquier `git commit` o `git merge` estando en `main` (salvo `--ff-only`), los que se saltan los hooks de git (`--no-verify`, `-n` o `-c core.hooksPath`) y los comandos que nombran `.env` (salvo `.env.example`), `*.pem`, `*.key` o las variables de emergencia.
 - Hook `commit-msg` de git: valida todos los commits, también los manuales.
-- Hook `pre-commit` de git: rechaza los commits directos en `main`, también los manuales. Solo una persona, en su terminal, puede saltárselo con `HOLDPOINT_PERMITIR_MAIN=1`; el hook de Claude Code bloquea cualquier comando que mencione esa variable.
+- Hooks `pre-commit` y `pre-merge-commit` de git: rechazan los commits y los merges en `main`, también los manuales. Solo una persona, en su terminal, puede saltárselos con `HOLDPOINT_PERMITIR_MAIN=1`; el hook de Claude Code bloquea cualquier comando que mencione esa variable.
 - Hook `pre-commit` de git, también: pasa gitleaks por lo que se va a commitear y rechaza los secretos (AD-24). Necesita gitleaks instalado; sin él no hay commit. La salida de emergencia es `HOLDPOINT_OMITIR_GITLEAKS=1`, con la misma regla que la de `main`.
+- GitHub: `main` protegida, con pull request obligatoria también para la persona administradora y sin push forzado ni borrado.
 
-Los hooks de git (`commit-msg` y `pre-commit`) se activan una vez tras clonar con `git config core.hooksPath .githooks`.
+Los hooks de git (`commit-msg`, `pre-commit` y `pre-merge-commit`) se activan una vez tras clonar con `git config core.hooksPath .githooks`.
 
 ## Registro de IA
 

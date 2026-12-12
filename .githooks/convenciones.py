@@ -5,16 +5,18 @@ Un único sitio para las reglas, con tres usos:
 
   convenciones.py hook-claude        Hook PreToolUse (Bash) de Claude Code. Lee el JSON
                                      por stdin; si el comando crea una rama o hace un
-                                     commit con un nombre o mensaje inválido, hace un
-                                     commit directo en main, se salta los hooks de git
+                                     commit con un nombre o mensaje inválido, crea una
+                                     rama epic/ o task/ desde una rama base que no toca,
+                                     hace un commit o un merge en main, se salta los hooks de git
                                      (--no-verify, -n, core.hooksPath), nombra un fichero
                                      de secretos (.env y variantes salvo .env.example,
                                      *.pem, *.key) o menciona una variable de emergencia,
                                      sale con código 2 y lo explica por stderr.
   convenciones.py commit-msg <fich>  Hook commit-msg de git (lo llama .githooks/commit-msg).
-  convenciones.py pre-commit         Hook pre-commit de git: bloquea los commits directos
-                                     en main (los merges, no) y los que llevan secretos
-                                     según gitleaks (AD-24).
+  convenciones.py pre-commit         Hook pre-commit de git: bloquea los commits en main
+                                     y los que llevan secretos según gitleaks (AD-24).
+  convenciones.py pre-merge-commit   Hook pre-merge-commit de git: bloquea los merges en
+                                     main, que solo entran por pull request.
   convenciones.py rama <nombre>      Valida un nombre de rama (pruebas manuales).
   convenciones.py asunto <texto>     Valida el asunto de un commit (pruebas manuales).
 """
@@ -26,7 +28,11 @@ import shlex
 import subprocess
 import sys
 
-TIPOS_RAMA = ("poc", "feature", "fix", "docs", "chore", "refactor", "test", "ci")
+TIPOS_RAMA = ("epic", "task", "poc", "feature", "fix", "docs", "chore", "refactor", "test", "ci")
+# Flujo por work item: la épica (Issue Feature) parte de main y vuelve a main por pull
+# request; la tarea (Issue Task) parte de la rama de su épica y vuelve a ella. Los
+# tickets no tienen rama: se hacen en la de su tarea.
+RAMA_BASE = {"epic": ("main",), "task": ("epic/",)}
 TIPOS_COMMIT = ("feat", "fix", "docs", "chore", "refactor", "test", "ci", "build", "perf")
 MAX_ASUNTO = 72
 RAMA_PROTEGIDA = "main"
@@ -67,7 +73,8 @@ AYUDA_RAMA = (
     "Formato de rama: main, feature/entrega-N-fpg, final-project-fpg o <tipo>/<slug-en-kebab-case>\n"
     f"  tipos: {', '.join(TIPOS_RAMA)}\n"
     "  número de Issue opcional al principio del slug\n"
-    "  ejemplos: poc/pasarela, feature/12-registrar-servidor, docs/arquitectura"
+    "  ejemplos: epic/14-base, task/15-validar-supuestos, docs/arquitectura\n"
+    "  epic/ parte de main; task/ parte de la rama epic/ de su épica"
 )
 AYUDA_COMMIT = (
     "Formato de commit (Conventional Commits en español):\n"
@@ -90,8 +97,9 @@ AYUDA_GITLEAKS_SECRETO = (
 )
 
 AYUDA_MAIN = (
-    f"No se commitea directamente en {RAMA_PROTEGIDA}: crea una rama (<tipo>/<slug>), haz ahí el\n"
-    f"commit e intégrala con «git merge --no-ff <rama>» (sin pull request). Los merges sí se permiten."
+    f"En {RAMA_PROTEGIDA} no se commitea ni se fusiona en local: todo entra por pull request.\n"
+    f"  Trabajo de una épica: rama epic/<n>-<slug> desde main, y sus tareas en task/<n>-<slug>\n"
+    f"  desde la rama de la épica. Lo demás: <tipo>/<slug> desde main. Luego, pull request a main."
 )
 
 
@@ -132,9 +140,21 @@ def en_rama_protegida(cwd=None):
     return git(["rev-parse", "--abbrev-ref", "HEAD"], cwd) == RAMA_PROTEGIDA
 
 
-def merge_en_curso(cwd=None):
-    """Un commit que cierra un merge con conflictos es legítimo en main."""
-    return git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], cwd) is not None
+def rama_actual(cwd=None):
+    return git(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
+
+
+def error_base(nombre, base):
+    """Motivo del rechazo si una rama epic/ o task/ no parte de su rama base, o None."""
+    tipo = nombre.split("/", 1)[0]
+    if tipo not in RAMA_BASE or base is None:
+        return None
+    base = re.sub(r"^(origin|refs/heads|refs/remotes/origin)/", "", base)
+    if any(base == b or (b.endswith("/") and base.startswith(b)) for b in RAMA_BASE[tipo]):
+        return None
+    esperada = "main" if tipo == "epic" else "la rama epic/ de su épica"
+    return (f"La rama «{nombre}» parte de «{base}», pero una rama {tipo}/ parte de {esperada}.\n"
+            f"  Sitúate en ella antes de crearla o indícala como punto de partida.")
 
 
 # --- Análisis de comandos de shell -------------------------------------------------
@@ -179,23 +199,32 @@ def subcomando_git(tokens):
     return tokens[i], tokens[i + 1:]
 
 
+def siguiente_posicional(args, j):
+    """Primer argumento no opción después de la posición j (el punto de partida), o None."""
+    for a in args[j + 1:]:
+        if not a.startswith("-"):
+            return a
+    return None
+
+
 def ramas_creadas(sub, args):
-    """Nombres de rama que crea o renombra el comando git."""
+    """(nombre, punto de partida o None) de las ramas que crea o renombra el comando git."""
     nombres = []
     if sub == "checkout":
         for j, a in enumerate(args):
             if a in ("-b", "-B", "--orphan") and j + 1 < len(args):
-                nombres.append(args[j + 1])
+                nombres.append((args[j + 1], siguiente_posicional(args, j + 1)))
     elif sub == "switch":
         for j, a in enumerate(args):
             if a in ("-c", "-C", "--create", "--force-create", "--orphan") and j + 1 < len(args):
-                nombres.append(args[j + 1])
+                nombres.append((args[j + 1], siguiente_posicional(args, j + 1)))
             elif a.startswith(("--create=", "--force-create=")):
-                nombres.append(a.split("=", 1)[1])
+                nombres.append((a.split("=", 1)[1], siguiente_posicional(args, j)))
     elif sub == "worktree" and args and args[0] == "add":
         for j, a in enumerate(args):
             if a in ("-b", "-B") and j + 1 < len(args):
-                nombres.append(args[j + 1])
+                resto = [x for x in args[j + 2:] if not x.startswith("-")]
+                nombres.append((args[j + 1], resto[1] if len(resto) > 1 else None))
     elif sub == "branch":
         solo_consulta = {
             "-d", "-D", "--delete", "-l", "--list", "-a", "--all", "-r", "--remotes",
@@ -209,9 +238,9 @@ def ramas_creadas(sub, args):
         renombra = any(a in ("-m", "-M", "-c", "-C", "--move", "--copy") for a in args)
         posicionales = [a for a in args if not a.startswith("-")]
         if renombra and posicionales:
-            nombres.append(posicionales[-1])
+            nombres.append((posicionales[-1], None))
         elif posicionales:
-            nombres.append(posicionales[0])
+            nombres.append((posicionales[0], posicionales[1] if len(posicionales) > 1 else None))
     return nombres
 
 
@@ -249,7 +278,8 @@ def revisar_comando(comando, cwd=None):
         # Comillas sin cerrar o heredoc: búsqueda aproximada de ramas;
         # el commit lo valida el hook commit-msg de git.
         for m in re.finditer(r"git\s+(?:checkout\s+-[bB]|switch\s+-[cC])\s+([^\s;&|]+)", comando):
-            e = error_rama(m.group(1).strip("'\""))
+            nombre = m.group(1).strip("'\"")
+            e = error_rama(nombre) or error_base(nombre, rama_actual(cwd))
             if e:
                 errores.append(e)
         return errores
@@ -259,19 +289,21 @@ def revisar_comando(comando, cwd=None):
         if not r:
             continue
         sub, args = r
-        if sub in ("checkout", "switch", "worktree", "reset", "rebase"):
-            rama_incierta = True
         if sub == "commit" and any(
                 a.startswith("-") and not a.startswith("--") and "n" in a[1:].split("m")[0]
                 for a in args):
             errores.append(AYUDA_SALTA_HOOKS)  # -n es --no-verify en git commit
-        if (sub == "commit" and not rama_incierta and en_rama_protegida(cwd)
-                and not merge_en_curso(cwd)):
+        if (sub in ("commit", "merge") and not rama_incierta and en_rama_protegida(cwd)
+                and not (sub == "merge" and ("--ff-only" in args or "--abort" in args))):
             errores.append(AYUDA_MAIN)
-        for nombre in ramas_creadas(sub, args):
-            e = error_rama(nombre)
+        for nombre, base in ramas_creadas(sub, args):
+            if base is None and not rama_incierta:
+                base = rama_actual(cwd)
+            e = error_rama(nombre) or error_base(nombre, base)
             if e:
                 errores.append(e)
+        if sub in ("checkout", "switch", "worktree", "reset", "rebase"):
+            rama_incierta = True
         if sub == "commit":
             msg = mensaje_commit(args)
             if msg is None or "$(" in msg or "`" in msg:
@@ -312,12 +344,19 @@ def commit_msg(fichero):
 
 
 def pre_commit():
-    if os.environ.get(VAR_PERMITIR_MAIN) != "1" and en_rama_protegida() and not merge_en_curso():
+    if os.environ.get(VAR_PERMITIR_MAIN) != "1" and en_rama_protegida():
         print(AYUDA_MAIN, file=sys.stderr)
         return 1
     if os.environ.get(VAR_OMITIR_GITLEAKS) == "1":
         return 0
     return buscar_secretos()
+
+
+def pre_merge_commit():
+    if os.environ.get(VAR_PERMITIR_MAIN) != "1" and en_rama_protegida():
+        print(AYUDA_MAIN, file=sys.stderr)
+        return 1
+    return 0
 
 
 def buscar_secretos():
@@ -342,6 +381,8 @@ def main(argv):
         return hook_claude()
     if len(argv) == 2 and argv[1] == "pre-commit":
         return pre_commit()
+    if len(argv) == 2 and argv[1] == "pre-merge-commit":
+        return pre_merge_commit()
     if len(argv) == 3 and argv[1] == "commit-msg":
         return commit_msg(argv[2])
     if len(argv) == 3 and argv[1] in ("rama", "asunto"):
