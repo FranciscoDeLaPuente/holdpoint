@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bloquea los merges en main: todo entra por pull request (ver CLAUDE.md).
+exec python3 "$(git rev-parse --show-toplevel)/.githooks/convenciones.py" pre-merge-commit
