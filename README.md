@@ -348,7 +348,7 @@ Si nadie decide en la espera máxima, la gateway pasa la llamada a `Expired` y e
 | **Redis 8** | — | Avisos entre gateway y bff (solo llevan el `id` afectado) y backplane de SignalR |
 | **Ollama** (opcional) | — | Modelo local para el supervisor real, con el perfil `ollama` de Compose |
 
-**Stack tecnológico.** Backend en .NET 10 (LTS) con ASP.NET Core; acceso a datos con Dapper y SQL escrito a mano en `db/`, sin ORM ([AD-22](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-22--todo-el-sql-vive-en-db-fuera-del-código)); logs con Serilog. Frontend en React 19 con TypeScript y Vite. PostgreSQL 18, Redis 8 y Ollama, todo con Docker Compose. Pruebas con xUnit v3, Testcontainers, Vitest y Testing Library. La tabla con la versión exacta de cada pieza está en la [arquitectura (Stack)](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#stack).
+**Stack tecnológico.** Backend en .NET 10 (LTS) con ASP.NET Core; acceso a datos con Dapper y SQL escrito a mano en `db/`, sin ORM ([AD-22](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-22--todo-el-sql-vive-en-db-fuera-del-código)); logs con Serilog. Frontend en React 19 con TypeScript y Vite. PostgreSQL 18, Redis 8 y Ollama, todo con Docker Compose. Pruebas con xUnit v3, Testcontainers, Vitest, Testing Library y Playwright. La tabla con la versión exacta de cada pieza está en la [arquitectura (Stack)](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#stack).
 
 **Por qué este stack.** .NET 10 tiene un SDK oficial de MCP con transporte HTTP, y la prueba de concepto (24 y 25 de noviembre) confirmó con él que Claude Code usa las herramientas a través de la pasarela y aguanta una llamada retenida más de 60 s; React con Vite es la opción más extendida para un panel de una sola página; PostgreSQL da transacciones y `UPDATE` condicionados para la máquina de estados, y Redis, un pub/sub ligero que SignalR ya sabe usar como backplane. Ollama permite un supervisor con un LLM real sin claves de API ni cuentas externas.
 
@@ -386,7 +386,7 @@ src/
 tests/
   Holdpoint.<Proyecto>.Tests/   # unitarias e integración, una por proyecto de src/
   smoke/                  # comprobaciones de infraestructura en bash
-  Holdpoint.E2E/          # agente con guion fijo contra el compose
+  Holdpoint.E2E/          # agente con guion fijo y Playwright contra el compose
   supervisor-cases/       # pares objetivo + llamada para medir el supervisor
 deploy/
   nginx/
@@ -453,7 +453,7 @@ Todavía no hay código, así que no hay pruebas ejecutadas. La estrategia está
 - **Integración** contra PostgreSQL y Redis reales con Testcontainers: repositorios, consultas de `db/`, las transiciones condicionadas (dos responsables que aprueban a la vez: solo gana uno) y el reenvío único de una llamada aprobada. El bff se prueba en memoria con un doble de la gateway.
 - **Contrato:** el OpenAPI que genera el bff se compara con el publicado en `docs/openapi.yaml`.
 - **Humo** en bash para la infraestructura: el compose, el orden de arranque, las redes y las migraciones.
-- **Extremo a extremo** contra el compose completo: un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, un responsable la aprueba por la API del bff pasados 70 s y el agente recibe el resultado (SM-1); y una llamada directa al servidor de ejemplo falla (SM-2). La aprobación desde la pantalla del panel no la recorre una prueba automática: la cubren las pruebas de Vitest de la Bandeja y la misma comprobación hecha a mano con Claude Code en la demo.
+- **Extremo a extremo** contra el compose completo: un agente con guion fijo intenta borrar una tarea, la llamada queda retenida, un responsable la aprueba por la API del bff pasados 70 s y el agente recibe el resultado (SM-1); y una llamada directa al servidor de ejemplo falla (SM-2). Otra prueba recorre el panel como lo haría una persona: con Playwright y Chromium, un responsable entra, abre la Bandeja y aprueba la llamada retenida del agente, que recibe el resultado.
 - **Supervisor con un LLM real**, con criterios flexibles: unos 20 pares «objetivo + llamada», al menos 10 contrarios al objetivo, sobre los que se mide que el supervisor con Ollama marque como «no encaja» al menos el 90 % de los contrarios (SM-3) sin pasar del 20 % de falsas alarmas (SM-C1). Se comprueba el veredicto, no el texto exacto de la explicación. En el resto de pruebas, el supervisor va en modo simulado, con respuestas deterministas.
 
 ---
@@ -1048,7 +1048,7 @@ So that explico qué hizo el agente, qué se decidió y quién lo decidió.
 
 ## 6. Tickets de Trabajo
 
-Cada historia se divide en un ticket por capa que toca (BD, Backend o Frontend), como sub-issues de su historia en GitHub: 46 tickets en total, visibles en el [Project «Holdpoint»](https://github.com/users/FranciscoDeLaPuente/projects/2). Los tres de abajo son los de la historia 1.1 (Registrar un servidor), así que encajan entre sí y con las secciones 3 y 4: el de BD crea las tablas `servers` y `tools`, el de Backend implementa `POST /api/servers` en el bff y en la gateway, y el de Frontend, las pantallas Servidores y Alta de servidor. Cada ticket lista los criterios de la historia que le tocan, con la parte que cubre entre paréntesis. Se reproducen tal cual están en GitHub.
+Cada historia se divide en un ticket por capa que toca (BD, Backend o Frontend), como sub-issues de su historia en GitHub: 47 tickets en total, visibles en el [Project «Holdpoint»](https://github.com/users/FranciscoDeLaPuente/projects/2). Los tres de abajo son los de la historia 1.1 (Registrar un servidor), así que encajan entre sí y con las secciones 3 y 4: el de BD crea las tablas `servers` y `tools`, el de Backend implementa `POST /api/servers` en el bff y en la gateway, y el de Frontend, las pantallas Servidores y Alta de servidor. Cada ticket lista los criterios de la historia que le tocan, con la parte que cubre entre paréntesis. Se reproducen tal cual están en GitHub.
 
 **Ticket 1**
 
