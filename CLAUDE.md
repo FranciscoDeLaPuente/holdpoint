@@ -7,21 +7,19 @@ Holdpoint es una torre de control para agentes de IA: una pasarela MCP que aplic
 
 ## Alcance y calendario
 
-El calendario es justo: hay siete días para documentar con BMAD, del 26 de noviembre al 2 de diciembre. BMAD tiende a ampliar el alcance buscando calidad, y eso acaba en una bola de nieve. Estas reglas valen para todas las sesiones:
+La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feature/entrega-1-fpg`, y la prueba de concepto ya está en `main`. Ahora toca implementar: la entrega 2 es el corte del PRD (§7.1) y la entrega final, el resto de las épicas. BMAD tiende a ampliar el alcance buscando calidad, y eso acaba en una bola de nieve. Estas reglas valen para todas las sesiones:
 
-| Fecha | Hito |
-| --- | --- |
-| 24-25 nov | Prueba de concepto en `poc/pasarela` |
-| 26 nov | Decisión: seguir con Holdpoint o cambiar de propuesta |
-| 26 nov-2 dic | Documentación de la entrega 1 con BMAD |
-| 3 dic | Rama `feature/entrega-1-fpg` y Typeform |
-| 4 dic | Fecha límite de la entrega 1 |
+| Hito | Contenido | Rama | Fecha |
+| --- | --- | --- | --- |
+| Entrega 1 | Documentación (README y `Prompts.md`) | `feature/entrega-1-fpg` | Entregada el 3 dic |
+| Entrega 2 | Historias 0.1 a 0.6 y épica 1, de extremo a extremo | `feature/entrega-2-fpg` | Por fijar |
+| Entrega final | Épicas 2 a 5 y 0.7, con pruebas unitarias, de integración y E2E | `final-project-fpg` | Por fijar |
 
-1. **El alcance es el de la visión, concretado en el PRD, que manda:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco.
-2. **Lo que BMAD proponga fuera de alcance va a una lista de líneas futuras** en el PRD, no a la UX, la arquitectura ni las épicas.
-3. **Documentos proporcionados:** cada artefacto cubre solo lo que necesitan las cinco historias y la entrega 1. Mejor corto y coherente que completo.
+1. **El alcance es el de la visión, concretado en el PRD, que manda:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco. Los cambios al plan aprobados van con `bmad-correct-course`, en su versión más ligera.
+2. **Lo que BMAD proponga fuera de alcance va a una lista de líneas futuras** en el PRD, no a la UX, la arquitectura, las épicas ni el código.
+3. **Lo justo:** cada historia implementa sus criterios de aceptación y nada más. Mejor corto y coherente que completo.
 4. **Las fechas mandan.** Si una sesión se alarga, se recorta profundidad o alcance, nunca la fecha de entrega.
-5. **Sin extras por defecto:** en BMAD se elige el camino más ligero que produzca brief, PRD, UX, arquitectura e historias, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
+5. **Sin extras por defecto:** en BMAD se elige el camino más ligero, y se dice que no a la elicitación avanzada, al party mode y a los pasos opcionales, salvo que Francisco los pida.
 
 **Épicas:** una por cada historia imprescindible, más una épica 0 con la base: la validación de los supuestos de AD-5 y AD-6 como primera historia, el esqueleto conectado (compose, migraciones, `Holdpoint.Domain` y CI; Redis entra con la épica 3), el acceso y los roles (FR-1, FR-2), el servidor de ejemplo y el `managed-settings.json` de ejemplo. La épica 0 no añade funcionalidad de negocio. El reparto completo de los FR y de los NFR, la secuencia y el corte de la entrega 2 están en el PRD (§7.1).
 
@@ -48,17 +46,18 @@ El calendario es justo: hay siete días para documentar con BMAD, del 26 de novi
 | `.claude/` | `settings.json`, hooks, skills (las propias y las de BMAD) y herramientas para documentar en `scripts/` (`capturas-ux.py` regenera las capturas del README desde las maquetas; `crear-issues.py` crea en GitHub las épicas, historias y tickets de una especificación JSON, con `issues-state.json` para no duplicarlos) |
 | `.githooks/` | Convenciones de ramas y commits (`convenciones.py`) y hook `commit-msg` de git |
 | `.registro-ia/` | Prompts en bruto. En `.gitignore`: nunca se sube |
-| `poc/` | Prueba de concepto de la pasarela (ver la primera regla de «Reglas») |
+| `poc/` | Prueba de concepto de la pasarela, terminada y fusionada tras la entrega 1. Es referencia: no se amplía ni se reutiliza su código |
 
-`src/`, `tests/`, `db/`, `deploy/` y `.github/` llegan en la entrega 2; su reparto está en la arquitectura de BMAD (Structural Seed).
+`src/`, `tests/`, `db/`, `deploy/` y `.github/` se crean con la épica 0, siguiendo el reparto de la arquitectura de BMAD (Structural Seed). No se inventan carpetas fuera de ese reparto.
 
 ## Reglas
 
-- **`main` no lleva código hasta el 4 de diciembre**: solo documentación (`docs/`, `_bmad-output/`, `README.md`, `Prompts.md`) y la configuración del arnés (`.claude/`, `.githooks/`, `_bmad/`). El código de la prueba de concepto va en `poc/pasarela`, en `poc/`, y se fusiona después de la entrega 1.
-- **Pull requests:** la entrega es una rama más el Typeform, nunca una pull request, y nunca se abre una contra el repo de LIDR. Hasta la entrega 1, todo se integra en local sin pull request. **Desde la entrega 2, cada historia se integra en `main` con una pull request interna** (de su rama a `main` de este repo), revisada antes de fusionar; son las que documenta la sección 7 de la plantilla. La documentación y el arnés pueden seguir integrándose en local.
+- **Una rama por historia**, `feature/<n.º de Issue>-<slug>` (por ejemplo, `feature/17-solucion-y-ci`), con los commits de sus tickets y `Refs #n` en cada uno.
+- **Pull requests:** la entrega es una rama más el Typeform, nunca una pull request, y nunca se abre una contra el repo de LIDR. **Cada historia se integra en `main` con una pull request interna** (de su rama a `main` de este repo), revisada antes de fusionar (`/revision-adversarial` o `bmad-code-review`) y fusionada con commit de merge; son las que documenta la sección 7 de la plantilla. La documentación y el arnés pueden seguir integrándose en local con `git merge --no-ff`.
+- **Las ramas de entrega** (`feature/entrega-2-fpg` y `final-project-fpg`) se crean desde `main` el día del envío, cuando todas las historias de ese hito están en `done`.
 - **Nada de secretos** en el repo: solo `.env.example` con valores de prueba.
 - **Todo en español**: documentos, commits, Issues y comentarios en el código.
-- **BMAD no se usa en la prueba de concepto**, que se hace en vibe coding. BMAD empieza en la sesión 3 (brief y PRD), partiendo de `docs/entrada-bmad.md`.
+- **Implementación con BMAD:** cada historia pasa por `bmad-build`, que crea su fichero en `_bmad-output/implementation-artifacts/` y mantiene `sprint-status.yaml`. Al cambiar el estado de una historia, se refleja en su Issue y en el tablero.
 - **Modelos**: Opus para razonar (brief, PRD, UX, arquitectura, revisión de código); Sonnet para generar código y tareas mecánicas. En las skills y subagentes propios se fija con `model:` en la cabecera. Las skills de BMAD (`bmad-*`) no se editan, así que su modelo se elige al abrir la sesión (`/model`).
 - **Seguimiento en GitHub**: un Issue por trabajo, con su tipo de issue (`Feature`, `Task`, `Ticket` o `Bug`) y los hitos «Entrega 1», «Entrega 2» y «Entrega final». Los tickets llevan además el campo de issue «Capa» (Backend, Frontend o BD). El tipo `Ticket` y el campo «Capa» son de la cuenta, no solo del repo. La prueba de concepto es el Issue #1, con la etiqueta `poc`, y todos los commits de `poc/pasarela` llevan `Refs #1`. El Project de GitHub «Holdpoint» (público, https://github.com/users/FranciscoDeLaPuente/projects/2) refleja los Issues; BMAD manda sobre el estado de las historias y el tablero solo lo refleja, con esta equivalencia en su columna `Status`: `backlog` y `ready-for-dev` → Todo; `in-progress` y `review` → In Progress; `done` → Done.
 - **De BMAD a Issues** (siguiendo la plantilla del README, que separa historias y tickets): cada épica es un Issue padre de tipo `Feature`; cada historia, un sub-issue de su épica de tipo `Task`; y cada historia tiene un ticket por capa que toca, como sub-issue de tipo `Ticket`, con el campo «Capa» y el detalle para hacerlo de principio a fin. Las historias de infraestructura (compose, CI, validaciones, ficheros de ejemplo) llevan sus tickets con la capa Backend. Los fallos son de tipo `Bug`. Lo que está en el corte de la entrega 2 (PRD, §7.1) va al hito «Entrega 2»; el resto, a «Entrega final». Cada historia y cada ticket llevan su hito; el Issue de una épica repartida entre entregas lleva el de su última historia. La comprobación de que todo está listo para implementar se hace antes de crear los Issues.
@@ -88,7 +87,7 @@ Los hooks de git (`commit-msg` y `pre-commit`) se activan una vez tras clonar co
 ## Registro de IA
 
 - Cada prompt se captura solo (hook `UserPromptSubmit` → `.claude/hooks/registrar-prompt.sh` → `.registro-ia/AAAA-MM-DD.jsonl`).
-- **Ejecuta `/registro-ia` al cerrar cada hito**: sesión 1, prueba de concepto, brief y PRD, UX, arquitectura, tickets y entrega. Si un hito se cierra sin haberla ejecutado, recuérdaselo a Francisco.
+- **Ejecuta `/registro-ia` al cerrar cada hito**: sesión 1, prueba de concepto, brief y PRD, UX, arquitectura, tickets y entrega 1 (ya hechos); en adelante, cada épica, la entrega 2 y la entrega final. Si un hito se cierra sin haberla ejecutado, recuérdaselo a Francisco.
 - `cleanupPeriodDays: 180` para conservar las transcripciones hasta la entrega final.
 
 ## Skills
