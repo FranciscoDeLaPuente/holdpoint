@@ -2,7 +2,7 @@
 title: 'Validar los supuestos de AD-5 y AD-6 con Claude Code'
 type: 'chore'
 created: '2026-12-12'
-status: 'ready-for-dev'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context:
@@ -52,14 +52,21 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `docs/validaciones/ad5-ad6/servidor/` -- servidor MCP sin estado en `127.0.0.1:5300`: `declare_goal` (devuelve un UUID), `listar_tareas`, `crear_tarea`, `editar_tarea` y `esperar_aprobacion` (300 s, progreso cada 10 s con mensaje en español); añade `holdpoint_session` (opcional, string) al esquema de todas salvo `declare_goal`; escribe una línea JSON por evento en `trazas.jsonl` (hora, método, herramienta, `holdpoint_session`, si coincide, `progressToken`, cancelación, duración) -- es la evidencia de cada criterio.
-- [ ] `docs/validaciones/ad5-ad6/agente/` -- `.mcp.json` hacia el servidor de prueba y `CLAUDE.md` con la instrucción literal de la arquitectura -- entorno del agente.
-- [ ] Sesiones de Claude Code -- con `tmux`: AC-1 con Haiku y con Sonnet (≥ 10 llamadas cada uno); AC-2 a AC-4 con Haiku.
-- [ ] `docs/validaciones/validacion-ad5-ad6.md` -- informe: entorno, resultados por criterio con trazas, comparación con la prueba de concepto y conclusión por supuesto.
+- [x] `docs/validaciones/ad5-ad6/servidor/` -- servidor MCP sin estado en `127.0.0.1:5300`: `declare_goal` (devuelve un UUID), `listar_tareas`, `crear_tarea`, `editar_tarea` y `esperar_aprobacion` (300 s, progreso cada 10 s con mensaje en español); añade `holdpoint_session` (opcional, string) al esquema de todas salvo `declare_goal`; escribe una línea JSON por evento en `trazas.jsonl` (hora, método, herramienta, `holdpoint_session`, si coincide, `progressToken`, cancelación, duración) -- es la evidencia de cada criterio.
+- [x] `docs/validaciones/ad5-ad6/agente/` -- `.mcp.json` hacia el servidor de prueba y `CLAUDE.md` con la instrucción literal de la arquitectura -- entorno del agente.
+- [x] Sesiones de Claude Code -- con `tmux`: AC-1 con Haiku y con Sonnet (≥ 10 llamadas cada uno); AC-2 a AC-4 con Haiku.
+- [x] `docs/validaciones/validacion-ad5-ad6.md` -- informe: entorno, resultados por criterio con trazas, comparación con la prueba de concepto y conclusión por supuesto.
 
 **Acceptance Criteria:** los AC-1 a AC-5 de la historia 0.1 en `epics.md`, sin cambios.
 
 ## Implementation Notes
+
+- Servidor: herramientas con `WithListToolsHandler` y `WithCallToolHandler` (esquema a mano, con `holdpoint_session`) y un middleware que registra cada petición HTTP (método JSON-RPC, `abortada`, duración). Así se ve también lo que no pasa por el manejador. Una traza por prueba (`--Prueba=<nombre>`) en `servidor/trazas/`.
+- Entorno del agente: Claude Code se lanza con `env -i`, porque la sesión anidada heredaba las variables `CLAUDE_CODE_*`, desde una copia del agente fuera del repositorio (`~/holdpoint-validacion-agente`, borrada al terminar). Dentro del repo carga también el `CLAUDE.md` raíz. Bajo `/tmp/claude-1000/` Claude Code no carga el `CLAUDE.md` (comprobado con `claude -p`).
+- Sorpresa: la primera pasada de AC-1 se hizo sin el `CLAUDE.md` cargado, y Haiku no pasó el identificador en ninguna de las 10 llamadas. Se conserva como contraprueba (`descartada-ac1-haiku-sin-claude-md.jsonl`) y se repitió con el `CLAUDE.md` cargado.
+- Resultados: AC-1 10/10 (Haiku y Sonnet); AC-2 resultado a los 300 s con 29 progresos; AC-3 petición abortada sin `notifications/cancelled`; AC-4 segundo plano a los 120 s con la petición viva hasta los 300 s. AD-5 y AD-6 se mantienen.
+- La ruta del directorio personal se sustituye por `~/` en las trazas, porque el repositorio es público.
+- Se corrige la espera con `IntervaloProgreso=0`, que habría girado sin pausa.
 
 ## Verification
 
@@ -68,3 +75,20 @@ context:
 
 **Manual checks (if no CLI):**
 - El informe tiene una observación con traza para cada AC-1 a AC-4 y una conclusión por supuesto (AC-5).
+
+## Review Triage Log
+
+Revisiones activas: Blind Hunter y Secrets Hunter. No se omite ninguna capa.
+
+- Secrets Hunter: sin hallazgos. Las rutas personales ya estaban sustituidas por `~/`, y los argumentos sin ocultar son aceptables en un servidor de validación sin datos sensibles.
+- `medium` (patch): el informe decía que la extensión de Tasks no aparecía, pero está en las sesiones interactivas y no en `claude -p`; comprobado con `grep` en las trazas. Se corrige la tabla y se añade la consecuencia 3.
+- `medium` (patch): sin evidencia en el repositorio para lo que el servidor no ve (el modelo, el paso a segundo plano, la interfaz al cancelar). Se añade `ad5-ad6/capturas.md`, con el texto literal de `tmux capture-pane`.
+- `medium` (patch): faltaban los prompts literales; ahora están en `capturas.md`.
+- `medium` (patch): el `CLAUDE.md` anidado se cargaría en las sesiones de Holdpoint que lean esa carpeta. Se renombra a `CLAUDE.ejemplo.md`, y el informe explica cómo copiarlo.
+- `medium` (patch): no se decía el alcance de la conclusión de AD-6 (un turno, sin `/compact`, sin cambio de objetivo, sin subagentes). Se añade «Lo que no se probó».
+- `low` (patch): la traza descartada estaba renombrada y tenía eventos sin explicar. El informe ya explica el renombrado, la prueba con `curl` y el intento cerrado.
+- `low` (patch): las trazas se acumulan con el mismo `--Prueba`; se avisa en «Cómo reproducirlo».
+- `low` (patch): no se explicaba la causa de `/tmp/claude-*` ni cómo comprobar la carga. Se añade una hipótesis y la comprobación con `/memory` y el panel.
+- `low` (patch): los nombres de las herramientas en español chocan con la regla de la arquitectura. Lo pedía la spec; se anota en el informe.
+- `false`: los ficheros de seguimiento iban por detrás, pero los actualiza el propio paso de cierre (spec `done`, historia en `review`). El Issue y el tablero se actualizan después del commit.
+- `low` (rechazado): la carpeta de trazas se busca con una ruta relativa desde `bin/Debug/net10.0`. «Cómo reproducirlo» usa esa ruta; arreglarlo no compensa en un servidor de validación.
