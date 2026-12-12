@@ -43,13 +43,13 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7). Previsto también para la revisión de código |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas). Previsto también para la revisión de código |
 | Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
 
-- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (`main` sin código hasta el 4 de diciembre, nada de secretos, y pull requests solo internas desde la entrega 2), convenciones de ramas y commits y cuándo actualizar este registro.
+- `CLAUDE.md`: resumen del proyecto, alcance del MVP, calendario, reglas (hasta la entrega 1, `main` sin código; desde el arranque de la implementación, una rama y una pull request interna por historia; nada de secretos), convenciones de ramas y commits y cuándo actualizar este registro.
 - Skills propias: `/registro-ia` (redacta este fichero, con Sonnet) y `/revision-adversarial` (revisión hostil del diff de la rama, con Opus y en contexto aislado).
 - Hooks: `UserPromptSubmit` captura cada prompt en `.registro-ia/`; `PreToolUse` bloquea ramas y commits que no siguen las convenciones; el hook `commit-msg` de git valida también los commits manuales. Las reglas viven en un solo fichero, `.githooks/convenciones.py`.
 - En la prueba de concepto los hooks hicieron su trabajo: bloquearon cinco intentos de commit con el asunto de más de 72 caracteres, y hubo que acortarlos.
@@ -71,8 +71,8 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
 | Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
-| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10). El código funcional llega en la entrega 2 |
-| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que apruebe desde la Bandeja, decidido en la sesión 7 para después de la entrega 1 |
+| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. El código funcional llega en la entrega 2, con `bmad-build` |
+| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que aprueba desde la Bandeja, incorporado tras la entrega 1 a la historia 3.8 (AC-6, ticket #79) con `bmad-correct-course` |
 | Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). El compose y la CI se implementarán con IA en la entrega 2, con `bmad-build` y su TDD, en las historias 0.2 a 0.4 |
 | Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
 
@@ -472,6 +472,36 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Las fechas mandan:** si algo se complica, se recorta, nunca la fecha.
 
 **Commits:** `d8db612` registro de la IA de la sesión 7 en el README (con su merge `28f5b7f`); y el commit de cierre de la entrega 1 de esta rama.
+
+
+### 2026-12-02 y 12-12 · Typeform de la entrega 1 y arranque de la implementación
+
+**Qué se hizo:**
+- **Texto del Typeform (2 dic, después del último registro):** la IA propuso «Qué he hecho» y «Qué falta o mejoraría». Francisco lo corrigió: más revisión humana de lo que genera la IA, el arnés en una sola línea y un tono más personal en todo el texto.
+- **Estado del proyecto (12 dic):** se repasó el estado con el repo, `sprint-status.yaml`, los 77 Issues y las herramientas locales. La planificación está completa, pero faltaban tres cosas: fusionar la prueba de concepto, poner `CLAUDE.md` al día y aplicar el cambio de Playwright pendiente. En la máquina faltan el SDK de .NET 10 y la integración de Docker con WSL.
+- **Prueba de concepto en `main`:** `poc/pasarela` fusionada con `--no-ff`, sin conflictos.
+- **`CLAUDE.md` para la fase de código:** tabla de hitos de la entrega 2 y la final, una rama y una pull request interna por historia, `bmad-build` como flujo de implementación y el reparto de carpetas del Structural Seed.
+- **Cambio de Playwright con `bmad-correct-course`, en modo batch:** propuesta en `sprint-change-proposal-2026-12-12.md`. Playwright para .NET en el mismo `tests/Holdpoint.E2E`, con localizadores por rol y nombre accesible; AC-6 y la capa Frontend en la historia 3.8; arquitectura, PRD (SM-1) y README alineados; #63 actualizado y ticket nuevo #79 con el script del arnés.
+
+**Herramienta y modelos:** Claude Code (CLI) desde VS Code, con `git`, `gh` (REST y GraphQL), la API de NuGet para la versión de Playwright y `.claude/scripts/crear-issues.py` (primero en seco). Claude Opus 5.5: 81 respuestas en la parte del Typeform y unas 105 en el arranque.
+
+**Prompts clave:**
+
+1. «en que estado estamos con este proyecto. ¿estamos preparados para empezar la implementacion?» → diagnóstico con lo hecho, lo pendiente y lo que bloquea en local.
+2. «sí, fusiona poc/pasarela y actualiza CLAUDE.md» → fusión de la prueba de concepto y `CLAUDE.md` para la fase de código.
+3. «sí, sube main y prepara el correct-course de Playwright» → propuesta de cambio acotada a los cinco puntos acordados el 1 de diciembre, con tres ajustes derivados aparte.
+4. «sí, apruébala con los tres ajustes derivados» → artefactos editados, #63 actualizado y #79 creado.
+5. (Typeform) «en lo que faltaria. algo así como "una revisión mas exaustiva de la documentación generada por la IA, para evitar desvios y sobre trabajo"» → punto nuevo en «Qué falta o mejoraría».
+
+**Criterio humano:**
+
+- **Revisar más lo que genera la IA:** al implementar y al documentar, porque «la documentación puede ser demasiado densa y desmotiva la lectura».
+- **Tono del Typeform:** el borrador sonaba demasiado formal, a documento técnico; Francisco pidió un texto más humano, como suyo.
+- **La revisión adversarial, dentro del arnés:** no merecía una línea propia en el Typeform.
+- **Ajustes fuera del alcance cerrado:** la IA separó tres cambios derivados (SM-1 del PRD, el stack y el recuento de tickets del README) y Francisco los aprobó por coherencia: sin ellos, los documentos se contradecían.
+- **Pasos de uno en uno:** cada acción hacia fuera (push, Issues) se hizo después de que Francisco la aprobara.
+
+**Commits:** `cd0439d` fusión de `poc/pasarela`; `c37f6d4` `CLAUDE.md` para la fase de implementación (merge `93c45f0`); `8601486` E2E de navegador con Playwright en la historia 3.8 (merge `2d275ab`).
 
 ---
 
