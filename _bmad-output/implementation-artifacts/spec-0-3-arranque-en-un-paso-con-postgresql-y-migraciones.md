@@ -80,6 +80,7 @@ DbUp sustituye `$NOMBRE$` por texto, así que la contraseña va entre comillas e
 - `Migrator.Run` devuelve los scripts aplicados (lo eligió el autor de las pruebas para comprobar AC-3). El bloque `DO` de `V001` usa `$$`, porque DbUp tomaba `$body$` por una variable. Los `DISPLAY_NAME` de `.env.example` van entre comillas porque llevan espacios.
 - `HP_OLLAMA_MODEL=qwen3:8b` es un valor provisional: la arquitectura lo fija con SM-3.
 - La primera ejecución real (49144110913) falló en Windows: `Holdpoint.Data.Migrations.Tests` solo tiene pruebas de integración y, al excluirlas, Microsoft Testing Platform sale con el código 8 («Zero tests ran»). `ci.yml` ignora ese código solo en Windows (`--ignore-exit-code 8`); en Linux se ejecuta todo sin excepciones.
+- CI real (ejecución 49144355535, commit e107314): los tres trabajos en verde y sin anotaciones. Windows, 3 pruebas; Ubuntu, 7 (las de integración con Testcontainers incluidas); «Humo y secretos (Linux)» con `OK` de AC-1 a AC-8 de 0.3, los de 0.2 y gitleaks sin fugas. Confirma AC-8.
 
 ## Review Triage Log
 
