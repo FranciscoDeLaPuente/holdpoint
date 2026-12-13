@@ -73,6 +73,7 @@ Una tarea: `{ "id": 3, "title": "…", "due_date": "2026-12-20" | null, "archive
 - Con el visto bueno de Francisco, el autor de las pruebas corrigió dos líneas más del humo de AC-5. Una sonda que no conecta devuelve `000fallo` (curl imprime `000` y dispara `|| echo fallo`). Y `docker compose port` devuelve `:0` para un puerto expuesto (`EXPOSE 8080` de la imagen aspnet) pero sin publicar.
 - Auditoría de la matriz: faltaban «Tarea que no existe» y «Arranque sin token». Se cubren en `SampleServerMatrixTests.cs`, fichero nuevo. Las pruebas del ensamblado van en serie (`CollectionPerAssembly`), porque las fábricas fijan `HP_SAMPLE_SERVER_TOKEN` en el entorno del proceso.
 - La primera ejecución real (49161243340) falló en el humo de AC-5: con el Compose del runner, `docker compose port` devuelve `invalid IP:0` para un puerto no publicado. Dentro de la corrección de AC-5 aprobada por Francisco, el «Negativo 2» lee ahora los enlaces de puertos del contenedor con `docker inspect` (`HostConfig.PortBindings` vacío y sin `HostPort`), además de `docker compose config`.
+- CI real (ejecución 49161501634, commit 8e0c327): los tres trabajos en verde. Windows, 18 pruebas; Ubuntu, 22; «Humo y secretos (Linux)» con `OK` en todos los humos de 0.2, 0.3 y 0.4 y gitleaks sin fugas. Únicas anotaciones: avisos xUnit1051 (usar `TestContext.Current.CancellationToken`) en las pruebas, que no fallan.
 - Los humos de 0.3 levantan ahora también `sample-server` (el compose entero); funcionan porque `.env.example` ya trae su token.
 
 ## Review Triage Log
