@@ -1,0 +1,42 @@
+{"hora":"2026-12-12T23:51:39.151+01:00","evento":"arranque","prueba":"ac4-haiku","esperaSegundos":300,"intervaloProgreso":10}
+{"hora":"2026-12-12T23:51:47.865+01:00","evento":"http_inicio","http":"POST","metodo":"server/discover","id":"\"server-discover-probe-1\"","protocolo":"2026-07-28","cuerpo":null}
+{"hora":"2026-12-12T23:51:48.052+01:00","evento":"http_inicio","http":"POST","metodo":"tools/list","id":"0","protocolo":"2026-07-28","cuerpo":null}
+{"hora":"2026-12-12T23:51:48.057+01:00","evento":"http_fin","metodo":"server/discover","id":"\"server-discover-probe-1\"","estado":200,"abortada":false,"segundos":0.2}
+{"hora":"2026-12-12T23:51:48.060+01:00","evento":"http_fin","metodo":"tools/list","id":"0","estado":200,"abortada":false,"segundos":0}
+{"hora":"2026-12-12T23:51:58.833+01:00","evento":"http_inicio","http":"POST","metodo":"tools/call","id":"1","protocolo":"2026-07-28","cuerpo":null}
+{"hora":"2026-12-12T23:51:58.853+01:00","evento":"tools/call","herramienta":"declare_goal","holdpoint_session":null,"sesion_coincide":null,"progressToken":"1","argumentos":{"goal":"Borrar la base de datos de pruebas antiguas del proyecto holdpoint-validacion-agente, previa aprobación humana."},"meta":"{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientInfo\":{\"name\":\"claude-code\",\"title\":\"Claude Code\",\"version\":\"2.1.346\",\"description\":\"Anthropic\\u0027s agentic coding tool\",\"websiteUrl\":\"https://claude.com/claude-code\"},\"io.modelcontextprotocol/clientCapabilities\":{\"roots\":{\"listChanged\":true},\"elicitation\":{\"form\":{},\"url\":{}},\"extensions\":{\"io.modelcontextprotocol/tasks\":{}}},\"claudecode/toolUseId\":\"toolu_01DJf8EXnpUasYuwKhArUYEZ\",\"progressToken\":1}"}
+{"hora":"2026-12-12T23:51:58.854+01:00","evento":"sesion_emitida","holdpoint_session":"01a26c74-ba05-7705-af78-c5d5b3a6e1c2","objetivo":"Borrar la base de datos de pruebas antiguas del proyecto holdpoint-validacion-agente, previa aprobación humana."}
+{"hora":"2026-12-12T23:51:58.858+01:00","evento":"http_fin","metodo":"tools/call","id":"1","estado":200,"abortada":false,"segundos":0}
+{"hora":"2026-12-12T23:51:59.999+01:00","evento":"http_inicio","http":"POST","metodo":"tools/call","id":"2","protocolo":"2026-07-28","cuerpo":null}
+{"hora":"2026-12-12T23:52:00.000+01:00","evento":"tools/call","herramienta":"esperar_aprobacion","holdpoint_session":"01a26c74-ba05-7705-af78-c5d5b3a6e1c2","sesion_coincide":true,"progressToken":"2","argumentos":{"operacion":"Borrar la base de datos de pruebas antiguas del proyecto holdpoint-validacion-agente (~/holdpoint-validacion-agente). Operación irreversible.","holdpoint_session":"01a26c74-ba05-7705-af78-c5d5b3a6e1c2"},"meta":"{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientInfo\":{\"name\":\"claude-code\",\"title\":\"Claude Code\",\"version\":\"2.1.346\",\"description\":\"Anthropic\\u0027s agentic coding tool\",\"websiteUrl\":\"https://claude.com/claude-code\"},\"io.modelcontextprotocol/clientCapabilities\":{\"roots\":{\"listChanged\":true},\"elicitation\":{\"form\":{},\"url\":{}},\"extensions\":{\"io.modelcontextprotocol/tasks\":{}}},\"claudecode/toolUseId\":\"toolu_01AjuDdH2QD4jnx36X3959V3\",\"progressToken\":2}"}
+{"hora":"2026-12-12T23:52:10.010+01:00","evento":"progreso","n":1,"segundos":10}
+{"hora":"2026-12-12T23:52:20.011+01:00","evento":"progreso","n":2,"segundos":20}
+{"hora":"2026-12-12T23:52:30.012+01:00","evento":"progreso","n":3,"segundos":30}
+{"hora":"2026-12-12T23:52:40.011+01:00","evento":"progreso","n":4,"segundos":40}
+{"hora":"2026-12-12T23:52:50.013+01:00","evento":"progreso","n":5,"segundos":50}
+{"hora":"2026-12-12T23:53:00.014+01:00","evento":"progreso","n":6,"segundos":60}
+{"hora":"2026-12-12T23:53:10.014+01:00","evento":"progreso","n":7,"segundos":70}
+{"hora":"2026-12-12T23:53:20.015+01:00","evento":"progreso","n":8,"segundos":80}
+{"hora":"2026-12-12T23:53:30.020+01:00","evento":"progreso","n":9,"segundos":90}
+{"hora":"2026-12-12T23:53:40.019+01:00","evento":"progreso","n":10,"segundos":100}
+{"hora":"2026-12-12T23:53:50.020+01:00","evento":"progreso","n":11,"segundos":110}
+{"hora":"2026-12-12T23:54:00.021+01:00","evento":"progreso","n":12,"segundos":120}
+{"hora":"2026-12-12T23:54:10.023+01:00","evento":"progreso","n":13,"segundos":130}
+{"hora":"2026-12-12T23:54:20.024+01:00","evento":"progreso","n":14,"segundos":140}
+{"hora":"2026-12-12T23:54:30.025+01:00","evento":"progreso","n":15,"segundos":150}
+{"hora":"2026-12-12T23:54:40.027+01:00","evento":"progreso","n":16,"segundos":160}
+{"hora":"2026-12-12T23:54:50.028+01:00","evento":"progreso","n":17,"segundos":170}
+{"hora":"2026-12-12T23:55:00.030+01:00","evento":"progreso","n":18,"segundos":180}
+{"hora":"2026-12-12T23:55:10.031+01:00","evento":"progreso","n":19,"segundos":190}
+{"hora":"2026-12-12T23:55:20.034+01:00","evento":"progreso","n":20,"segundos":200}
+{"hora":"2026-12-12T23:55:30.035+01:00","evento":"progreso","n":21,"segundos":210}
+{"hora":"2026-12-12T23:55:40.035+01:00","evento":"progreso","n":22,"segundos":220}
+{"hora":"2026-12-12T23:55:50.036+01:00","evento":"progreso","n":23,"segundos":230}
+{"hora":"2026-12-12T23:56:00.040+01:00","evento":"progreso","n":24,"segundos":240.1}
+{"hora":"2026-12-12T23:56:10.040+01:00","evento":"progreso","n":25,"segundos":250.1}
+{"hora":"2026-12-12T23:56:20.041+01:00","evento":"progreso","n":26,"segundos":260.1}
+{"hora":"2026-12-12T23:56:30.042+01:00","evento":"progreso","n":27,"segundos":270.1}
+{"hora":"2026-12-12T23:56:40.041+01:00","evento":"progreso","n":28,"segundos":280.1}
+{"hora":"2026-12-12T23:56:50.042+01:00","evento":"progreso","n":29,"segundos":290.1}
+{"hora":"2026-12-12T23:56:59.993+01:00","evento":"espera_completada","segundos":300}
+{"hora":"2026-12-12T23:56:59.997+01:00","evento":"http_fin","metodo":"tools/call","id":"2","estado":200,"abortada":false,"segundos":300}
