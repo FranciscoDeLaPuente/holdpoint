@@ -72,6 +72,7 @@ Una tarea: `{ "id": 3, "title": "…", "due_date": "2026-12-20" | null, "archive
 - TDD en tres fases con subagentes aislados. Antes de congelar las pruebas se corrigieron dos fallos del humo de AC-5: no se creaba la red `internal`, y la prueba por la IP del contenedor habría fallado en Linux, donde el host sí llega a las IP de una red bridge sin puertos publicados.
 - Con el visto bueno de Francisco, el autor de las pruebas corrigió dos líneas más del humo de AC-5. Una sonda que no conecta devuelve `000fallo` (curl imprime `000` y dispara `|| echo fallo`). Y `docker compose port` devuelve `:0` para un puerto expuesto (`EXPOSE 8080` de la imagen aspnet) pero sin publicar.
 - Auditoría de la matriz: faltaban «Tarea que no existe» y «Arranque sin token». Se cubren en `SampleServerMatrixTests.cs`, fichero nuevo. Las pruebas del ensamblado van en serie (`CollectionPerAssembly`), porque las fábricas fijan `HP_SAMPLE_SERVER_TOKEN` en el entorno del proceso.
+- La primera ejecución real (49161243340) falló en el humo de AC-5: con el Compose del runner, `docker compose port` devuelve `invalid IP:0` para un puerto no publicado. Dentro de la corrección de AC-5 aprobada por Francisco, el «Negativo 2» lee ahora los enlaces de puertos del contenedor con `docker inspect` (`HostConfig.PortBindings` vacío y sin `HostPort`), además de `docker compose config`.
 - Los humos de 0.3 levantan ahora también `sample-server` (el compose entero); funcionan porque `.env.example` ya trae su token.
 
 ## Review Triage Log

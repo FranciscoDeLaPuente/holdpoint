@@ -36,8 +36,12 @@ r="$(sonda "$red_internal" "$ip")"
 case "$r" in fallo|000|000fallo) ;; *) fallo "desde la red internal se llega a sample-server por su IP ($r)";; esac
 
 # Negativo 2: desde el host, nada publicado (ni en ejecución ni en la configuración).
-publicado="$(docker compose port sample-server 8080 2>/dev/null || true)"
-case "$publicado" in ""|":0") ;; *) fallo "sample-server publica un puerto ($publicado)";; esac
+contenedor="$(docker compose ps -q sample-server)"
+[ -n "$contenedor" ] || fallo "no hay contenedor de sample-server"
+enlaces="$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$contenedor")"
+case "$enlaces" in "{}"|"null") ;; *) fallo "sample-server tiene enlaces de puertos ($enlaces)";; esac
+puertos="$(docker inspect -f '{{json .NetworkSettings.Ports}}' "$contenedor")"
+case "$puertos" in *HostPort*) fallo "sample-server publica puertos en el host ($puertos)";; esac
 docker compose config --format json > config.json || fallo "docker compose config falla"
 python3 -I - <<'PY'
 import json, sys
