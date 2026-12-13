@@ -34,8 +34,17 @@ services:
     networks: [internal]
     restart: "no"
 
+  sample-server:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.SampleServer/Dockerfile
+    environment:
+      HP_SAMPLE_SERVER_TOKEN: ${HP_SAMPLE_SERVER_TOKEN:?falta HP_SAMPLE_SERVER_TOKEN}
+    networks: [servers]
+
 networks:
   internal:
+  servers:
 
 volumes:
   pgdata:
