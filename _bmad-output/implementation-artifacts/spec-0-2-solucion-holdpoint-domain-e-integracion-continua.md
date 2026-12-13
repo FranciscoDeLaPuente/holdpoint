@@ -84,7 +84,7 @@ Nombres de los scripts de humo: `tests/smoke/0-2-AC1_compila_y_prueba.sh`, `0-2-
 - TDD en tres fases: un subagente escribió las pruebas (rojas por la razón esperada), otro implementó sin tocarlas (hash SHA-256 comprobado) y la suite completa quedó en verde: 3 pruebas xUnit, los tres scripts de humo y gitleaks sobre el historial sin fugas.
 - Los enumerados se generaron a partir de las tablas de los documentos, y `enums.ts` con `HP_UPDATE_ENUMS=1 dotnet test`.
 - Tras la revisión, el autor de las pruebas endureció AC-2 y AC-6 (ver el registro de abajo); los hashes de las pruebas se volvieron a tomar después de su cambio.
-- CI real en GitHub: pendiente de la subida de la rama (decisión de Francisco).
+- CI real en GitHub (ejecución 49128430149, commit 66a2e8b): los tres trabajos en verde. «Compilar y probar» en `ubuntu-latest` y `windows-latest` con 3/3 pruebas; «Humo y secretos (Linux)» con `OK AC-1`, `OK AC-5`, `OK AC-6` y gitleaks 8.30.1 sin fugas en todo el historial. Única anotación: `actions/checkout@v4` y `actions/setup-dotnet@v4` usan Node.js 20, ya obsoleto, y GitHub los fuerza a Node.js 24; no falla nada.
 
 ## Review Triage Log
 
