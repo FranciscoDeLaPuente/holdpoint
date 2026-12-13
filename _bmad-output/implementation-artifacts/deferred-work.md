@@ -1,0 +1,3 @@
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-3-arranque-en-un-paso-con-postgresql-y-migraciones.md`
+  summary: Ninguna prueba ejecuta el contenedor `migrations` por el camino de error para comprobar que sale con código distinto de 0 y nombra la variable que falta.
+  evidence: `MigratorMatrixTests` cubre el fallo en `Migrator.Run`, pero no `Program.cs` (su `catch` devuelve 1). Si `Program` pasara a devolver 0, nada lo detectaría. Hoy ningún servicio depende aún de `service_completed_successfully`; añadir un humo de esa fila de la matriz como muy tarde con la historia que introduzca `gateway` o `bff`.
