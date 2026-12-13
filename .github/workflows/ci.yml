@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  build-test:
+    name: Compilar y probar (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Compilar
+        run: dotnet build Holdpoint.sln --configuration Release
+      # Las de integración (Testcontainers) solo corren en Linux; en Windows se excluyen (arquitectura, «Pruebas»).
+      - name: Probar
+        run: dotnet test --configuration Release --no-build ${{ matrix.os == 'windows-latest' && '--filter-not-trait "Category=Integration"' || '' }}
+
+  linux:
+    name: Humo y secretos (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+          rm gitleaks.tar.gz
+          gitleaks version
+      - name: Scripts de humo
+        run: |
+          for s in tests/smoke/*.sh; do
+            echo "== $s"
+            bash "$s"
+          done
+      - name: Gitleaks sobre todo el historial
+        run: gitleaks git . --config .gitleaks.toml --redact --no-banner
