@@ -63,6 +63,13 @@ En una sesión interactiva con Haiku, la misma espera de 300 s ([`ac4-haiku.json
 - **La petición sigue abierta**: el progreso continúa después de los 120 s (n.º 14 a los 140 s, y así hasta el n.º 29 a los 290 s). La espera termina a los 300 s con `abortada: false`.
 - Al terminar, Claude Code avisa con «MCP task kjoihcelc (validacion/esperar_aprobacion) completed», y el agente retoma la tarea con el resultado.
 
+### Prueba adicional: umbral del segundo plano y cierre de la sesión
+
+Se hizo el 13 de diciembre, con el mismo entorno y Haiku, para ver si los 120 s se pueden cambiar ([`extra-auto-background-30s.jsonl`](ad5-ad6/servidor/trazas/extra-auto-background-30s.jsonl)).
+
+- **El umbral se puede cambiar.** Con `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=30000` en el entorno de Claude Code, el aviso dice «is still running after 30s. It was moved to the background as task kl8m0w3n8…». La petición sigue abierta después: el progreso llega hasta el n.º 5, a los 50 s. Esta variable no está documentada; su nombre se sacó del binario de la 2.1.346, y podría cambiar en otra versión. En el mismo binario aparecen también `CLAUDE_CODE_DISABLE_MCP_TASK_BACKGROUND` y `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`, que no se probaron.
+- **Al cerrar Claude Code, la petición se aborta.** Se cerró con la tarea en segundo plano a las 13:29:56.405. A las 13:29:56.421 el manejador recibe la cancelación, y la petición termina con `abortada: true` a los 60,8 s. No llega `notifications/cancelled`: es lo mismo que pasa con Esc (AC-3).
+
 ## Comparación con la prueba de concepto
 
 | Observación | Prueba de concepto (2.1.331, Haiku) | Ahora (2.1.346) |
@@ -83,7 +90,7 @@ No cambia la arquitectura. Son notas para quien implemente la épica 3 y la hist
 1. **Cancelación (épica 3, AD-5).** Con Claude Code 2.1.346, la cancelación llega como petición abortada, y en ASP.NET Core se ve en el `CancellationToken` del manejador. AD-5 ya contempla los dos caminos. La gateway tiene que aplicar `CancelledByAgent` desde ese token, sin esperar `notifications/cancelled`.
 2. **El `CLAUDE.md` es imprescindible (historia 0.7).** Sin la instrucción, el modelo no declara el objetivo y todo va a la sesión implícita, que retiene lo que no es de solo lectura (AD-6 falla de forma segura). Las instrucciones de 0.7 tienen que dejar claro que el `CLAUDE.md` del proyecto del agente debe cargarse, y explicar cómo comprobarlo: `/memory` lo muestra, y en el panel la sesión aparece con su objetivo en vez de como sesión implícita. No se averiguó por qué no se carga bajo `/tmp/claude-*`. Lo más probable es que Claude Code excluya su propio directorio temporal.
 3. **Tasks (épica 3).** En modo interactivo, Claude Code declara la extensión de Tasks en cada llamada, pero el segundo plano de los 120 s no la usa: fue una sola `tools/call` abierta. AD-5 sigue siendo el único camino. La gateway no debe ofrecer tareas aunque el cliente las declare: el camino B queda en Deferred.
-4. **Segundo plano (épica 3).** Para la gateway no cambia nada: la `tools/call` sigue abierta. Si la persona cierra Claude Code, la tarea en segundo plano no sobrevive (lo dice el propio aviso). No se probó, pero se espera una petición abortada y, por tanto, `CancelledByAgent`.
+4. **Segundo plano (épica 3).** Para la gateway no cambia nada: la `tools/call` sigue abierta. Si la persona cierra Claude Code, la petición se aborta, y la gateway debe aplicar `CancelledByAgent`, igual que con Esc (prueba adicional). El umbral de 120 s es del cliente. Solo se cambia con una variable no documentada, y la gateway no tiene que depender de él.
 
 ### Lo que no se probó
 

@@ -78,3 +78,17 @@ Al terminar la espera de 300 s, la pantalla mostraba:
                                                                                                                                   11:57 PM claude-haiku-5-5
 ● La aprobación llegó: el servidor respondió "Aprobada". […]
 ```
+
+## Prueba adicional (13 de diciembre)
+
+Claude Code se abrió con `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=30000` y el mismo prompt que en AC-2 a AC-4. En la vista ampliada aparecía esto:
+
+```
+  ⎿  MCP tool "validacion/esperar_aprobacion" is still running after 30s. It was moved to the background as task kl8m0w3n8 and keeps running; you'll receive a notification with the result when it
+     completes. You can keep working in the meantime. To stop it, use TaskStop with task_id "kl8m0w3n8". Note: it does not survive exiting this session.
+                                                                                                                                  01:29 PM claude-haiku-5-5
+[…]
+✻ Churned for 35s · done 1:29 PM · 1 MCP task still running
+```
+
+La sesión se cerró con `tmux kill-session` a las 13:29:56.405, con la tarea todavía en segundo plano.
