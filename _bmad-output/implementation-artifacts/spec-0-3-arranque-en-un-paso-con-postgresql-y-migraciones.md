@@ -79,6 +79,7 @@ DbUp sustituye `$NOMBRE$` por texto, así que la contraseña va entre comillas e
 - Auditoría de la matriz: faltaban las filas «Base inaccesible o migración con error» y «Falta una contraseña de rol». Se cubren en `MigratorMatrixTests.cs`, fichero nuevo, sin tocar las pruebas congeladas.
 - `Migrator.Run` devuelve los scripts aplicados (lo eligió el autor de las pruebas para comprobar AC-3). El bloque `DO` de `V001` usa `$$`, porque DbUp tomaba `$body$` por una variable. Los `DISPLAY_NAME` de `.env.example` van entre comillas porque llevan espacios.
 - `HP_OLLAMA_MODEL=qwen3:8b` es un valor provisional: la arquitectura lo fija con SM-3.
+- La primera ejecución real (49144110913) falló en Windows: `Holdpoint.Data.Migrations.Tests` solo tiene pruebas de integración y, al excluirlas, Microsoft Testing Platform sale con el código 8 («Zero tests ran»). `ci.yml` ignora ese código solo en Windows (`--ignore-exit-code 8`); en Linux se ejecuta todo sin excepciones.
 
 ## Review Triage Log
 

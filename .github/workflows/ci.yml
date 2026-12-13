@@ -28,8 +28,10 @@ jobs:
       - name: Compilar
         run: dotnet build Holdpoint.sln --configuration Release
       # Las de integración (Testcontainers) solo corren en Linux; en Windows se excluyen (arquitectura, «Pruebas»).
+      # Un proyecto con solo pruebas de integración se queda sin ninguna en Windows: Microsoft Testing
+      # Platform lo señala con el código 8 («Zero tests ran»), que allí se ignora. Cualquier otro fallo sigue rompiendo la CI.
       - name: Probar
-        run: dotnet test --configuration Release --no-build ${{ matrix.os == 'windows-latest' && '--filter-not-trait "Category=Integration"' || '' }}
+        run: dotnet test --configuration Release --no-build ${{ matrix.os == 'windows-latest' && '--filter-not-trait "Category=Integration" --ignore-exit-code 8' || '' }}
 
   linux:
     name: Humo y secretos (Linux)
