@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Holdpoint.Bff.Presentation;
 using Holdpoint.Bff.Services;
 using Holdpoint.Bff.Transformers;
+using Holdpoint.Domain;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -41,7 +42,7 @@ public sealed class AuthController(
         return Ok(UserTransformer.ToResponse(user));
     }
 
-    [Authorize]
+    [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
@@ -57,7 +58,7 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    [Authorize]
+    [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpGet("me")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
