@@ -205,7 +205,7 @@ docker compose --profile ollama up --build -d
 
 **4. Entrar.** El panel queda en http://localhost:8081, con los usuarios de prueba de `.env.example`. La pasarela atiende a los agentes en http://localhost:8080/mcp.
 
-**5. Conectar Claude Code.** `deploy/claude-code/` tendrá un `.mcp.json` de ejemplo que apunta a la pasarela y toma el token de la variable `HP_AGENT_TOKEN`, sin escribirlo en el fichero, y un `CLAUDE.md` de ejemplo que pide al agente declarar su objetivo al empezar. El token se exporta en la shell desde la que se abre Claude Code, con el mismo valor que el del agente en `.env`:
+**5. Conectar Claude Code.** [`deploy/claude-code/`](deploy/claude-code/README.md) tiene un `.mcp.json` de ejemplo que apunta a la pasarela y toma el token de la variable `HP_AGENT_TOKEN`, sin escribirlo en el fichero, un `managed-settings.json` que solo permite el servidor de Holdpoint y un `CLAUDE.md` que pide al agente declarar su objetivo al empezar (se usan copiados fuera de este repositorio; los pasos y las rutas están en su README). El token se exporta en la shell desde la que se abre Claude Code, con el mismo valor que el del agente en `.env`:
 
 ```sh
 export HP_AGENT_TOKEN=<token del agente de .env>

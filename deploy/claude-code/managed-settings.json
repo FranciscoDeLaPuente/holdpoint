@@ -1,0 +1,6 @@
+{
+  "allowManagedMcpServersOnly": true,
+  "allowedMcpServers": [
+    { "serverUrl": "http://localhost:8080/mcp" }
+  ]
+}
