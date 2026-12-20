@@ -1,0 +1,18 @@
+{
+  "app": {
+    "name": "Holdpoint"
+  },
+  "login": {
+    "pageTitle": "Entrar · Holdpoint",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "submit": "Entrar"
+  },
+  "home": {
+    "signedInAs": "Has entrado como {displayName}."
+  },
+  "error": {
+    "invalidCredentials": "Usuario o contraseña incorrectos.",
+    "generic": "No se pudo completar. Inténtalo de nuevo."
+  }
+}

@@ -1,0 +1,15 @@
+/* Base global: solo usa tokens. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente-sans);
+  font-size: var(--tam-cuerpo);
+  line-height: var(--altura-linea-cuerpo);
+}

@@ -1,0 +1,22 @@
+.button {
+  padding: var(--espacio-1) var(--espacio-3);
+  border: 1px solid var(--acento);
+  border-radius: var(--radio-sm);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font: inherit;
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: var(--foco-grosor) solid var(--acento);
+  outline-offset: var(--foco-separacion);
+}
+
+.button:disabled {
+  border-color: var(--borde);
+  background: var(--codigo-fondo);
+  color: var(--texto-tenue);
+  cursor: not-allowed;
+}
