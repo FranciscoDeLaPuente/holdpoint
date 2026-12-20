@@ -31,3 +31,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-revision-epica-0-panel-solo-en-localhost.md`
   summary: El ticket de la gateway en el README (§6) y la épica dicen «publica solo `8080`», sin `127.0.0.1`; al implementarla, usar `127.0.0.1:8080:8080` (el humo `epic-0-AC1` fallará si no).
   evidence: Capa verification-gap. La spec prohíbe tocar las épicas.
+- source_spec: revisión adversarial de `epic/14-base` (2026-12-20)
+  summary: Si se cambia la contraseña de PostgreSQL del bff en el fichero de entorno después del primer arranque, el login responde 500, porque el rol `hp_bff` ya existe con la contraseña anterior.
+  evidence: Hallazgo menor de `/revision-adversarial`. Arreglo posible: que las migraciones actualicen la contraseña del rol en cada arranque, o documentar que hay que borrar el volumen.
+- source_spec: revisión adversarial de `epic/14-base` (2026-12-20)
+  summary: nginx del panel resuelve `bff` una sola vez al arrancar; si se recrea el contenedor del bff con otra IP, el panel responde 502 hasta reiniciar nginx.
+  evidence: Hallazgo menor de `/revision-adversarial`. Arreglo posible: `resolver 127.0.0.11` con `proxy_pass` a una variable, o `depends_on` con `restart: true`.
+- source_spec: revisión adversarial de `epic/14-base` (2026-12-20)
+  summary: Las claves de Data Protection del bff (cookie `hp_session`) se guardan sin cifrar en su volumen.
+  evidence: Hallazgo menor de `/revision-adversarial`, ya anotado como pendiente al empezar la 0.6. Decidir si se cifran (certificado o DPAPI) o se llevan a las líneas futuras del PRD junto al despliegue en red.
