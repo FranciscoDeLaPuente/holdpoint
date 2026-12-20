@@ -535,5 +535,5 @@ Por qué se canceló una llamada retenida. Uso: `cause` en el `payload` de `Call
 
 ## Cálculos
 
-- **Porcentaje de aprobación humana** (FR-22): `count(held_calls) / count(tool_calls)` de la sesión, o 0 si no hay llamadas. `declare_goal` no cuenta, porque no genera fila en `tool_calls`.
+- **Porcentaje de llamadas retenidas** (FR-22): `count(held_calls) / count(tool_calls)` de la sesión, o 0 si no hay llamadas. `declare_goal` no cuenta, porque no genera fila en `tool_calls`.
 - **Número de llamadas** de una sesión: `count(tool_calls)`.
