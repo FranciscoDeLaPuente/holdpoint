@@ -31,3 +31,7 @@ _bmad/config.user.toml
 # Python (hooks)
 __pycache__/
 *.pyc
+
+# Panel (compilación)
+src/panel/dist/
+src/panel/storybook-static/

@@ -34,6 +34,54 @@ services:
     networks: [internal]
     restart: "no"
 
+  bff:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.Bff/Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      HP_BFF_DB_PASSWORD: ${HP_BFF_DB_PASSWORD}
+      HP_LOG_DIRECTORY: /logs
+      HP_USERS__0__NAME: ${HP_USERS__0__NAME}
+      HP_USERS__0__DISPLAY_NAME: ${HP_USERS__0__DISPLAY_NAME}
+      HP_USERS__0__PASSWORD: ${HP_USERS__0__PASSWORD}
+      HP_USERS__0__ROLES: ${HP_USERS__0__ROLES}
+      HP_USERS__1__NAME: ${HP_USERS__1__NAME}
+      HP_USERS__1__DISPLAY_NAME: ${HP_USERS__1__DISPLAY_NAME}
+      HP_USERS__1__PASSWORD: ${HP_USERS__1__PASSWORD}
+      HP_USERS__1__ROLES: ${HP_USERS__1__ROLES}
+      HP_USERS__2__NAME: ${HP_USERS__2__NAME}
+      HP_USERS__2__DISPLAY_NAME: ${HP_USERS__2__DISPLAY_NAME}
+      HP_USERS__2__PASSWORD: ${HP_USERS__2__PASSWORD}
+      HP_USERS__2__ROLES: ${HP_USERS__2__ROLES}
+      HP_USERS__3__NAME: ${HP_USERS__3__NAME}
+      HP_USERS__3__DISPLAY_NAME: ${HP_USERS__3__DISPLAY_NAME}
+      HP_USERS__3__PASSWORD: ${HP_USERS__3__PASSWORD}
+      HP_USERS__3__ROLES: ${HP_USERS__3__ROLES}
+    volumes:
+      - logs:/logs
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    networks: [internal]
+    # La imagen no trae curl: basta con que el puerto acepte conexiones.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  panel:
+    build:
+      context: src/panel
+    ports:
+      - "8081:8081"
+    depends_on:
+      bff:
+        condition: service_healthy
+    networks: [internal]
+
   sample-server:
     build:
       context: .
