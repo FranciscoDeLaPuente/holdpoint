@@ -22,3 +22,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-0-6-1-bff-roles-por-endpoint.md`
   summary: La prueba de AC-1 de la 0.6.1 solo recorre los endpoints de controllers del bff; el hub `PanelHub` de SignalR (épica 3) y cualquier `Map*` quedarían fuera de la comprobación de roles.
   evidence: Hallazgos de las capas blind y edge de la revisión de 0.6.1. `RoleHarness.IsBffController` filtra por `ControllerActionDescriptor`; AD-14 exige que «cada endpoint y el hub» declaren su rol. Al añadir el hub, ampliar la prueba.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-7-configuracion-de-ejemplo-de-claude-code.md`
+  summary: `deploy/claude-code/CLAUDE.md` puede cargarse en las sesiones de desarrollo de Holdpoint cuando trabajan con esa carpeta; valorar excluirlo en la configuración de Claude Code del repositorio (por ejemplo `claudeMdExcludes` en `.claude/settings.json`).
+  evidence: Hallazgo de la capa blind en la revisión de 0.7. Francisco decidió mantener el nombre `CLAUDE.md` (AC-3); el arreglo toca el arnés, así que se aplaza.
