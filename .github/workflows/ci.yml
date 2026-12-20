@@ -1,0 +1,72 @@
+name: CI
+
+# En cada push: compilar y probar, el panel y gitleaks (AD-24). Los humos van en humo.yml, solo en
+# las pull requests hacia main.
+on:
+  push:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  build-test:
+    name: Compilar y probar (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Compilar
+        run: dotnet build Holdpoint.sln --configuration Release
+      # Las de integración (Testcontainers) solo corren en Linux; en Windows se excluyen (arquitectura, «Pruebas»).
+      # Un proyecto con solo pruebas de integración se queda sin ninguna en Windows: Microsoft Testing
+      # Platform lo señala con el código 8 («Zero tests ran»), que allí se ignora. Cualquier otro fallo sigue rompiendo la CI.
+      - name: Probar
+        run: dotnet test --configuration Release --no-build ${{ matrix.os == 'windows-latest' && '--filter-not-trait "Category=Integration" --ignore-exit-code 8' || '' }}
+
+  panel:
+    name: Panel (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/panel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/panel/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run build-storybook
+
+  secretos:
+    name: Secretos (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+          rm gitleaks.tar.gz
+          gitleaks version
+      - name: Gitleaks sobre todo el historial
+        run: gitleaks git . --config .gitleaks.toml --redact --no-banner
+

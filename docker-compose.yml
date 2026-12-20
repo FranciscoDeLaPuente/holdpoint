@@ -1,0 +1,99 @@
+# Arranque de Holdpoint: copia el fichero de ejemplo de entorno y `docker compose up` desde la raíz.
+# Ningún puerto publicado ni carpeta del proyecto montada. `docker compose down -v` BORRA los datos.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=und"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrations:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.Data.Migrations/Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      HP_GATEWAY_DB_PASSWORD: ${HP_GATEWAY_DB_PASSWORD}
+      HP_BFF_DB_PASSWORD: ${HP_BFF_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    restart: "no"
+
+  bff:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.Bff/Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      HP_BFF_DB_PASSWORD: ${HP_BFF_DB_PASSWORD}
+      HP_LOG_DIRECTORY: /logs
+      HP_USERS__0__NAME: ${HP_USERS__0__NAME}
+      HP_USERS__0__DISPLAY_NAME: ${HP_USERS__0__DISPLAY_NAME}
+      HP_USERS__0__PASSWORD: ${HP_USERS__0__PASSWORD}
+      HP_USERS__0__ROLES: ${HP_USERS__0__ROLES}
+      HP_USERS__1__NAME: ${HP_USERS__1__NAME}
+      HP_USERS__1__DISPLAY_NAME: ${HP_USERS__1__DISPLAY_NAME}
+      HP_USERS__1__PASSWORD: ${HP_USERS__1__PASSWORD}
+      HP_USERS__1__ROLES: ${HP_USERS__1__ROLES}
+      HP_USERS__2__NAME: ${HP_USERS__2__NAME}
+      HP_USERS__2__DISPLAY_NAME: ${HP_USERS__2__DISPLAY_NAME}
+      HP_USERS__2__PASSWORD: ${HP_USERS__2__PASSWORD}
+      HP_USERS__2__ROLES: ${HP_USERS__2__ROLES}
+      HP_USERS__3__NAME: ${HP_USERS__3__NAME}
+      HP_USERS__3__DISPLAY_NAME: ${HP_USERS__3__DISPLAY_NAME}
+      HP_USERS__3__PASSWORD: ${HP_USERS__3__PASSWORD}
+      HP_USERS__3__ROLES: ${HP_USERS__3__ROLES}
+    volumes:
+      - logs:/logs
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    networks: [internal]
+    # La imagen no trae curl: basta con que el puerto acepte conexiones.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  panel:
+    build:
+      context: src/panel
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      bff:
+        condition: service_healthy
+    networks: [internal]
+
+  sample-server:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.SampleServer/Dockerfile
+    environment:
+      HP_SAMPLE_SERVER_TOKEN: ${HP_SAMPLE_SERVER_TOKEN:?falta HP_SAMPLE_SERVER_TOKEN}
+    networks: [servers]
+
+networks:
+  internal:
+  servers:
+
+volumes:
+  pgdata:
+  logs:

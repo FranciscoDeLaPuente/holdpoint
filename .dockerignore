@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+**/bin
+**/obj
+poc
+_bmad
+_bmad-output
+.registro-ia
+TestResults

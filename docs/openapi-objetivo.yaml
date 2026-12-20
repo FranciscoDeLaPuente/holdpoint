@@ -391,7 +391,7 @@ components:
     panelCookie:
       type: apiKey
       in: cookie
-      name: .Holdpoint.Auth
+      name: hp_session
       description: |
         Cookie de ASP.NET Core (HttpOnly, SameSite=Strict, Secure fuera de
         desarrollo) que emite POST /api/auth/login, con los roles como claims

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "holdpoint": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "Authorization": "Bearer ${HP_AGENT_TOKEN}"
+      }
+    }
+  }
+}

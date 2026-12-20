@@ -1,0 +1,181 @@
+/* Tokens de DESIGN.md en tres capas: paleta (la única con valores), semánticos (apuntan a la paleta) y de componente.
+   Los CSS de ui/, components/ y pages/ solo usan semánticos y de componente, nunca --paleta-*. */
+
+:root {
+  /* Capa 1: paleta */
+  --paleta-blanco: #FFFFFF;
+  --paleta-gris-50: #F4F5F7;
+  --paleta-gris-100: #EEF0F3;
+  --paleta-gris-150: #E6E8EB;
+  --paleta-gris-200: #D8DBE0;
+  --paleta-gris-300: #B2B8C1;
+  --paleta-gris-400: #8B94A0;
+  --paleta-gris-500: #7C8591;
+  --paleta-gris-550: #646D78;
+  --paleta-gris-600: #5B6470;
+  --paleta-gris-700: #424852;
+  --paleta-gris-800: #2A2F36;
+  --paleta-gris-850: #1B1F24;
+  --paleta-gris-900: #15181C;
+  --paleta-gris-950: #0E1013;
+  --paleta-azul-50: #F1F5FE;
+  --paleta-azul-100: #E2EBFE;
+  --paleta-azul-200: #CADBFF;
+  --paleta-azul-300: #A8C4FE;
+  --paleta-azul-400: #6C92F0;
+  --paleta-azul-500: #5783EC;
+  --paleta-azul-600: #2F5FD0;
+  --paleta-azul-700: #26489F;
+  --paleta-azul-800: #1D3574;
+  --paleta-azul-900: #112149;
+  --paleta-azul-950: #081431;
+  --paleta-verde-50: #E3F4E9;
+  --paleta-verde-100: #D7F4DF;
+  --paleta-verde-200: #B3EAC4;
+  --paleta-verde-300: #86DAA3;
+  --paleta-verde-400: #4CC27A;
+  --paleta-verde-500: #30A162;
+  --paleta-verde-600: #14753A;
+  --paleta-verde-700: #155F37;
+  --paleta-verde-800: #19452A;
+  --paleta-verde-900: #12281B;
+  --paleta-verde-950: #0A1A10;
+  --paleta-rojo-50: #FDE8E6;
+  --paleta-rojo-100: #FEE4E2;
+  --paleta-rojo-200: #FFCDC9;
+  --paleta-rojo-300: #FEABA6;
+  --paleta-rojo-400: #FF7B70;
+  --paleta-rojo-500: #DE5555;
+  --paleta-rojo-600: #B42318;
+  --paleta-rojo-700: #8C2529;
+  --paleta-rojo-800: #622222;
+  --paleta-rojo-900: #34161A;
+  --paleta-rojo-950: #240F0E;
+  --paleta-ambar-50: #FBF0D6;
+  --paleta-ambar-100: #FCE9C6;
+  --paleta-ambar-200: #F5D6A0;
+  --paleta-ambar-300: #E6BD72;
+  --paleta-ambar-400: #E5B04A;
+  --paleta-ambar-500: #AD811F;
+  --paleta-ambar-600: #8A5A00;
+  --paleta-ambar-700: #674A04;
+  --paleta-ambar-800: #4C370A;
+  --paleta-ambar-900: #33270D;
+  --paleta-ambar-950: #1E1403;
+
+  /* Capa 2: semánticos, modo claro */
+  --fondo: var(--paleta-gris-50);
+  --superficie: var(--paleta-blanco);
+  --borde: var(--paleta-gris-200);
+  --borde-control: var(--paleta-gris-500);
+  --texto: var(--paleta-gris-850);
+  --texto-tenue: var(--paleta-gris-600);
+  --codigo-fondo: var(--paleta-gris-100);
+  --acento: var(--paleta-azul-600);
+  --sobre-acento: var(--paleta-blanco);
+  --encaja: var(--paleta-verde-600);
+  --encaja-fondo: var(--paleta-verde-50);
+  --no-encaja: var(--paleta-rojo-600);
+  --no-encaja-fondo: var(--paleta-rojo-50);
+  --no-disponible: var(--paleta-ambar-600);
+  --no-disponible-fondo: var(--paleta-ambar-50);
+  --urgente: var(--paleta-rojo-600);
+  --sobre-urgente: var(--paleta-blanco);
+
+  /* Capa 3: tipografía, espaciado, formas y foco */
+  --fuente-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-mono: ui-monospace, Menlo, Consolas, monospace;
+  --tam-cuerpo: 13px;
+  --tam-meta: 12px;
+  --tam-titulo-pantalla: 16px;
+  --peso-normal: 400;
+  --peso-medio: 600;
+  --peso-negrita: 700;
+  --altura-linea-cuerpo: 1.4;
+  --altura-linea-titulo: 1.3;
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 20px;
+  --espacio-6: 24px;
+  --radio-sm: 4px;
+  --radio-md: 6px;
+  --foco-grosor: 2px;
+  --foco-separacion: 2px;
+  --barra-error-grosor: 3px;
+  --ancho-tarjeta-entrar: 340px;
+  --navegacion-ancho: 184px;
+  --ancho-minimo: 1024px;
+  --ancho-maximo: 1280px;
+
+  /* Capa 3: navegación (DESIGN.md → navegacion-elemento-activo) */
+  --navegacion-activo-fondo: var(--codigo-fondo);
+  --navegacion-activo-texto: var(--texto);
+  --navegacion-activo-indicador: var(--acento);
+  --navegacion-activo-grosor: 2px;
+  --navegacion-activo-radio: var(--radio-sm);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: var(--paleta-gris-950);
+    --superficie: var(--paleta-gris-900);
+    --borde: var(--paleta-gris-800);
+    --borde-control: var(--paleta-gris-550);
+    --texto: var(--paleta-gris-150);
+    --texto-tenue: var(--paleta-gris-400);
+    --codigo-fondo: var(--paleta-gris-850);
+    --acento: var(--paleta-azul-400);
+    --sobre-acento: var(--paleta-gris-950);
+    --encaja: var(--paleta-verde-400);
+    --encaja-fondo: var(--paleta-verde-900);
+    --no-encaja: var(--paleta-rojo-400);
+    --no-encaja-fondo: var(--paleta-rojo-900);
+    --no-disponible: var(--paleta-ambar-400);
+    --no-disponible-fondo: var(--paleta-ambar-900);
+    --urgente: var(--paleta-rojo-400);
+    --sobre-urgente: var(--paleta-gris-950);
+  }
+}
+
+/* Para forzar un tema (Storybook): el atributo gana sobre la preferencia del sistema. */
+[data-tema="oscuro"] {
+  --fondo: var(--paleta-gris-950);
+  --superficie: var(--paleta-gris-900);
+  --borde: var(--paleta-gris-800);
+  --borde-control: var(--paleta-gris-550);
+  --texto: var(--paleta-gris-150);
+  --texto-tenue: var(--paleta-gris-400);
+  --codigo-fondo: var(--paleta-gris-850);
+  --acento: var(--paleta-azul-400);
+  --sobre-acento: var(--paleta-gris-950);
+  --encaja: var(--paleta-verde-400);
+  --encaja-fondo: var(--paleta-verde-900);
+  --no-encaja: var(--paleta-rojo-400);
+  --no-encaja-fondo: var(--paleta-rojo-900);
+  --no-disponible: var(--paleta-ambar-400);
+  --no-disponible-fondo: var(--paleta-ambar-900);
+  --urgente: var(--paleta-rojo-400);
+  --sobre-urgente: var(--paleta-gris-950);
+}
+
+[data-tema="claro"] {
+  --fondo: var(--paleta-gris-50);
+  --superficie: var(--paleta-blanco);
+  --borde: var(--paleta-gris-200);
+  --borde-control: var(--paleta-gris-500);
+  --texto: var(--paleta-gris-850);
+  --texto-tenue: var(--paleta-gris-600);
+  --codigo-fondo: var(--paleta-gris-100);
+  --acento: var(--paleta-azul-600);
+  --sobre-acento: var(--paleta-blanco);
+  --encaja: var(--paleta-verde-600);
+  --encaja-fondo: var(--paleta-verde-50);
+  --no-encaja: var(--paleta-rojo-600);
+  --no-encaja-fondo: var(--paleta-rojo-50);
+  --no-disponible: var(--paleta-ambar-600);
+  --no-disponible-fondo: var(--paleta-ambar-50);
+  --urgente: var(--paleta-rojo-600);
+  --sobre-urgente: var(--paleta-blanco);
+}

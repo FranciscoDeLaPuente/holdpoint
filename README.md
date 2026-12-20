@@ -205,7 +205,7 @@ docker compose --profile ollama up --build -d
 
 **4. Entrar.** El panel queda en http://localhost:8081, con los usuarios de prueba de `.env.example`. La pasarela atiende a los agentes en http://localhost:8080/mcp.
 
-**5. Conectar Claude Code.** `deploy/claude-code/` tendrá un `.mcp.json` de ejemplo que apunta a la pasarela y toma el token de la variable `HP_AGENT_TOKEN`, sin escribirlo en el fichero, y un `CLAUDE.md` de ejemplo que pide al agente declarar su objetivo al empezar. El token se exporta en la shell desde la que se abre Claude Code, con el mismo valor que el del agente en `.env`:
+**5. Conectar Claude Code.** [`deploy/claude-code/`](deploy/claude-code/README.md) tiene un `.mcp.json` de ejemplo que apunta a la pasarela y toma el token de la variable `HP_AGENT_TOKEN`, sin escribirlo en el fichero, un `managed-settings.json` que solo permite el servidor de Holdpoint y un `CLAUDE.md` que pide al agente declarar su objetivo al empezar (se usan copiados fuera de este repositorio; los pasos y las rutas están en su README). El token se exporta en la shell desde la que se abre Claude Code, con el mismo valor que el del agente en `.env`:
 
 ```sh
 export HP_AGENT_TOKEN=<token del agente de .env>
@@ -213,24 +213,11 @@ export HP_AGENT_TOKEN=<token del agente de .env>
 
 Claude Code debe enviar notificaciones de progreso para aguantar la espera de una llamada retenida; un cliente MCP que no las envíe la cortará con su propio límite de tiempo.
 
-**6. Abrir el acceso desde otras máquinas (opcional).** Docker publica solo dos puertos: `8081` (panel) y `8080` (pasarela, solo `/mcp`). Para usarlos desde otro equipo de la red hay que abrirlos en el cortafuegos de la máquina anfitriona:
-
-```sh
-# Linux con ufw
-sudo ufw allow 8081/tcp
-sudo ufw allow 8080/tcp
-```
-
-```powershell
-# Windows (PowerShell como administrador)
-New-NetFirewallRule -DisplayName "Holdpoint" -Direction Inbound -Protocol TCP -LocalPort 8080,8081 -Action Allow
-```
+**6. Solo desde la propia máquina.** El MVP se usa desde la propia máquina: Docker publica el panel solo en `127.0.0.1:8081`, y la pasarela, cuando entre en el compose, se publicará también solo en `127.0.0.1:8080` (solo `/mcp`). Desde otro equipo de la red no se llega a ninguno de los dos.
 
 Los demás puertos (`8090`, la API interna de la pasarela; `5432`, PostgreSQL; `6379`, Redis) nunca se publican: el aislamiento entre servicios lo da la red de Docker ([AD-15](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-15--el-aislamiento-lo-garantiza-la-red)).
 
-> **Antes de abrir los puertos, cambia en `.env` todas las contraseñas y tokens.** Los valores `prueba-` son públicos en este repositorio: con ellos, cualquiera que llegue a la máquina podría entrar en el panel o usar la pasarela. El MVP está pensado para ejecutarse en local; el despliegue en una red compartida (TLS, mTLS entre servicios, un gestor de secretos) es una decisión aplazada de la arquitectura ([Deferred](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#deferred)).
->
-> **Limitación conocida:** la cookie de sesión del panel lleva el atributo `Secure` fuera del entorno de desarrollo ([AD-14](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-14--tres-canales-de-autenticación)), y la arquitectura no define TLS. Los navegadores aceptan esa cookie en `http://localhost`, pero no en `http://<IP>`, así que desde otra máquina el inicio de sesión del panel no funcionará por HTTP. Queda pendiente decidir cómo resolverlo (TLS delante del panel u otra opción); mientras tanto, el panel se usa desde la propia máquina.
+> **Por qué no se abre a la red.** Los valores `prueba-` del fichero de entorno son públicos en este repositorio, el panel no tiene límite de intentos de login y la arquitectura no define TLS (la cookie de sesión lleva `Secure` fuera de desarrollo, [AD-14](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-14--tres-canales-de-autenticación)). El despliegue en red es una línea futura del [PRD](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md) (§7.3).
 
 **7. Operación.**
 
@@ -420,7 +407,7 @@ flowchart LR
   end
 ```
 
-- **Dos puertos publicados:** `8080` (la pasarela, solo `/mcp`) y `8081` (el panel). Las rutas internas de la gateway responden solo en `8090`, dentro de la red `internal`.
+- **Dos puertos publicados, solo en `127.0.0.1`:** `8081` (el panel) y, cuando la pasarela entre en el compose, `8080` (solo `/mcp`). Las rutas internas de la gateway responden solo en `8090`, dentro de la red `internal`.
 - **Dos redes:** `internal`, para los servicios de Holdpoint, y `servers`, que solo comparten la gateway y el servidor de ejemplo. Así, el agente no puede llamar directamente al servidor MCP ([AD-15](_bmad-output/planning-artifacts/architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-15--el-aislamiento-lo-garantiza-la-red)).
 - **Orden de arranque:** `postgres` y `redis` con comprobación de salud; `migrations` espera a `postgres` y termina; `gateway` y `bff` esperan a que `migrations` termine bien.
 - **Persistencia:** volúmenes con nombre `pgdata` (datos) y `logs` (logs en JSON, con 30 días de retención), sin montar carpetas del proyecto.
