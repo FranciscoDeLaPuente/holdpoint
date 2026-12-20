@@ -25,3 +25,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-0-7-configuracion-de-ejemplo-de-claude-code.md`
   summary: `deploy/claude-code/CLAUDE.md` puede cargarse en las sesiones de desarrollo de Holdpoint cuando trabajan con esa carpeta; valorar excluirlo en la configuración de Claude Code del repositorio (por ejemplo `claudeMdExcludes` en `.claude/settings.json`).
   evidence: Hallazgo de la capa blind en la revisión de 0.7. Francisco decidió mantener el nombre `CLAUDE.md` (AC-3); el arreglo toca el arnés, así que se aplaza.
+- source_spec: `_bmad-output/implementation-artifacts/spec-revision-epica-0-panel-solo-en-localhost.md`
+  summary: El humo `epic-0-AC2` solo detecta órdenes de cortafuegos en el paso 6 del README; no ve un texto que invite a cambiar el compose a todas las interfaces ni comprueba la viñeta de puertos de §2.4.
+  evidence: Capas edge y verification-gap de la revisión. El compose real lo protege `epic-0-AC1`; es solo texto de documentación.
+- source_spec: `_bmad-output/implementation-artifacts/spec-revision-epica-0-panel-solo-en-localhost.md`
+  summary: El ticket de la gateway en el README (§6) y la épica dicen «publica solo `8080`», sin `127.0.0.1`; al implementarla, usar `127.0.0.1:8080:8080` (el humo `epic-0-AC1` fallará si no).
+  evidence: Capa verification-gap. La spec prohíbe tocar las épicas.

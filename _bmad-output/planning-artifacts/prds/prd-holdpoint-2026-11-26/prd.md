@@ -365,6 +365,7 @@ El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migra
 - Gestión completa de servidores: editarlos, cambiar su credencial y darlos de baja.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
+- Despliegue en red: TLS delante del panel y de la pasarela, sin secretos de prueba y con límite de intentos de login. En el MVP, el panel y la pasarela solo se publican en `127.0.0.1`.
 - Comunidad: abrir el proyecto a contribuciones, con adaptadores para más servidores y clientes MCP.
 
 ### 7.4 Prioridad y recorte
