@@ -1,0 +1,19 @@
+.item {
+  display: block;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--navegacion-activo-radio);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.item:focus-visible {
+  outline: var(--foco-grosor) solid var(--acento);
+  outline-offset: var(--foco-separacion);
+}
+
+.active {
+  background: var(--navegacion-activo-fondo);
+  color: var(--navegacion-activo-texto);
+  box-shadow: inset var(--navegacion-activo-grosor) 0 0 var(--navegacion-activo-indicador);
+  font-weight: var(--peso-medio);
+}

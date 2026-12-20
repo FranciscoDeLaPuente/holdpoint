@@ -16,3 +16,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-0-5-2-contrato-openapi-del-bff.md`
   summary: `MigratorTests.AC_2_la_primera_migracion_crea_los_roles_que_se_conectan_y_sin_contrasenas_en_db` falló una vez en la suite completa y pasó en cinco ejecuciones posteriores.
   evidence: Visto el 2026-12-20 al verificar la 0.5.2, sin conservar el mensaje. Probablemente un tiempo de espera al arrancar varios contenedores de Testcontainers a la vez; si se repite, guardar la salida y revisar la conexión de `hp_gateway` y `hp_bff` justo tras `Migrator.Run`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-6-1-bff-roles-por-endpoint.md`
+  summary: Historia 0.6, objetivo 2 — panel: navegación por rol con «Salir», pantalla inicial del rol, «Sin permiso», páginas mínimas del menú, `h1` y título de la pestaña (AC-4 a AC-7). Borrador en `spec-0-6-2-panel-navegacion-por-rol.md`, con las decisiones de pantalla de Francisco.
+  evidence: Francisco dividió la 0.6 en dos specs el 2026-12-20 (la spec entera medía unos 2.700 tokens). Se hace en la misma rama `task/28-…` tras la del bff; la historia no se cierra sin ella.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-6-1-bff-roles-por-endpoint.md`
+  summary: La prueba de AC-1 de la 0.6.1 solo recorre los endpoints de controllers del bff; el hub `PanelHub` de SignalR (épica 3) y cualquier `Map*` quedarían fuera de la comprobación de roles.
+  evidence: Hallazgos de las capas blind y edge de la revisión de 0.6.1. `RoleHarness.IsBffController` filtra por `ControllerActionDescriptor`; AD-14 exige que «cada endpoint y el hub» declaren su rol. Al añadir el hub, ampliar la prueba.
