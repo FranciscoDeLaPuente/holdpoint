@@ -105,6 +105,16 @@
   --foco-separacion: 2px;
   --barra-error-grosor: 3px;
   --ancho-tarjeta-entrar: 340px;
+  --navegacion-ancho: 184px;
+  --ancho-minimo: 1024px;
+  --ancho-maximo: 1280px;
+
+  /* Capa 3: navegación (DESIGN.md → navegacion-elemento-activo) */
+  --navegacion-activo-fondo: var(--codigo-fondo);
+  --navegacion-activo-texto: var(--texto);
+  --navegacion-activo-indicador: var(--acento);
+  --navegacion-activo-grosor: 2px;
+  --navegacion-activo-radio: var(--radio-sm);
 }
 
 @media (prefers-color-scheme: dark) {

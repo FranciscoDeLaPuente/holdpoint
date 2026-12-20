@@ -40,4 +40,5 @@ export const api = {
   me: () => request<Me>('/api/auth/me'),
   login: (username: string, password: string) =>
     request<Me>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
 };

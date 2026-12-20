@@ -1,0 +1,11 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--navegacion-ancho) minmax(0, 1fr);
+  min-width: var(--ancho-minimo);
+  min-height: 100vh;
+}
+
+.main {
+  max-width: var(--ancho-maximo);
+  padding: var(--espacio-4) var(--espacio-5);
+}

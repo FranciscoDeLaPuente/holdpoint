@@ -14,7 +14,7 @@ function loginCalls(fetchMock: ReturnType<typeof stubFetch>) {
   }).length;
 }
 
-test('Matrix_entrar_sin_ruta_pedida_lleva_a_la_raiz_con_la_pagina_provisional', async () => {
+test('Matrix_entrar_sin_ruta_pedida_lleva_a_la_pantalla_inicial_del_rol', async () => {
   let signedIn = false;
   stubFetch((req) => {
     if (isLogin(req)) {
@@ -30,9 +30,8 @@ test('Matrix_entrar_sin_ruta_pedida_lleva_a_la_raiz_con_la_pagina_provisional', 
   await user.type(screen.getByLabelText('Contraseña'), 'prueba-admin');
   await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Holdpoint');
-  expect(await screen.findByText('Has entrado como Lucía.')).toBeTruthy();
+  await waitFor(() => expect(router.state.location.pathname).toBe('/servers'));
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Servidores');
 });
 
 test('Matrix_campo_vacio_no_envia_y_el_campo_vacio_recibe_el_foco', async () => {
