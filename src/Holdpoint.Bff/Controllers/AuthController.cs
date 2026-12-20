@@ -19,6 +19,9 @@ public sealed class AuthController(
 {
     [AllowAnonymous]
     [HttpPost("login")]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
     public async Task<IActionResult> Login()
     {
         var request = await ReadBodyAsync();
@@ -40,6 +43,8 @@ public sealed class AuthController(
 
     [Authorize]
     [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
     public async Task<IActionResult> Logout()
     {
         var sessionId = User.FindFirstValue(UserTransformer.SessionIdClaim);
@@ -54,6 +59,8 @@ public sealed class AuthController(
 
     [Authorize]
     [HttpGet("me")]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
     public IActionResult Me() => Ok(UserTransformer.ToResponse(User));
 
     /// <summary>Lee el cuerpo como JSON; devuelve null si falta o no es JSON.</summary>

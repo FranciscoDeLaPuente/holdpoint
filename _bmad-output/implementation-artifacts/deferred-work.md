@@ -13,3 +13,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-0-5-1-bff-acceso-al-panel.md`
   summary: El servicio `bff` no tiene `healthcheck`; nginx (spec del panel, 0.5.3) solo podría esperarlo con `service_started`.
   evidence: Hallazgo 11 de la revisión de 0.5.1. Hoy ningún servicio depende de `bff`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-5-2-contrato-openapi-del-bff.md`
+  summary: `MigratorTests.AC_2_la_primera_migracion_crea_los_roles_que_se_conectan_y_sin_contrasenas_en_db` falló una vez en la suite completa y pasó en cinco ejecuciones posteriores.
+  evidence: Visto el 2026-12-20 al verificar la 0.5.2, sin conservar el mensaje. Probablemente un tiempo de espera al arrancar varios contenedores de Testcontainers a la vez; si se repite, guardar la salida y revisar la conexión de `hp_gateway` y `hp_bff` justo tras `Migrator.Run`.

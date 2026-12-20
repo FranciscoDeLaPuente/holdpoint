@@ -51,12 +51,23 @@ builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
 builder.Services.AddSingleton<UserStore>();
 builder.Services.AddSingleton<SessionRevocations>();
 
-builder.Services.AddControllers();
+// Todos los controllers salen en el contrato OpenAPI, sin repetir un atributo en cada uno.
+builder.Services.AddControllers(options =>
+    options.Conventions.Add(new Holdpoint.Bff.Controllers.OpenApi.VisibleInContractConvention()));
+
+// Contrato OpenAPI (AD-20): sale del código, con enumerados de Domain, errores ProblemDetails y panelCookie.
+builder.Services.AddOpenApi(options =>
+{
+    options.AddSchemaTransformer<Holdpoint.Bff.Controllers.OpenApi.EnumSchemaTransformer>();
+    options.AddSchemaTransformer<Holdpoint.Bff.Controllers.OpenApi.ProblemDetailsSchemaTransformer>();
+    options.AddDocumentTransformer<Holdpoint.Bff.Controllers.OpenApi.PanelCookieDocumentTransformer>();
+    options.AddOperationTransformer<Holdpoint.Bff.Controllers.OpenApi.PanelCookieOperationTransformer>();
+});
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.Cookie.Name = "hp_session";
+        options.Cookie.Name = PanelCookie.Name;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -91,13 +102,18 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-// Falla al arrancar si un usuario está incompleto o tiene un rol desconocido.
-app.Services.GetRequiredService<UserStore>();
-
 app.UseSerilogRequestLogging();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi("/openapi/{documentName}.yaml").AllowAnonymous();
+}
+
+// Falla al arrancar si un usuario está incompleto o tiene un rol desconocido. Va tras mapear los endpoints
+// para que la generación del contrato al compilar (sin HP_USERS) llegue a verlos.
+app.Services.GetRequiredService<UserStore>();
 app.Run();
 
 public partial class Program;

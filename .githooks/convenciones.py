@@ -343,9 +343,25 @@ def commit_msg(fichero):
     return 0
 
 
+AYUDA_CONTRATO = "El contrato OpenAPI ha cambiado: revísalo y añádelo"
+CONTRATO_OPENAPI = "docs/openapi.yaml"
+CODIGO_DEL_CONTRATO = ("src/Holdpoint.Bff/", "src/Holdpoint.Domain/")
+
+
+def contrato_sin_anadir(cwd=None):
+    """True si el commit toca el bff o Domain y docs/openapi.yaml está modificado sin preparar (AD-20)."""
+    preparados = git(["diff", "--cached", "--name-only"], cwd) or ""
+    if not any(f.startswith(CODIGO_DEL_CONTRATO) for f in preparados.splitlines()):
+        return False
+    return bool(git(["diff", "--name-only", "--", CONTRATO_OPENAPI], cwd))
+
+
 def pre_commit():
     if os.environ.get(VAR_PERMITIR_MAIN) != "1" and en_rama_protegida():
         print(AYUDA_MAIN, file=sys.stderr)
+        return 1
+    if contrato_sin_anadir():
+        print(AYUDA_CONTRATO, file=sys.stderr)
         return 1
     if os.environ.get(VAR_OMITIR_GITLEAKS) == "1":
         return 0
