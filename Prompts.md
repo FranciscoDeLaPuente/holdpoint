@@ -43,9 +43,9 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas); inicio de la épica 0, con el flujo de ramas y la spec de la historia 0.1 con `bmad-build` (128 respuestas, más un subagente que compiló el contexto de la épica con 18). Previsto también para la revisión de código |
-| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). Previsto también para `/registro-ia` |
-| Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). No generó código ni documentos del repo |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas); inicio de la épica 0, con el flujo de ramas y la spec de la historia 0.1 con `bmad-build` (128 respuestas, más un subagente que compiló el contexto de la épica con 18); épica 0, de la historia 0.1 a la 0.7, la revisión adversarial y la CI (1.562 respuestas, más 616 de subagentes de revisión y de compilación del contexto) |
+| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). En la épica 0, los autores de pruebas aislados, los implementadores y la revisión de secretos (439 respuestas en subagentes). Previsto también para `/registro-ia` |
+| Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). En la épica 0, búsquedas en subagentes (11 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
 
@@ -65,15 +65,17 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
   - **Un script del arnés** (`.claude/scripts/capturas-ux.py`) que regenera las capturas del README desde las maquetas.
   - Los hooks se aplicaron también al propio agente: bloquearon dos comandos que nombraban la salida de emergencia y uno cuyo mensaje de commit nombraba el fichero de entorno, y un asunto de 73 caracteres.
 
+- En la épica 0, `bmad-build` aplicó el TDD con autor de pruebas aislado, hashes y revisión con cuatro capas en cada spec. `/revision-adversarial` revisó la épica entera antes de su pull request. La CI quedó en dos workflows: `ci.yml` en cada push (compilar, probar y gitleaks) y `humo.yml` en las pull requests hacia `main`, con «Humo (Linux)» como check requerido.
+
 **Fases del ciclo de vida**
 
 | Fase | Estado |
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
 | Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
-| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. El código funcional llega en la entrega 2, con `bmad-build`: la historia 0.1 tiene ya su spec aprobada (`ready-for-dev`) |
-| Pruebas | Iniciada: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que aprueba desde la Bandeja, incorporado tras la entrega 1 a la historia 3.8 (AC-6, ticket #79) con `bmad-correct-course` |
-| Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). El compose y la CI se implementarán con IA en la entrega 2, con `bmad-build` y su TDD, en las historias 0.2 a 0.4 |
+| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. Con `bmad-build`, la épica 0 completa: solución .NET 10, bff con cookie y roles, panel React, servidor de ejemplo, migraciones y configuración de ejemplo de Claude Code, en `main` por la pull request #81 |
+| Pruebas | Cubierta en la épica 0: pruebas unitarias y de integración con Testcontainers, Vitest y Storybook en el panel y humos de `tests/smoke/`, escritas por un autor aislado antes del código, más `/revision-adversarial`. Antes: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que aprueba desde la Bandeja, incorporado tras la entrega 1 a la historia 3.8 (AC-6, ticket #79) con `bmad-correct-course` |
+| Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). En la épica 0 se implementaron con IA el compose, las migraciones y la CI en Linux y Windows, con los humos en las pull requests hacia `main` como check requerido |
 | Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
 
 ## Registro por hitos
@@ -533,6 +535,58 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 ---
 
+### 2026-12-12 a 12-20 · Épica 0: la base
+
+**Qué se hizo:**
+- **Siete historias con `bmad-build`, cada una en su rama `task/` e integrada en `epic/14-base` con `--no-ff`:**
+  - 0.1: validación de AD-5 y AD-6 con un Claude Code real.
+  - 0.2: solución .NET 10, `Holdpoint.Domain` y la CI en Linux y Windows.
+  - 0.3: arranque en un paso con PostgreSQL y las migraciones.
+  - 0.4: el servidor de ejemplo, aislado detrás de la pasarela.
+  - 0.5: entrar en el panel. Se hizo en tres specs: el bff con su cookie, el contrato OpenAPI generado al compilar y el panel React detrás de nginx.
+  - 0.6: roles por endpoint en el bff y navegación por rol en el panel, en dos specs.
+  - 0.7: la configuración de ejemplo de Claude Code en `deploy/claude-code/`.
+- **El mismo ciclo en cada spec:**
+  - un subagente aislado escribe las pruebas y las ve fallar, y sus hashes se guardan;
+  - otro subagente implementa sin tocarlas;
+  - el orquestador comprueba los hashes y ejecuta la suite;
+  - revisión con cuatro capas: ciega, casos límite, huecos de verificación y secretos.
+  - Las pruebas congeladas solo las cambió su autor, con el visto bueno de Francisco.
+- **`/revision-adversarial` de la épica contra `main`:**
+  - Un hallazgo importante: el panel se publicaba en todas las interfaces con las contraseñas `prueba-` públicas. Se arregló con su propia spec y dos humos nuevos: el panel solo en `127.0.0.1`, el README sin órdenes de cortafuegos y el despliegue en red como línea futura del PRD.
+  - Los tres hallazgos menores fueron a `deferred-work.md`.
+- **CI sin duplicar:** en cada push se compila, se prueba y se pasa gitleaks. Los humos van en `humo.yml` y solo se ejecutan en las pull requests hacia `main`. «Humo (Linux)» pasó a ser un check requerido en la protección de `main`.
+- **Pull request [#81](https://github.com/FranciscoDeLaPuente/holdpoint/pull/81):** la épica entró en `main` con todos los checks en verde. Se cerraron el Issue #14 y sus historias y tickets.
+
+**Herramienta y modelos:** Claude Code (CLI) desde VS Code. Se usaron `git`, `gh` (Issues, Project, pull requests, ejecuciones de la CI y la API de protección de ramas), Docker Desktop con la integración de WSL, `dotnet` y Node 24. Las skills fueron `bmad-build`, `/revision-adversarial` y `/registro-ia`. Respuestas por modelo en las cuatro sesiones:
+
+| Modelo | Sesión principal | Subagentes (65 en total) |
+| --- | --- | --- |
+| Claude Opus 5.5 | 1.562 respuestas | 616 (revisión, compilación del contexto, revisión adversarial) |
+| Claude Sonnet 5.5 | — | 439 (autores de pruebas, implementadores y la revisión de secretos) |
+| Claude Haiku 5.5 | — | 11 (búsquedas) |
+
+**Prompts clave:**
+
+1. «implementa con BMAD la historia 0.2» (el mismo prompt para cada historia) → spec, pruebas de un autor aislado, implementación, revisión con cuatro capas y cierre de la historia con su Issue y el Project.
+2. «divide en tres specs y empieza por el bff» → la historia 0.5 en tres specs, una por capa.
+3. «Lanza la revisión adversarial de epic/14-base» → un hallazgo importante (el panel abierto a la red con secretos públicos) y tres menores.
+4. «Opcion B. EL cambio supone una ampliación de alcance. Volviendo a la realidad, es un ejercicio no un producto de mercado.» → el MVP queda local y el despliegue en red pasa a línea futura del PRD.
+5. «si, separalo. pero los test de humo, no van el en push de la epica, van en la PR. SI alguno falla, en el push de la epica es un hecho consumado. Se deb corregir antes de integrar» → `humo.yml` en las pull requests y «Humo (Linux)» requerido en `main`.
+
+**Criterio humano:**
+
+- **0.5 en tres specs, una por capa:** cerrar el bff y su contrato antes de construir el panel encima.
+- **0.6 en dos specs, y 0.2 y 0.3 enteras:** la 0.6 medía unos 2.700 tokens y tocaba dos capas; la 0.3 era infraestructura de una sola pieza.
+- **Acciones de GitHub con Node.js 24 (0.2):** Node.js 20 ya está obsoleto en GitHub, y era mejor no arrastrar avisos ni deuda desde el principio.
+- **Panel solo en local (opción B):** primero planteó que «un MVP debe ser Producto => Produccion», porque no serviría de nada si solo se puede conectar desde la misma máquina. Luego eligió la opción B: abrirlo a la red es una ampliación de alcance, y el proyecto es un ejercicio, no un producto de mercado.
+- **Humos en la pull request, no en el push:** si un humo falla en el push de la épica, ya es un hecho consumado; tiene que corregirse antes de integrar. Por eso el check es requerido.
+- **Cambios en pruebas congeladas:** cada uno se le presentó a Francisco y él lo aprobó antes de que el autor de pruebas lo hiciera. Ejemplos: el login de la 0.5, al llegar la navegación de la 0.6, y los humos que la revisión encontró flojos.
+
+**Commits:** `f363462` validación de AD-5 y AD-6; `66a2e8b` solución, dominio y CI; `3470858` arranque con PostgreSQL y migraciones; `8ca133e` servidor de ejemplo; `f11dfb7`, `faf4a28` y `264ce34` acceso al panel, contrato OpenAPI y panel; `7441399` y `fb4b54a` roles y navegación; `b6c02cf` configuración de ejemplo de Claude Code; `cf531bd` panel solo en localhost; `6e81e4b` y `aaadcff` humos en su propio workflow; `4040b85` merge de la pull request #81; `133e95a` cierre de la épica.
+
+---
+
 ## 1. Descripción general del producto
 
 **Prompt 1:** (sesión 3, brief con BMAD) «1. En mi opinion la diferencia la marca la ligereza del proyecto. Conbinado con que es libre y de código abierto. […] Delego en ti que los revises y compares con nuestra oferta. […]» → sección «Qué lo diferencia» del brief, con siete alternativas comparadas.
@@ -639,6 +693,6 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 
 **Prompt 1:** (inicio de la épica 0) «Vamos a establecer el procedimiento de trabajo para las ramas del repositorio. […] Las Epicas se integran con Pull Requests. Todo lo que entra en main entra por Pull Requests. Protege la rama `main` con estas 2 normas.» → flujo `epic/` y `task/` en el hook, `main` protegida en GitHub y primera pull request interna, la [#80](https://github.com/FranciscoDeLaPuente/holdpoint/pull/80). Hasta la entrega 1 no hubo pull requests: la integración fue con `git merge --no-ff` en local.
 
-**Prompt 2:** Pendiente de la entrega 2.
+**Prompt 2:** (épica 0) «Lleva los tres hallazgos menores a deferred-work.md y abre la PR» → pull request [#81](https://github.com/FranciscoDeLaPuente/holdpoint/pull/81) de `epic/14-base` contra `main`, con las siete historias, la revisión adversarial y cómo se probó.
 
-**Prompt 3:** Pendiente de la entrega 2.
+**Prompt 3:** (épica 0) «si, separalo. pero los test de humo, no van el en push de la epica, van en la PR. […] Se deb corregir antes de integrar» y «sí, muévelo a humo.yml y márcalo como requerido» → `humo.yml` solo en las pull requests hacia `main` y «Humo (Linux)» requerido en su protección.
