@@ -1,11 +1,9 @@
 name: CI
 
-# En cada push: compilar y probar, el panel y gitleaks (AD-24). Los humos, solo en las pull
-# requests hacia main, sobre el commit de merge: si fallan, se corrigen antes de integrar.
+# En cada push: compilar y probar, el panel y gitleaks (AD-24). Los humos van en humo.yml, solo en
+# las pull requests hacia main.
 on:
   push:
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -18,7 +16,6 @@ env:
 jobs:
   build-test:
     name: Compilar y probar (${{ matrix.os }})
-    if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -39,7 +36,6 @@ jobs:
 
   panel:
     name: Panel (Linux)
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -59,7 +55,6 @@ jobs:
 
   secretos:
     name: Secretos (Linux)
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -75,28 +70,3 @@ jobs:
       - name: Gitleaks sobre todo el historial
         run: gitleaks git . --config .gitleaks.toml --redact --no-banner
 
-  humo:
-    name: Humo (Linux)
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      # Algunos humos ejecutan gitleaks (0-2-AC6).
-      - name: Instalar gitleaks
-        run: |
-          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          tar -xzf gitleaks.tar.gz gitleaks
-          sudo mv gitleaks /usr/local/bin/gitleaks
-          rm gitleaks.tar.gz
-          gitleaks version
-      - name: Scripts de humo
-        run: |
-          for s in tests/smoke/*.sh; do
-            echo "== $s"
-            bash "$s"
-          done

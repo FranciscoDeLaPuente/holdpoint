@@ -87,7 +87,7 @@ Nombres de los scripts de humo: `tests/smoke/0-2-AC1_compila_y_prueba.sh`, `0-2-
 - CI real en GitHub (ejecución 49128430149, commit 66a2e8b): los tres trabajos en verde. «Compilar y probar» en `ubuntu-latest` y `windows-latest` con 3/3 pruebas; «Humo y secretos (Linux)» con `OK AC-1`, `OK AC-5`, `OK AC-6` y gitleaks 8.30.1 sin fugas en todo el historial. Única anotación: `actions/checkout@v4` y `actions/setup-dotnet@v4` usan Node.js 20, ya obsoleto, y GitHub los fuerza a Node.js 24; no falla nada.
 - A petición de Francisco, se actualizan a `actions/checkout@v7` y `actions/setup-dotnet@v6` (Node.js 24). Ejecución 49129125390 (commit ff708af): los tres trabajos en verde y sin anotaciones.
 
-- 2026-12-20 (Francisco, al abrir la PR de la épica 0): la CI deja de duplicarse. En cada push, `build-test`, `panel` y `secretos` (gitleaks sobre todo el historial, AD-24); los humos, en el trabajo `humo`, solo en las pull requests hacia `main`, sobre el commit de merge, para corregir un fallo antes de integrar y no después. El trabajo `linux` se divide en `secretos` y `humo`.
+- 2026-12-20 (Francisco, al abrir la PR de la épica 0): la CI deja de duplicarse. En cada push, `build-test`, `panel` y `secretos` (gitleaks sobre todo el historial, AD-24); los humos, en su propio workflow `humo.yml` (trabajo «Humo (Linux)»), solo en las pull requests hacia `main`, sobre el commit de merge, para corregir un fallo antes de integrar y no después. «Humo (Linux)» es un check requerido en la protección de `main`; va en un fichero aparte para que el push no deje un gemelo saltado que lo dé por bueno. El humo 0-3-AC8 se adapta (autor de pruebas, aprobado por Francisco).
 
 ## Review Triage Log
 
