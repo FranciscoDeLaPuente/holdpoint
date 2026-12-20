@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-30-2026 20:30
-last_updated: 12-13-2026 21:46
+last_updated: 12-20-2026 13:11
 project: holdpoint
 project_key: NOKEY
 tracking_system: file-system
@@ -40,7 +40,7 @@ development_status:
   0-2-solución-holdpoint-domain-e-integración-continua: done
   0-3-arranque-en-un-paso-con-postgresql-y-migraciones: done
   0-4-servidor-de-ejemplo-detrás-de-la-pasarela: done
-  0-5-entrar-en-el-panel: backlog
+  0-5-entrar-en-el-panel: in-progress
   0-6-navegar-según-mis-roles: backlog
   0-7-configuración-de-ejemplo-de-claude-code: backlog
   epic-0-retrospective: optional

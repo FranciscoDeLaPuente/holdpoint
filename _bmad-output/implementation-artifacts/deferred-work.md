@@ -1,3 +1,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-0-3-arranque-en-un-paso-con-postgresql-y-migraciones.md`
   summary: Ninguna prueba ejecuta el contenedor `migrations` por el camino de error para comprobar que sale con código distinto de 0 y nombra la variable que falta.
   evidence: `MigratorMatrixTests` cubre el fallo en `Migrator.Run`, pero no `Program.cs` (su `catch` devuelve 1). Si `Program` pasara a devolver 0, nada lo detectaría. Hoy ningún servicio depende aún de `service_completed_successfully`; añadir un humo de esa fila de la matriz como muy tarde con la historia que introduzca `gateway` o `bff`.
+- source_spec: none
+  summary: Historia 0.5, objetivo 2 — contrato OpenAPI del bff: `docs/openapi.yaml` generado al compilar, el escrito a mano a `docs/openapi-objetivo.yaml`, prueba de contrato con `HP_UPDATE_OPENAPI=1` y comprobación en el hook `pre-commit` (AC-10).
+  evidence: Francisco dividió la 0.5 en tres specs el 2026-12-14 (13 criterios en tres capas). Se hace en la misma rama `task/24-…` tras la spec del bff; la historia no se cierra sin ella.
+- source_spec: none
+  summary: Historia 0.5, objetivo 3 — panel: React con Vite, pantalla Entrar, `t()`, `tokens.css`, nginx en `:8081` con proxy al bff, Storybook y ESLint de capas (AC-2 y AC-3 en el panel, AC-6 a AC-9).
+  evidence: Francisco dividió la 0.5 en tres specs el 2026-12-14. Depende del bff; se hace en la misma rama `task/24-…` tras el contrato OpenAPI; la historia no se cierra sin ella.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-5-1-bff-acceso-al-panel.md`
+  summary: Los contenedores propios (`bff`, `sample-server`, `migrations`) se ejecutan como root; ninguno de sus Dockerfile fija `USER $APP_UID`.
+  evidence: Hallazgo 10 de la revisión de 0.5.1. Al cambiarlo, el volumen `logs` debe seguir siendo escribible por ese usuario.
+- source_spec: `_bmad-output/implementation-artifacts/spec-0-5-1-bff-acceso-al-panel.md`
+  summary: El servicio `bff` no tiene `healthcheck`; nginx (spec del panel, 0.5.3) solo podría esperarlo con `service_started`.
+  evidence: Hallazgo 11 de la revisión de 0.5.1. Hoy ningún servicio depende de `bff`.
