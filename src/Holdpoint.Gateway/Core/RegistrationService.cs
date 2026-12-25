@@ -1,0 +1,97 @@
+using Holdpoint.Domain;
+using Holdpoint.Gateway.Adapters;
+
+namespace Holdpoint.Gateway.Core;
+
+/// <summary>Petición de alta de un servidor.</summary>
+public sealed record RegisterRequest(string? Name, string? Url, string? Credential);
+
+/// <summary>Resultado del alta: el id si fue bien, o el error (con su motivo si es un fallo de conexión).</summary>
+public sealed record RegisterResult(Guid? Id, ErrorCode? Error, ConnectionFailureReason? Reason, string? Detail)
+{
+    public static RegisterResult Ok(Guid id) => new(id, null, null, null);
+    public static RegisterResult Fail(ErrorCode error, ConnectionFailureReason? reason = null, string? detail = null) =>
+        new(null, error, reason, detail);
+}
+
+/// <summary>Orquesta el alta de un servidor: valida, conecta, clasifica y guarda de forma atómica (AD-10).</summary>
+public sealed class RegistrationService(
+    ServerRepository repository, IMcpProbe probe, CredentialCipher cipher, TimeSpan connectTimeout)
+{
+    private const int MaxName = 100;
+    private const int MaxUrl = 2048;
+    private const int MaxCredential = 4096;
+
+    public async Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
+    {
+        // Nombre y URL se recortan antes de validar y de guardar.
+        request = request with { Name = request.Name?.Trim(), Url = request.Url?.Trim() };
+        if (Validate(request) is { } invalid)
+        {
+            return invalid;
+        }
+        var name = request.Name!;
+        var url = request.Url!;
+        var credential = request.Credential!;
+
+        // Se comprueba antes de conectar, para no esperar por un error que ya se conoce.
+        if (await repository.ServerNameExistsAsync(name, cancellationToken))
+        {
+            return RegisterResult.Fail(ErrorCode.ServerNameTaken);
+        }
+
+        IReadOnlyList<DiscoveredTool> discovered;
+        try
+        {
+            discovered = await probe.ListToolsAsync(new Uri(url), credential, connectTimeout, cancellationToken);
+        }
+        catch (ProbeException e)
+        {
+            return RegisterResult.Fail(e.Code, e.Reason, e.Message);
+        }
+
+        var names = discovered.Select(t => t.Name).ToList();
+        if (names.Contains(ToolClassifier.DeclareGoalToolName) || names.Distinct(StringComparer.Ordinal).Count() != names.Count)
+        {
+            return RegisterResult.Fail(ErrorCode.ToolConflict);
+        }
+
+        var tools = discovered.Select(t => new NewTool(
+            t.Name, t.Description, t.InputSchemaJson, t.AnnotationsJson,
+            (short)ToolClassifier.Classify(t.ReadOnlyHint, t.DestructiveHint))).ToList();
+        var id = Guid.CreateVersion7();
+        var outcome = await repository.InsertAsync(id, name, url, cipher.Encrypt(credential), tools, cancellationToken);
+        return outcome switch
+        {
+            InsertOutcome.Created => RegisterResult.Ok(id),
+            InsertOutcome.ServerNameTaken => RegisterResult.Fail(ErrorCode.ServerNameTaken),
+            _ => RegisterResult.Fail(ErrorCode.ToolConflict),
+        };
+    }
+
+    private static RegisterResult? Validate(RegisterRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > MaxName)
+        {
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "name es obligatorio y admite hasta 100 caracteres");
+        }
+        Uri? uri = null;
+        if (string.IsNullOrWhiteSpace(request.Url) || request.Url.Length > MaxUrl
+            || !Uri.TryCreate(request.Url, UriKind.Absolute, out uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url es obligatoria, absoluta (http o https) y de hasta 2048 caracteres");
+        }
+        if (uri!.UserInfo.Length > 0)
+        {
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url no puede llevar usuario ni clave");
+        }
+        // ASCII imprimible sin espacio (0x21 a 0x7E): vale como valor de una cabecera Bearer.
+        if (string.IsNullOrWhiteSpace(request.Credential) || request.Credential.Length > MaxCredential
+            || request.Credential.Any(c => c < 0x21 || c > 0x7E))
+        {
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "credential es obligatoria, de hasta 4096 caracteres ASCII imprimibles y sin espacios");
+        }
+        return null;
+    }
+}

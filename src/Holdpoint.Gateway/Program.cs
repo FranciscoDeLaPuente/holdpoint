@@ -1,0 +1,162 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Holdpoint.Domain;
+using Holdpoint.Gateway.Adapters;
+using Holdpoint.Gateway.Core;
+using Npgsql;
+using Serilog;
+using Serilog.Formatting.Compact;
+
+// Gateway de Holdpoint. :8080 es el puerto del agente (/mcp, épica 3) y :8090, el interno (/internal/*).
+const int PublicPort = 8080;
+const int InternalPort = 8090;
+const string ServiceKeyHeader = "X-Holdpoint-Service-Key";
+
+var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
+
+// Sin estas dos variables la gateway no arranca.
+var serviceKey = configuration["HP_SERVICE_KEY"];
+var credentialKey = configuration["HP_GATEWAY_CREDENTIAL_KEY"];
+if (string.IsNullOrWhiteSpace(serviceKey))
+{
+    throw new InvalidOperationException("Falta la variable HP_SERVICE_KEY: la gateway no arranca sin clave de servicio.");
+}
+if (string.IsNullOrWhiteSpace(credentialKey))
+{
+    throw new InvalidOperationException("Falta la variable HP_GATEWAY_CREDENTIAL_KEY: la gateway no arranca sin clave de cifrado.");
+}
+var expectedKey = SHA256.HashData(Encoding.UTF8.GetBytes(serviceKey));
+
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.ListenAnyIP(PublicPort);
+    kestrel.ListenAnyIP(InternalPort);
+});
+
+// Logs JSON a la salida estándar y a un fichero diario con 30 días de retención.
+var logDirectory = configuration["HP_LOG_DIRECTORY"] ?? "/logs";
+builder.Host.UseSerilog((_, logger) => logger
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+    .WriteTo.Console(new RenderedCompactJsonFormatter())
+    .WriteTo.File(
+        new RenderedCompactJsonFormatter(),
+        Path.Combine(logDirectory, "gateway-.json"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 30));
+
+// Conexión como hp_gateway. POSTGRES_HOST admite «host:puerto».
+builder.Services.AddSingleton(SqlCatalog.LoadEmbedded());
+builder.Services.AddSingleton(_ => new NpgsqlDataSourceBuilder(new NpgsqlConnectionStringBuilder
+{
+    Host = configuration["POSTGRES_HOST"] ?? "postgres",
+    Database = configuration["POSTGRES_DB"],
+    Username = "hp_gateway",
+    Password = configuration["HP_GATEWAY_DB_PASSWORD"],
+}.ConnectionString).Build());
+builder.Services.AddSingleton<ServerRepository>();
+builder.Services.AddSingleton(new CredentialCipher(credentialKey));
+builder.Services.AddSingleton<IMcpProbe, McpProbe>();
+builder.Services.AddSingleton(sp =>
+{
+    var seconds = int.TryParse(configuration["HP_GATEWAY_CONNECT_TIMEOUT_SECONDS"], out var s) && s > 0 ? s : 10;
+    return new RegistrationService(
+        sp.GetRequiredService<ServerRepository>(), sp.GetRequiredService<IMcpProbe>(),
+        sp.GetRequiredService<CredentialCipher>(), TimeSpan.FromSeconds(seconds));
+});
+
+var app = builder.Build();
+
+app.UseSerilogRequestLogging();
+
+// /internal/* solo existe en el puerto interno y exige la clave de servicio (comparada en tiempo constante).
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/internal"))
+    {
+        if (context.Connection.LocalPort == PublicPort)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        var provided = context.Request.Headers[ServiceKeyHeader].ToString();
+        if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(provided)), expectedKey))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+    }
+    await next();
+});
+
+app.MapPost("/internal/servers", async (HttpContext context, RegistrationService registration) =>
+{
+    RegisterRequest? body;
+    try
+    {
+        body = await context.Request.ReadFromJsonAsync<RegisterRequest>(context.RequestAborted);
+    }
+    catch (Exception e) when (e is JsonException or InvalidOperationException)
+    {
+        // Cuerpo mal formado o Content-Type que no es JSON: petición no válida.
+        body = null;
+    }
+    var result = body is null
+        ? RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "El cuerpo no es un JSON válido")
+        : await registration.RegisterAsync(body, context.RequestAborted);
+
+    if (result.Id is { } id)
+    {
+        return Results.Json(new { id }, statusCode: StatusCodes.Status201Created);
+    }
+    return Problem(result);
+});
+
+app.Run();
+
+static IResult Problem(RegisterResult result)
+{
+    var code = result.Error!.Value;
+    var status = code switch
+    {
+        ErrorCode.InvalidRequest => StatusCodes.Status400BadRequest,
+        ErrorCode.ServerNameTaken or ErrorCode.ToolConflict => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status422UnprocessableEntity,
+    };
+    var extensions = new Dictionary<string, object?> { ["code"] = (int)code, ["codeDesc"] = SnakeCase(code.ToString()) };
+    if (result.Reason is { } reason)
+    {
+        extensions["reason"] = (int)reason;
+        extensions["reasonDesc"] = SnakeCase(reason.ToString());
+    }
+    return Results.Problem(title: Title(code), detail: result.Detail, statusCode: status, extensions: extensions);
+}
+
+static string Title(ErrorCode code) => code switch
+{
+    ErrorCode.InvalidRequest => "Petición no válida",
+    ErrorCode.ServerNameTaken => "Ya hay un servidor con ese nombre",
+    ErrorCode.ToolConflict => "Conflicto en los nombres de herramienta",
+    ErrorCode.ServerCredentialRejected => "El servidor no aceptó la credencial",
+    ErrorCode.NotAnMcpServer => "El servidor no habla MCP",
+    _ => "No se pudo conectar con el servidor",
+};
+
+// Nombre del miembro en snake_case: ServerNameTaken pasa a server_name_taken.
+static string SnakeCase(string name)
+{
+    var sb = new StringBuilder(name.Length + 4);
+    for (var i = 0; i < name.Length; i++)
+    {
+        if (char.IsUpper(name[i]) && i > 0)
+        {
+            sb.Append('_');
+        }
+        sb.Append(char.ToLowerInvariant(name[i]));
+    }
+    return sb.ToString();
+}
+
+public partial class Program;
