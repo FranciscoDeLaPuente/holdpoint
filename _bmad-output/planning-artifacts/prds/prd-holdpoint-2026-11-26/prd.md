@@ -152,6 +152,8 @@ Al leer una herramienta nueva, Holdpoint le asigna una política propuesta segú
 
 #### FR-8: Corregir la clasificación
 
+> **Recortado el 2026-12-25** (§7.4, paso 3): pasa a las líneas futuras (§7.3). La clasificación se deriva siempre de las anotaciones del servidor.
+
 El administrador puede cambiar la clasificación de una herramienta, por ejemplo marcar como de solo lectura una sin anotar.
 
 **Consecuencias (comprobables):**
@@ -334,7 +336,7 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 | --- | --- |
 | 0. Base | Validación de los supuestos de AD-5 y AD-6 con Claude Code (primera historia), esqueleto conectado (Docker Compose, migraciones, `Holdpoint.Domain` y CI), acceso y roles (FR-1 y el mecanismo de FR-2), servidor de ejemplo y `managed-settings.json` de ejemplo. Cubre NFR-1 con SM-2, NFR-2, NFR-3 con SM-4 y NFR-4. Sin funcionalidad de negocio. Redis entra con la épica 3 |
 | 1. Registrar un servidor | FR-3 a FR-5 |
-| 2. Políticas | FR-6 a FR-8 |
+| 2. Políticas | FR-6 (FR-7 lo trae la épica 1; FR-8, recortado el 2026-12-25) |
 | 3. Aprobación en tiempo real | FR-9 a FR-12 (sesión, objetivo y motor de decisión), FR-13 a FR-17, FR-21 (registro de eventos con los argumentos sensibles ocultos) y el agente con guion fijo de SM-1 |
 | 4. Supervisor de intención | FR-18 a FR-20 y el conjunto de casos de SM-3 y SM-C1 |
 | 5. Reproducir una sesión | FR-22 y FR-23 (lectura del registro de eventos) |
@@ -365,12 +367,14 @@ El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migra
 - Gestión completa de servidores: editarlos, cambiar su credencial y darlos de baja.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
+- Corregir la clasificación de una herramienta (FR-8) y que la política propuesta se recalcule sola. Recortado el 2026-12-25 (§7.4).
+- Línea de tiempo de la sesión agrupada por llamada, con argumentos y respuestas plegables y eventos nuevos en directo. Recortada el 2026-12-25 (§7.4): el MVP recorre la sesión en una lista plana.
 - Despliegue en red: TLS delante del panel y de la pasarela, sin secretos de prueba y con límite de intentos de login. En el MVP, el panel y la pasarela solo se publican en `127.0.0.1`.
 - Comunidad: abrir el proyecto a contribuciones, con adaptadores para más servidores y clientes MCP.
 
 ### 7.4 Prioridad y recorte
 
-Si el calendario aprieta, se recorta en este orden:
+Si el calendario aprieta, se recorta en este orden. **Los pasos 1 a 3 se aplicaron el 2026-12-25**, al conocer las fechas finales de LIDR (código funcional el 22 de enero de 2027 y entrega final el 11 de febrero de 2027):
 
 1. La práctica de ingeniería que no pide este PRD se simplifica antes que cualquier historia: Storybook sin una historia por estado (AD-23), la prueba de contrato del OpenAPI (AD-20) y la búsqueda de SQL en CI (AD-22).
 2. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada que define la UX.

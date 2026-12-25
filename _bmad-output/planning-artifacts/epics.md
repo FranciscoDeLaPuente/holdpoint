@@ -100,8 +100,8 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 | FR-4 | 1 | Herramientas con clasificación y política efectiva |
 | FR-5 | 1 (efecto en el agente: 3) | Relectura de herramientas |
 | FR-6 | 2 (efecto en el agente: 3) | Política manual |
-| FR-7 | 1 (regla, en `Domain`) y 2 (marca y recálculo) | Política propuesta |
-| FR-8 | 2 | Corregir la clasificación |
+| FR-7 | 1 (regla, en `Domain`) y 2 (marca «Propuesta» o «Manual»; el recálculo, recortado con FR-8) | Política propuesta |
+| FR-8 | Recortado el 2026-12-25 (PRD, §7.4) | Corregir la clasificación |
 | FR-9 | 3 | `declare_goal` y sesión declarada |
 | FR-10 | 3 | Agente autenticado y sesión implícita |
 | FR-11 | 3 | Motor de decisión |
@@ -137,7 +137,7 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 ### Épica 2: Políticas
 
 El administrador decide qué puede hacer cada herramienta, partiendo de la propuesta según el riesgo.
-**Cubre:** FR-6, FR-7, FR-8.
+**Cubre:** FR-6 y FR-7 (marca). FR-8, recortado el 2026-12-25.
 
 ### Épica 3: Aprobación en tiempo real
 
@@ -161,7 +161,7 @@ El auditor recorre una sesión en orden y ve qué hizo el agente, qué se decidi
 - **FR-2 en cada épica.** Toda historia con operaciones de la API o pantallas tiene un criterio de rol: sin el rol, la API responde `403 forbidden` y la pantalla no aparece en la navegación.
 - **NFR-5 en cada épica.** Todo texto nuevo del panel va en el fichero de textos, y todo mensaje al agente, en los textos de `Holdpoint.Domain`. La prueba de claves de `t()` de la historia 0.5 lo vigila en todas las historias siguientes.
 - **Tablas.** Cada historia crea con una migración nueva solo las tablas que necesita (AD-12, AD-22).
-- **Componentes.** Cada primitivo y componente de AD-23 entra con la primera historia que lo usa, con su historia de Storybook y sus pruebas.
+- **Componentes.** Cada primitivo y componente de AD-23 entra con la primera historia que lo usa, con su historia de Storybook y sus pruebas. Desde el 2026-12-25 (recorte del PRD, §7.4), sin una historia de Storybook por cada estado: basta una por componente con sus variantes principales.
 
 ## Épica 0: Base
 
@@ -348,6 +348,8 @@ So that sé qué riesgo declara cada una y qué le pasará al agente.
 
 ### Story 1.3: Volver a leer las herramientas
 
+**Al final de la cola de su épica** (2026-12-25, nuevas fechas de LIDR): se hace si da tiempo; si no, pasa a las líneas futuras del PRD (§7.3).
+
 **Milestone:** Entrega 2 · **Covers:** FR-5, FR-2 · **AD:** AD-3, AD-10, AD-19 · **Layers:** Backend, Frontend
 
 As a administrador (Lucía),
@@ -387,6 +389,8 @@ So that decido qué puede hacer el agente con ella.
 - **AC-6.** **Given** cada selector **When** lo lee un lector de pantalla **Then** se etiqueta con su herramienta («Política de delete_task»).
 
 ### Story 2.2: Corregir la clasificación de una herramienta
+
+**Recortada el 2026-12-25** (PRD, §7.4, paso 3): FR-8 pasa a las líneas futuras. Se conserva como referencia; su Issue se cierra como no planificado.
 
 **Milestone:** Entrega final · **Covers:** FR-8, FR-7 (recálculo), FR-2 · **AD:** AD-7, AD-9 · **Layers:** Backend, Frontend
 
@@ -520,6 +524,8 @@ So that el agente recibe el resultado o sabe por qué se le detiene.
 
 ### Story 3.6: Aprobar para toda la sesión
 
+**Al final de la cola de su épica** (2026-12-25, nuevas fechas de LIDR): se hace si da tiempo; si no, pasa a las líneas futuras del PRD (§7.3).
+
 **Milestone:** Entrega final · **Covers:** FR-15, FR-2 · **AD:** AD-3, AD-4, AD-7 · **Layers:** BD, Backend, Frontend
 
 As a responsable (Lucía),
@@ -536,6 +542,8 @@ So that no tengo que aprobar cada llamada repetida de la misma tarea, sin perder
 - **AC-6.** **Given** una petición con objetivo **When** se pulsa «Aprobar para toda la sesión» **Then** aparece en línea «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.» con «Aprobar para la sesión» y «Cancelar», y la resuelta muestra «✔ Aprobada para la sesión»; en una petición sin objetivo, la acción no aparece.
 
 ### Story 3.7: Cambiar la espera máxima
+
+**Al final de la cola de su épica** (2026-12-25, nuevas fechas de LIDR): se hace si da tiempo; si no, pasa a las líneas futuras del PRD (§7.3).
 
 **Milestone:** Entrega final · **Covers:** FR-16 (configurable), FR-2 · **AD:** AD-5, AD-21 · **Layers:** Backend, Frontend
 
@@ -650,15 +658,17 @@ As a auditor (Jorge),
 I want recorrer una sesión evento a evento con su resumen,
 So that explico qué hizo el agente, qué se decidió y quién lo decidió.
 
+**Recorte del 2026-12-25** (PRD, §7.4, paso 2): la sesión se recorre en una lista plana de eventos, sin la línea de tiempo agrupada por llamada, sin plegado y sin eventos en directo. AC-3, AC-5 y AC-7 cambian; los demás se mantienen.
+
 **Acceptance Criteria:**
 
 - **AC-1.** **Given** una sesión **When** se pide `GET /api/sessions/{id}/events` **Then** devuelve sus eventos en orden de `seq`; con un `id` que no existe, `404 session_not_found`, y el panel muestra «No existe esta sesión» con enlace a la lista.
 - **AC-2.** **Given** una sesión **When** se abre `/sessions/{id}` **Then** el resumen muestra agente, último objetivo, inicio, número de llamadas, porcentaje de llamadas retenidas con «n de m llamadas retenidas» y «En curso» si sigue activa.
-- **AC-3.** **Given** cada final de la tabla «Finales de llamada en la línea de tiempo» de EXPERIENCE.md **When** se muestra su llamada **Then** lleva exactamente sus etiquetas Política, Veredicto, Decisión y Resultado (una prueba por fila).
+- **AC-3.** **Given** una sesión **When** se recorre **Then** cada evento sale en una fila, en orden de `seq`, con su hora, su tipo en español y sus datos: la herramienta, la política, el veredicto, la decisión con su responsable o el resultado, según el tipo (una prueba por tipo de evento).
 - **AC-4.** **Given** una sesión con cambios de objetivo **When** se recorre **Then** cada `GoalDeclared` aparece en su momento y cada llamada muestra el objetivo con el que se evaluó.
-- **AC-5.** **Given** una llamada con argumentos y respuesta **When** se muestra **Then** están plegados con `aria-expanded`, se despliegan uno a uno, y los ocultos se ven como `••••••` y se leen como «oculto».
+- **AC-5.** **Given** una llamada con argumentos y respuesta **When** se muestra **Then** se ven en la fila, y los argumentos ocultos aparecen como `••••••` y se leen como «oculto».
 - **AC-6.** **Given** un `ErrorReturned` **When** se muestra **Then** lleva «Error para el agente» y su `message` tal cual.
-- **AC-7.** **Given** una sesión «En curso» abierta **When** se inserta un evento **Then** aparece al final sin recargar (`sessionEvent` en el grupo `session:{id}`), sin duplicados por `seq`, y al reconectar el panel vuelve a llamar a `JoinSession` y recarga.
+- **AC-7.** **Given** una sesión «En curso» abierta **When** se pulsa «Actualizar» o se recarga la página **Then** aparecen los eventos nuevos al final, sin duplicados por `seq`.
 - **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de llamadas retenidas (SM-5).
 - **AC-9.** **Given** un usuario solo con el rol de administrador **When** pide la sesión o sus eventos **Then** recibe `403` (FR-2).
 - **AC-10.** **Given** `GET /api/sessions/{id}/events` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
