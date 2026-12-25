@@ -7,6 +7,7 @@ paths:
     post:
       tags:
         - Auth
+      summary: Inicia sesión con usuario y contraseña y deja la cookie del panel.
       responses:
         '200':
           description: OK
@@ -30,6 +31,7 @@ paths:
     post:
       tags:
         - Auth
+      summary: 'Cierra la sesión: revoca su identificador, para que la cookie ya no valga aunque se reenvíe, y la borra.'
       responses:
         '204':
           description: No Content
@@ -45,6 +47,7 @@ paths:
     get:
       tags:
         - Auth
+      summary: Devuelve el usuario de la sesión actual.
       responses:
         '200':
           description: OK
@@ -73,6 +76,7 @@ components:
         - 7
         - 8
       type: integer
+      description: Motivo del fallo de conexión con un servidor. Acompaña a `server_unreachable` y `not_an_mcp_server`. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.
       x-enum-varnames:
         - Timeout
         - ConnectionRefused
@@ -107,6 +111,7 @@ components:
         - 21
         - 22
       type: integer
+      description: 'Código de error estable (`code`) con su texto declarado (`codeDesc`). Del 1 al 13, el 19, el 20 y el 22, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.'
       x-enum-varnames:
         - InvalidCredentials
         - ServerUnreachable
@@ -168,6 +173,7 @@ components:
         - 2
         - 3
       type: integer
+      description: 'Rol de un usuario del panel (FR-2). Uso: `roles` en la API; los usuarios vienen de la configuración. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.'
       x-enum-varnames:
         - Admin
         - Approver
@@ -181,12 +187,16 @@ components:
       properties:
         username:
           type: string
+          description: Nombre de usuario.
         displayName:
           type: string
+          description: Nombre para mostrar en el panel.
         roles:
           type: array
           items:
             $ref: '#/components/schemas/Role'
+          description: 'Roles del usuario, sin repetidos y en orden.'
+      description: Respuesta de login y de GET /api/auth/me. Los roles viajan como números de Role.
   securitySchemes:
     panelCookie:
       type: apiKey

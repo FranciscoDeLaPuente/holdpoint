@@ -1,6 +1,6 @@
 namespace Holdpoint.Domain;
 
-/// <summary>Enumerado ConnectionFailureReason (AD-9): el número es el que viaja y se guarda; nunca cambia de significado.</summary>
+/// <summary>Motivo del fallo de conexión con un servidor. Acompaña a <c>server_unreachable</c> y <c>not_an_mcp_server</c>. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.</summary>
 public enum ConnectionFailureReason
 {
     /// <summary>No responde dentro del plazo (<c>HP_GATEWAY_CONNECT_TIMEOUT_SECONDS</c>, 10 s).</summary>

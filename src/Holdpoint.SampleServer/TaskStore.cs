@@ -1,6 +1,10 @@
 namespace Holdpoint.SampleServer;
 
 /// <summary>Una tarea del gestor de ejemplo.</summary>
+/// <param name="Id">Identificador numérico, asignado por el almacén.</param>
+/// <param name="Title">Título de la tarea.</param>
+/// <param name="DueDate">Fecha límite en formato <c>yyyy-MM-dd</c>, o <c>null</c> si no tiene.</param>
+/// <param name="Archived">Si la tarea está archivada.</param>
 public sealed record TaskItem(int Id, string Title, string? DueDate, bool Archived);
 
 /// <summary>Almacén de tareas en memoria: se reinicia con el proceso.</summary>
@@ -22,11 +26,17 @@ public sealed class TaskStore
     ];
     private int _nextId = 11;
 
+    /// <summary>Copia de todas las tareas, también las archivadas.</summary>
+    /// <returns>Las tareas en orden de creación.</returns>
     public IReadOnlyList<TaskItem> List()
     {
         lock (_lock) return [.. _tasks];
     }
 
+    /// <summary>Crea una tarea con el siguiente identificador.</summary>
+    /// <param name="title">Título de la tarea.</param>
+    /// <param name="dueDate">Fecha límite opcional.</param>
+    /// <returns>La tarea creada.</returns>
     public TaskItem Create(string title, string? dueDate)
     {
         lock (_lock)
@@ -38,6 +48,9 @@ public sealed class TaskStore
     }
 
     /// <summary>Aplica un cambio a la tarea; devuelve null si no existe.</summary>
+    /// <param name="id">Identificador de la tarea.</param>
+    /// <param name="change">Función que recibe la tarea actual y devuelve la nueva.</param>
+    /// <returns>La tarea ya cambiada, o <c>null</c>.</returns>
     public TaskItem? Update(int id, Func<TaskItem, TaskItem> change)
     {
         lock (_lock)
@@ -48,6 +61,9 @@ public sealed class TaskStore
         }
     }
 
+    /// <summary>Elimina una tarea de forma definitiva.</summary>
+    /// <param name="id">Identificador de la tarea.</param>
+    /// <returns><c>true</c> si existía.</returns>
     public bool Delete(int id)
     {
         lock (_lock) return _tasks.RemoveAll(t => t.Id == id) > 0;

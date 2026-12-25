@@ -11,6 +11,7 @@ namespace Holdpoint.Bff.Controllers.OpenApi;
 /// </summary>
 public sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransformer
 {
+    /// <inheritdoc />
     public async Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         if (context.JsonTypeInfo.Type != typeof(ProblemDetails))
