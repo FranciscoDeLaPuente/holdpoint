@@ -160,7 +160,7 @@ Longitudes máximas, que valida el bff: `name` 100 caracteres, `url` 2048 y `cre
 | `GET /api/sessions/{id}` | Auditor o Approver | → `SessionSummary`. `404 session_not_found` |
 | `GET /api/sessions/{id}/events` | Auditor o Approver | → `[{ seq, toolCallId, type: SessionEventType, actor, payload, occurredAt }]`, en orden de `seq` (FR-23). Sin paginación: el volumen de la demo no la necesita. `404 session_not_found` |
 
-`SessionSummary = { id, kind: SessionKind, agentName, goal, startedAt, lastActivityAt, isActive, callCount, heldCount, humanApprovalRate }`. `isActive` alimenta la etiqueta «En curso», y `heldCount`/`callCount` el texto «n de m llamadas retenidas». `humanApprovalRate` es un número entre 0 y 1; el panel lo redondea a un entero de porcentaje.
+`SessionSummary = { id, kind: SessionKind, agentName, goal, startedAt, lastActivityAt, isActive, callCount, heldCount, heldRate }`. `isActive` alimenta la etiqueta «En curso», y `heldCount`/`callCount` el texto «n de m llamadas retenidas». `heldRate` es un número entre 0 y 1; el panel lo redondea a un entero de porcentaje.
 
 ### Códigos de error
 

@@ -13,7 +13,7 @@ La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feat
 | --- | --- | --- | --- |
 | Entrega 1 | Documentación (README y `Prompts.md`) | `feature/entrega-1-fpg` | Entregada el 3 dic |
 | Entrega 2 | Historias 0.1 a 0.6 y épica 1, de extremo a extremo | `feature/entrega-2-fpg` | Por fijar |
-| Entrega final | Épicas 2 a 5 y 0.7, con pruebas unitarias, de integración y E2E | `final-project-fpg` | Por fijar |
+| Entrega final | Épicas 3, 2, 4 y 5, en ese orden, con pruebas unitarias, de integración y E2E | `final-project-fpg` | Por fijar |
 
 1. **El alcance es el de la visión, concretado en el PRD, que manda:** las cinco historias imprescindibles del MVP. Nada nuevo entra, ni se diseña ni se implementa, sin el visto bueno explícito de Francisco. Los cambios al plan aprobados van con `bmad-correct-course`, en su versión más ligera.
 2. **Lo que BMAD proponga fuera de alcance va a una lista de líneas futuras** en el PRD, no a la UX, la arquitectura, las épicas ni el código.
@@ -25,7 +25,7 @@ La entrega 1 (solo documentación) se cerró el 3 de diciembre con la rama `feat
 
 **Pruebas:** TDD obligatorio en todas las historias con código, con las pruebas escritas por un subagente aislado (arquitectura, convención «Pruebas», y `_bmad/custom/`). Las validaciones con un agente real (la primera historia de la épica 0) y las mediciones de SM-3 y SM-C1 son comprobaciones manuales con su informe, fuera del ciclo TDD.
 
-**Si hay riesgo, se recorta en este orden** (el paso 1 ya se aplicó: las deseables están en líneas futuras; el 2 ya no procede, porque la UX tiene maquetas):
+**Si hay riesgo, se recorta en este orden** (el paso 1 ya se aplicó: las deseables están en líneas futuras; el 2 ya no procede, porque la UX tiene maquetas). Del 3 en adelante es el mismo orden que el PRD (§7.4) y el README:
 
 1. Las deseables (freno automático por bucle y hook de Claude Code) quedan fuera del todo.
 2. La UX se queda en un listado de pantallas con su contenido, sin maquetas.

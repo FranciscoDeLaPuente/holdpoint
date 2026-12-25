@@ -44,7 +44,7 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 - FR-19: Si el supervisor falla o no responde en 30 s, veredicto «no disponible» y la llamada se retiene.
 - FR-20: Modo simulado determinista; el sistema funciona de extremo a extremo sin Ollama.
 - FR-21: Se registra cada evento con fecha y hora y los argumentos sensibles ocultos; también las llamadas directas; `isError` normalizado.
-- FR-22: Lista de sesiones con agente, objetivo, inicio, número de llamadas y porcentaje de aprobación humana; la implícita aparece como «Sin objetivo declarado».
+- FR-22: Lista de sesiones con agente, objetivo, inicio, número de llamadas y porcentaje de llamadas retenidas; la implícita aparece como «Sin objetivo declarado».
 - FR-23: Recorrer una sesión evento a evento con su resumen; la sesión de la demo se recorre entera.
 
 ### Requisitos no funcionales
@@ -122,7 +122,7 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 
 ## Lista de épicas
 
-Orden fijo: 0, 1, 2, 3, 4 y 5 (PRD, §7.1). Cada épica usa lo de las anteriores y no necesita las siguientes.
+Orden fijo: 0, 1, 3, 2, 4 y 5 (PRD, §7.1). Cada épica usa lo de las anteriores y no necesita las siguientes. La 3 va antes que la 2 (cambio del 2026-12-20): decide con la política propuesta de FR-7, y sus pruebas escriben los ajustes de `tool_settings`, que la historia 1.2 ya crea.
 
 ### Épica 0: Base
 
@@ -630,7 +630,7 @@ El auditor recorre una sesión en orden y ve qué hizo el agente, qué se decidi
 **Milestone:** Entrega final · **Covers:** FR-22, FR-10 (nombre del agente), FR-2 · **AD:** AD-13, AD-21, AD-23 · **Layers:** Backend, Frontend
 
 As a auditor (Jorge),
-I want ver las sesiones con su agente, objetivo, inicio, llamadas y porcentaje de aprobación humana,
+I want ver las sesiones con su agente, objetivo, inicio, llamadas y porcentaje de llamadas retenidas,
 So that encuentro la sesión que tengo que revisar.
 
 **Acceptance Criteria:**
@@ -653,13 +653,13 @@ So that explico qué hizo el agente, qué se decidió y quién lo decidió.
 **Acceptance Criteria:**
 
 - **AC-1.** **Given** una sesión **When** se pide `GET /api/sessions/{id}/events` **Then** devuelve sus eventos en orden de `seq`; con un `id` que no existe, `404 session_not_found`, y el panel muestra «No existe esta sesión» con enlace a la lista.
-- **AC-2.** **Given** una sesión **When** se abre `/sessions/{id}` **Then** el resumen muestra agente, último objetivo, inicio, número de llamadas, porcentaje de aprobación humana con «n de m llamadas retenidas» y «En curso» si sigue activa.
+- **AC-2.** **Given** una sesión **When** se abre `/sessions/{id}` **Then** el resumen muestra agente, último objetivo, inicio, número de llamadas, porcentaje de llamadas retenidas con «n de m llamadas retenidas» y «En curso» si sigue activa.
 - **AC-3.** **Given** cada final de la tabla «Finales de llamada en la línea de tiempo» de EXPERIENCE.md **When** se muestra su llamada **Then** lleva exactamente sus etiquetas Política, Veredicto, Decisión y Resultado (una prueba por fila).
 - **AC-4.** **Given** una sesión con cambios de objetivo **When** se recorre **Then** cada `GoalDeclared` aparece en su momento y cada llamada muestra el objetivo con el que se evaluó.
 - **AC-5.** **Given** una llamada con argumentos y respuesta **When** se muestra **Then** están plegados con `aria-expanded`, se despliegan uno a uno, y los ocultos se ven como `••••••` y se leen como «oculto».
 - **AC-6.** **Given** un `ErrorReturned` **When** se muestra **Then** lleva «Error para el agente» y su `message` tal cual.
 - **AC-7.** **Given** una sesión «En curso» abierta **When** se inserta un evento **Then** aparece al final sin recargar (`sessionEvent` en el grupo `session:{id}`), sin duplicados por `seq`, y al reconectar el panel vuelve a llamar a `JoinSession` y recarga.
-- **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de aprobación humana (SM-5).
+- **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de llamadas retenidas (SM-5).
 - **AC-9.** **Given** un usuario solo con el rol de administrador **When** pide la sesión o sus eventos **Then** recibe `403` (FR-2).
 - **AC-10.** **Given** `GET /api/sessions/{id}/events` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
 

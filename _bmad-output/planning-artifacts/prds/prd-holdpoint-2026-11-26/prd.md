@@ -47,7 +47,7 @@ Los protagonistas son de ejemplo. En un equipo pequeño, la misma persona suele 
   Durante la misma sesión, el agente intenta cambiar la fecha de entrega de una tarea con una herramienta que la política permite. El supervisor considera que no encaja con limpiar duplicados y la retiene. Lucía ve el veredicto, confirma que sobra y la rechaza.
 
 - **UJ-4. Jorge reconstruye la sesión.**
-  Jorge tiene el rol de auditor. Al día siguiente abre la sesión en el panel y la recorre en orden: el objetivo declarado, cada llamada con sus argumentos (los sensibles, ocultos), la decisión de la política, el veredicto del supervisor, quién aprobó o rechazó y qué devolvió la herramienta. El resumen de la sesión muestra el porcentaje de aprobación humana.
+  Jorge tiene el rol de auditor. Al día siguiente abre la sesión en el panel y la recorre en orden: el objetivo declarado, cada llamada con sus argumentos (los sensibles, ocultos), la decisión de la política, el veredicto del supervisor, quién aprobó o rechazó y qué devolvió la herramienta. El resumen de la sesión muestra el porcentaje de llamadas retenidas.
 
 ## 3. Glosario
 
@@ -75,7 +75,7 @@ Los protagonistas son de ejemplo. En un equipo pequeño, la misma persona suele 
 - **Evento** — Cada hecho registrado de una sesión: objetivo declarado, llamada, decisión de la política, veredicto, decisión del responsable y respuesta de la herramienta.
 - **Registro de eventos** — El historial de eventos de todas las sesiones. No confundir con el alta de un servidor.
 - **Argumentos sensibles** — Argumentos de una llamada cuyo nombre está en una lista configurable (por ejemplo `password`, `token`, `secret`, `api_key`). Se ocultan antes de guardarlos o mostrarlos.
-- **Porcentaje de aprobación humana** — Número de llamadas retenidas de una sesión dividido entre el total de sus llamadas, sin contar la declaración del objetivo. Cuenta toda llamada retenida, sea cual sea su resultado (aprobada, rechazada, caducada o cancelada).
+- **Porcentaje de llamadas retenidas** — Número de llamadas retenidas de una sesión dividido entre el total de sus llamadas, sin contar la declaración del objetivo. Cuenta toda llamada retenida, sea cual sea su resultado (aprobada, rechazada, caducada o cancelada).
 
 ## 4. Funcionalidades
 
@@ -290,14 +290,14 @@ La pasarela registra cada evento de cada sesión con fecha y hora, y oculta los 
 
 #### FR-22: Lista de sesiones
 
-El auditor puede ver las sesiones con su agente, objetivo, inicio, número de llamadas y porcentaje de aprobación humana.
+El auditor puede ver las sesiones con su agente, objetivo, inicio, número de llamadas y porcentaje de llamadas retenidas.
 
 **Consecuencias (comprobables):**
 - La sesión implícita de cada agente aparece en la lista como «Sin objetivo declarado».
 
 #### FR-23: Recorrer una sesión
 
-El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el agente, qué decidió la política, qué dijo el supervisor, quién aprobó o rechazó y qué devolvió la herramienta. Encima, un resumen de la sesión con su agente, su último objetivo, su inicio, su número de llamadas y su porcentaje de aprobación humana.
+El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el agente, qué decidió la política, qué dijo el supervisor, quién aprobó o rechazó y qué devolvió la herramienta. Encima, un resumen de la sesión con su agente, su último objetivo, su inicio, su número de llamadas y su porcentaje de llamadas retenidas.
 
 **Consecuencias (comprobables):**
 - La sesión de la demo se puede recorrer entera desde el panel.
@@ -341,8 +341,8 @@ El auditor puede recorrer una sesión evento a evento, en orden: qué pidió el 
 
 **Requisitos transversales.** FR-2 se aplica en cada épica: la épica 0 monta el mecanismo de roles y cada épica exige el rol de FR-2 en sus operaciones y pantallas. NFR-5 (idioma y textos separados del código) vale para todas las épicas.
 
-**Secuencia.** Las épicas van en orden: 0, 1, 2, 3, 4 y 5. Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. Hasta que existen las épicas siguientes:
-- La épica 1 muestra la política efectiva de cada herramienta con la regla de FR-7. Lo que FR-5 y FR-6 cambian para el agente (herramientas que dejan de ofrecerse, cambios que se aplican a las llamadas siguientes) se comprueba en la épica 3, con el motor de decisión.
+**Secuencia.** Las épicas van en orden: 0, 1, 3, 2, 4 y 5. La épica 3 va antes que la 2 para tener cuanto antes el flujo central de extremo a extremo (el agente declara su objetivo, la llamada queda retenida, se aprueba y se ejecuta), con la política propuesta de FR-7 y el supervisor «no disponible» (cambio del 2026-12-20, tras la revisión de la entrega 1). Cada pieza del esqueleto entra con la primera historia que la usa: Redis y SignalR con la épica 3, Storybook con el primer componente, la prueba de contrato del OpenAPI con el primer endpoint. Hasta que existen las épicas siguientes:
+- La épica 1 muestra la política efectiva de cada herramienta con la regla de FR-7, y la épica 3 decide con ella mientras no hay políticas manuales. Lo que FR-5 y FR-6 cambian para el agente (herramientas que dejan de ofrecerse, cambios que se aplican a las llamadas siguientes) se comprueba en la épica 3, con el motor de decisión, escribiendo los ajustes en `tool_settings` desde las pruebas; la épica 2 añade después el panel para cambiarlos.
 - Hasta la épica 4, la pasarela no llama al supervisor: el veredicto es «no disponible» y la llamada queda retenida, como en FR-19.
 
 El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migraciones, `Holdpoint.Domain`, CI, acceso y roles, servidor de ejemplo y la épica 1 (registrar un servidor) de extremo a extremo. El `managed-settings.json` de ejemplo y el resto de la épica 0 quedan para la entrega final.
@@ -372,9 +372,10 @@ El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migra
 
 Si el calendario aprieta, se recorta en este orden:
 
-1. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada que define la UX.
-2. La historia 2 se simplifica: políticas manuales (FR-6), sin política propuesta según el riesgo (FR-7 y FR-8).
-3. La aprobación en tiempo real (FR-13 a FR-17) y el supervisor (FR-18 a FR-20) no se recortan: son el núcleo del producto.
+1. La práctica de ingeniería que no pide este PRD se simplifica antes que cualquier historia: Storybook sin una historia por estado (AD-23), la prueba de contrato del OpenAPI (AD-20) y la búsqueda de SQL en CI (AD-22).
+2. La historia 5 se simplifica: la lista de sesiones (FR-22) y, para cada sesión, la lista plana de sus eventos en orden, sin la línea de tiempo agrupada por llamada que define la UX.
+3. La historia 2 se simplifica: políticas manuales (FR-6), sin política propuesta según el riesgo (FR-7 y FR-8).
+4. La aprobación en tiempo real (FR-13 a FR-17) y el supervisor (FR-18 a FR-20) no se recortan: son el núcleo del producto.
 
 ## 8. Métricas de éxito
 
@@ -383,11 +384,11 @@ Si el calendario aprieta, se recorta en este orden:
 - **SM-2. Sin atajos:** una llamada directa al servidor MCP falla. Prueba de seguridad en verde. Valida NFR-1.
 - **SM-3. Supervisor útil:** con el modelo de Ollama (no en modo simulado), el supervisor marca como «no encaja» al menos el 90 % de las llamadas contrarias al objetivo. Se mide con un conjunto de casos de prueba «objetivo + llamada» que incluye al menos 10 de esas llamadas. Valida FR-18.
 - **SM-4. Arranque sin preguntas:** quien evalúa lo arranca con Docker Compose y el `.env.example` sin pedir ayuda. Valida NFR-3.
-- **SM-5. Sesión reproducible:** la sesión de la demo se recorre entera desde el panel y muestra su porcentaje de aprobación humana. Valida FR-22 y FR-23. Con el recorte de §7.4, se recorre en la lista plana de eventos.
+- **SM-5. Sesión reproducible:** la sesión de la demo se recorre entera desde el panel y muestra su porcentaje de llamadas retenidas. Valida FR-22 y FR-23. Con el recorte de §7.4, se recorre en la lista plana de eventos.
 
 **Contramétricas (no optimizar)**
 - **SM-C1. Falsas alarmas del supervisor:** porcentaje de llamadas que encajan y que el supervisor marca como «no encaja». Se mide como SM-3, con el modelo de Ollama. Debe quedarse por debajo del 20 %, pero no a costa de SM-3: un supervisor que nunca retiene no sirve.
-- **SM-C2. Porcentaje de aprobación humana:** no se busca reducirlo a cualquier precio. Bajarlo relajando políticas o el supervisor anula el producto.
+- **SM-C2. Porcentaje de llamadas retenidas:** no se busca reducirlo a cualquier precio. Bajarlo relajando políticas o el supervisor anula el producto.
 
 ## 9. Preguntas abiertas
 
