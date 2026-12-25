@@ -7,7 +7,11 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   ref?: Ref<HTMLInputElement>;
 };
 
-// Campo de texto con su etiqueta asociada (DESIGN.md → campo-texto). No conoce textos: la etiqueta llega por props.
+/**
+ * Campo de texto con su etiqueta asociada (DESIGN.md → campo-texto). No conoce textos: la etiqueta llega por props.
+ * @param props - Atributos de `<input>` más `label`, `invalid` y `ref`.
+ * @returns La etiqueta y el campo.
+ */
 export function TextField({ label, invalid = false, ref, className, ...rest }: Props) {
   const id = useId();
   return (

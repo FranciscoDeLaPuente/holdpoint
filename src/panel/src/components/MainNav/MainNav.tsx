@@ -10,7 +10,10 @@ import styles from './MainNav.module.css';
 
 const roleText = (role: number) => ({ 1: t('role.1'), 2: t('role.2'), 3: t('role.3') })[role] ?? '';
 
-// Navegación lateral: pantallas de los roles del usuario, su nombre, sus roles y «Salir».
+/**
+ * Navegación lateral: pantallas de los roles del usuario, su nombre, sus roles y «Salir».
+ * @returns El elemento `<nav>`.
+ */
 export function MainNav() {
   const { data: me } = useMe();
   const { pathname } = useLocation();

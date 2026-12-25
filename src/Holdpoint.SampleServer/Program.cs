@@ -11,6 +11,7 @@ var token = builder.Configuration["HP_SAMPLE_SERVER_TOKEN"]?.Trim();
 if (string.IsNullOrWhiteSpace(token))
     throw new InvalidOperationException(
         "Falta la variable HP_SAMPLE_SERVER_TOKEN: el servidor de ejemplo no arranca sin token.");
+// Se compara el hash y no el texto: así FixedTimeEquals recibe siempre dos longitudes iguales.
 var expectedToken = SHA256.HashData(Encoding.UTF8.GetBytes(token));
 
 builder.Services.AddSingleton<TaskStore>();
@@ -40,4 +41,5 @@ app.Use(async (context, next) =>
 app.MapMcp("/mcp");
 app.Run();
 
+/// <summary>Punto de entrada del servidor de ejemplo; es parcial para que las pruebas lo arranquen con <c>WebApplicationFactory</c>.</summary>
 public partial class Program;

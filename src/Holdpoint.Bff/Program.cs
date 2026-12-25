@@ -116,4 +116,5 @@ if (app.Environment.IsDevelopment())
 app.Services.GetRequiredService<UserStore>();
 app.Run();
 
+/// <summary>Punto de entrada del bff del panel; es parcial para que las pruebas de integración arranquen la aplicación con <c>WebApplicationFactory</c>.</summary>
 public partial class Program;

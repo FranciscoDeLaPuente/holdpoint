@@ -65,7 +65,7 @@ function RequireRole({ screen, children }: { screen: Screen; children: ReactNode
 
 const guarded = (screen: Screen, page: ReactNode) => <RequireRole screen={screen}>{page}</RequireRole>;
 
-// Rutas del panel.
+/** Rutas del panel. */
 export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
   {
