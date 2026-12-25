@@ -16,6 +16,9 @@ public sealed class UserStore
     /// <summary>Hash de una contraseña que no existe, para verificar también con un usuario desconocido.</summary>
     public string DummyHash { get; } = Hasher.HashPassword("", Guid.NewGuid().ToString("N"));
 
+    /// <summary>Lee y valida los usuarios de la configuración.</summary>
+    /// <param name="configuration">Configuración con la sección <c>HP_USERS</c>.</param>
+    /// <exception cref="InvalidOperationException">Un usuario está incompleto, repetido, sin roles o con un rol desconocido.</exception>
     public UserStore(IConfiguration configuration)
     {
         foreach (var section in configuration.GetSection("HP_USERS").GetChildren())
@@ -55,6 +58,7 @@ public sealed class UserStore
 
     private static Role ParseRole(string index, string text)
     {
+        // Solo letras: Enum.TryParse aceptaría también números («1»), y los roles se declaran por nombre.
         if (text.All(char.IsLetter) && Enum.TryParse<Role>(text, ignoreCase: true, out var role) && Enum.IsDefined(role))
         {
             return role;
@@ -62,9 +66,16 @@ public sealed class UserStore
         throw new InvalidOperationException($"Rol desconocido «{text}» en HP_USERS__{index}__ROLES.");
     }
 
+    /// <summary>Busca un usuario por su nombre, distinguiendo mayúsculas.</summary>
+    /// <param name="username">Nombre de usuario.</param>
+    /// <returns>El usuario, o <c>null</c> si no existe.</returns>
     public ConfiguredUser? Find(string username) => _users.GetValueOrDefault(username);
 
     /// <summary>Comprueba la contraseña; con un usuario desconocido verifica igualmente un hash y devuelve null.</summary>
+    /// <remarks>Verificar siempre un hash iguala el tiempo de respuesta y evita que se pueda saber qué usuarios existen.</remarks>
+    /// <param name="username">Nombre de usuario.</param>
+    /// <param name="password">Contraseña en claro.</param>
+    /// <returns>El usuario si las credenciales son correctas; si no, <c>null</c>.</returns>
     public ConfiguredUser? Authenticate(string username, string password)
     {
         var user = Find(username);

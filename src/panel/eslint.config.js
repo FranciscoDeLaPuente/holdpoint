@@ -1,4 +1,5 @@
 import babelParser from '@babel/eslint-parser';
+import jsdoc from 'eslint-plugin-jsdoc';
 
 // Regla de capas de AD-23: ui/ <- components/ <- pages/. Solo se importa hacia abajo.
 const capa = (message, group) => ({ 'no-restricted-imports': ['error', { patterns: [{ group, message }] }] });
@@ -34,5 +35,20 @@ export default [
   {
     files: ['src/components/**'],
     rules: capa('components/ no importa de pages/ (AD-23).', ['**/pages', '**/pages/**']),
+  },
+  {
+    // TSDoc en lo exportado (norma de documentación). enums.ts es generado; las historias y las pruebas no se documentan.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/domain/enums.ts', '**/*.stories.tsx', '**/*.test.ts', '**/*.test.tsx'],
+    plugins: { jsdoc },
+    rules: {
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          publicOnly: true,
+          require: { FunctionDeclaration: true, ArrowFunctionExpression: true, ClassDeclaration: true, MethodDefinition: true },
+        },
+      ],
+    },
   },
 ];

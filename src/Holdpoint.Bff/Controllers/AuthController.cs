@@ -12,12 +12,17 @@ using Microsoft.Extensions.Options;
 namespace Holdpoint.Bff.Controllers;
 
 /// <summary>Acceso al panel (FR-1, AD-14): login, logout y usuario actual.</summary>
+/// <param name="users">Usuarios configurados.</param>
+/// <param name="revocations">Sesiones cerradas con logout.</param>
+/// <param name="cookieOptions">Opciones de la cookie, de las que sale su caducidad.</param>
 [Route("api/auth")]
 public sealed class AuthController(
     UserStore users,
     SessionRevocations revocations,
     IOptionsMonitor<CookieAuthenticationOptions> cookieOptions) : ControllerBase
 {
+    /// <summary>Inicia sesión con usuario y contraseña y deja la cookie del panel.</summary>
+    /// <returns>200 con el usuario; 400 si falta algún campo; 401 si las credenciales no valen.</returns>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
@@ -42,6 +47,8 @@ public sealed class AuthController(
         return Ok(UserTransformer.ToResponse(user));
     }
 
+    /// <summary>Cierra la sesión: revoca su identificador, para que la cookie ya no valga aunque se reenvíe, y la borra.</summary>
+    /// <returns>204 sin contenido; 401 si no hay sesión.</returns>
     [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -58,6 +65,8 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    /// <summary>Devuelve el usuario de la sesión actual.</summary>
+    /// <returns>200 con el usuario; 401 si no hay sesión.</returns>
     [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpGet("me")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
@@ -67,6 +76,7 @@ public sealed class AuthController(
     /// <summary>Lee el cuerpo como JSON; devuelve null si falta o no es JSON.</summary>
     private async Task<LoginRequest?> ReadBodyAsync()
     {
+        // Se lee a mano, sin [ApiController], para que un cuerpo ausente o mal formado dé nuestro 400 con ProblemDetails.
         try
         {
             return await Request.ReadFromJsonAsync<LoginRequest>();

@@ -8,6 +8,7 @@ using ModelContextProtocol.Server;
 namespace Holdpoint.SampleServer;
 
 /// <summary>Las cinco herramientas del gestor de tareas de ejemplo.</summary>
+/// <param name="store">Almacén de tareas en memoria.</param>
 [McpServerToolType]
 public sealed class TaskTools(TaskStore store)
 {
@@ -17,6 +18,7 @@ public sealed class TaskTools(TaskStore store)
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
     };
 
+    // Los fallos de la herramienta vuelven como resultado con IsError (no como excepción de protocolo), como espera un cliente MCP.
     private static CallToolResult Ok(object value) =>
         new() { Content = [new TextContentBlock { Text = JsonSerializer.Serialize(value, Json) }] };
 
@@ -26,10 +28,16 @@ public sealed class TaskTools(TaskStore store)
     private static CallToolResult Invalid(string message) =>
         new() { IsError = true, Content = [new TextContentBlock { Text = message }] };
 
+    /// <summary>Lista todas las tareas, también las archivadas.</summary>
+    /// <returns>Las tareas como JSON.</returns>
     [McpServerTool(Name = "list_tasks", ReadOnly = true)]
     [Description("Lista todas las tareas, también las archivadas.")]
     public CallToolResult ListTasks() => Ok(store.List());
 
+    /// <summary>Crea una tarea nueva.</summary>
+    /// <param name="title">Título de la tarea.</param>
+    /// <param name="due_date">Fecha límite <c>yyyy-MM-dd</c>, opcional.</param>
+    /// <returns>La tarea creada, o un error de herramienta si los datos no valen.</returns>
     [McpServerTool(Name = "create_task", ReadOnly = false, Destructive = false)]
     [Description("Crea una tarea nueva y devuelve la tarea creada.")]
     public CallToolResult CreateTask(
@@ -41,6 +49,11 @@ public sealed class TaskTools(TaskStore store)
         return Ok(store.Create(title, due_date));
     }
 
+    /// <summary>Edita el título y/o la fecha límite de una tarea.</summary>
+    /// <param name="id">Identificador de la tarea.</param>
+    /// <param name="title">Título nuevo, opcional.</param>
+    /// <param name="due_date">Fecha límite nueva <c>yyyy-MM-dd</c>, opcional.</param>
+    /// <returns>La tarea editada, o un error de herramienta si los datos no valen o la tarea no existe.</returns>
     [McpServerTool(Name = "edit_task")]
     [Description("Edita el título y/o la fecha límite de una tarea y devuelve la tarea editada.")]
     public CallToolResult EditTask(
@@ -59,6 +72,9 @@ public sealed class TaskTools(TaskStore store)
         return edited is null ? NotFound(id) : Ok(edited);
     }
 
+    /// <summary>Archiva una tarea.</summary>
+    /// <param name="id">Identificador de la tarea.</param>
+    /// <returns>La tarea archivada, o un error de herramienta si no existe.</returns>
     [McpServerTool(Name = "archive_task", ReadOnly = false, Destructive = true)]
     [Description("Archiva una tarea y devuelve la tarea archivada.")]
     public CallToolResult ArchiveTask([Description("Identificador de la tarea.")] int id)
@@ -67,6 +83,9 @@ public sealed class TaskTools(TaskStore store)
         return archived is null ? NotFound(id) : Ok(archived);
     }
 
+    /// <summary>Elimina una tarea de forma definitiva.</summary>
+    /// <param name="id">Identificador de la tarea.</param>
+    /// <returns>Confirmación del borrado, o un error de herramienta si no existe.</returns>
     [McpServerTool(Name = "delete_task", ReadOnly = false, Destructive = true)]
     [Description("Elimina una tarea de forma definitiva.")]
     public CallToolResult DeleteTask([Description("Identificador de la tarea.")] int id) =>

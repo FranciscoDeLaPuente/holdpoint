@@ -6,9 +6,17 @@ import { vi } from 'vitest';
 import { createQueryClient } from '../api/queryClient';
 import { routes } from '../routes';
 
+/** Petición que recibe el fetch simulado: método, ruta y cuerpo JSON ya interpretado. */
 export type FakeRequest = { method: string; path: string; body: unknown };
+/** Respuesta simulada a una petición. */
 export type FakeHandler = (req: FakeRequest) => Response | Promise<Response>;
 
+/**
+ * Respuesta JSON simulada.
+ * @param status - Código de estado HTTP.
+ * @param body - Cuerpo, que se serializa.
+ * @returns La respuesta.
+ */
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -16,6 +24,13 @@ export function json(status: number, body: unknown): Response {
   });
 }
 
+/**
+ * Respuesta de error `ProblemDetails` simulada, con `code` y `codeDesc`.
+ * @param status - Código de estado HTTP.
+ * @param code - Código de error de Holdpoint.
+ * @param codeDesc - Texto declarado del código.
+ * @returns La respuesta.
+ */
 export function problem(status: number, code: number, codeDesc: string): Response {
   return new Response(
     JSON.stringify({ type: 'about:blank', title: codeDesc, status, code, codeDesc }),
@@ -23,7 +38,11 @@ export function problem(status: number, code: number, codeDesc: string): Respons
   );
 }
 
-// Sustituye fetch por uno que llama a `handler` con el método, la ruta y el cuerpo JSON.
+/**
+ * Sustituye fetch por uno que llama a `handler` con el método, la ruta y el cuerpo JSON.
+ * @param handler - Función que decide la respuesta de cada petición.
+ * @returns El simulacro de fetch, para inspeccionar las llamadas.
+ */
 export function stubFetch(handler: FakeHandler) {
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -43,6 +62,11 @@ export function stubFetch(handler: FakeHandler) {
   return mock;
 }
 
+/**
+ * Monta el panel con un router en memoria, en la ruta dada.
+ * @param path - Ruta inicial.
+ * @returns El router y el resultado de `render`.
+ */
 export function renderApp(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   // El mismo cliente que main.tsx: un 401 con Unauthenticated lleva a /login con la ruta pedida.

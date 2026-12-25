@@ -7,7 +7,10 @@ import { t } from '../../i18n';
 import { errorText } from '../../i18n/errors';
 import { LoginView } from './LoginView';
 
-// Pantalla Entrar (/login). Tras entrar vuelve a la ruta pedida (estado de la navegación) o va a «/».
+/**
+ * Pantalla Entrar (/login). Tras entrar vuelve a la ruta pedida (estado de la navegación) o va a «/».
+ * @returns La pantalla, con su lógica de envío conectada a `LoginView`.
+ */
 export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
