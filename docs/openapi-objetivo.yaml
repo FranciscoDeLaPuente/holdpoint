@@ -699,5 +699,5 @@ components:
       x-enum-varnames: [InvalidCredentials, ServerUnreachable, NotAnMcpServer, ServerNameTaken, ToolConflict, ServerNotFound, ToolNotFound, CallNotFound, SessionNotFound, MaxWaitOutOfRange, AlreadyResolved, Forbidden, Unauthenticated, BlockedByPolicy, Rejected, RejectedNoReason, Expired, ServerUnavailable, InvalidRequest, GatewayUnavailable, ServerHttpError, ServerCredentialRejected]
     ConnectionFailureReason:
       type: integer
-      enum: [1, 2, 3, 4, 5, 6, 7]
-      x-enum-varnames: [Timeout, ConnectionRefused, DnsFailure, TlsFailure, HttpError, Protocol, Other]
+      enum: [1, 2, 3, 4, 5, 6, 7, 8]
+      x-enum-varnames: [Timeout, ConnectionRefused, DnsFailure, TlsFailure, HttpError, Protocol, Other, UnsupportedVersion]

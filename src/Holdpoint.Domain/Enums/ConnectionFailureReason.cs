@@ -3,11 +3,20 @@ namespace Holdpoint.Domain;
 /// <summary>Enumerado ConnectionFailureReason (AD-9): el número es el que viaja y se guarda; nunca cambia de significado.</summary>
 public enum ConnectionFailureReason
 {
+    /// <summary>No responde dentro del plazo (<c>HP_GATEWAY_CONNECT_TIMEOUT_SECONDS</c>, 10 s).</summary>
     Timeout = 1,
+    /// <summary>El puerto rechaza la conexión.</summary>
     ConnectionRefused = 2,
+    /// <summary>El nombre no resuelve.</summary>
     DnsFailure = 3,
+    /// <summary>Falla el certificado o el TLS.</summary>
     TlsFailure = 4,
+    /// <summary>Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan <c>server_credential_rejected</c>.</summary>
     HttpError = 5,
+    /// <summary>Responde, pero no como servidor MCP: falla <c>server/discover</c> o <c>initialize</c>, o el JSON-RPC no es válido.</summary>
     Protocol = 6,
+    /// <summary>Cualquier otro fallo no previsto; el detalle va en <c>detail</c> y en el log.</summary>
     Other = 7,
+    /// <summary>Habla MCP, pero no hay ninguna versión del protocolo común con la gateway.</summary>
+    UnsupportedVersion = 8,
 }

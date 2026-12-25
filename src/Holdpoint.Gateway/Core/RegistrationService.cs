@@ -4,17 +4,34 @@ using Holdpoint.Gateway.Adapters;
 namespace Holdpoint.Gateway.Core;
 
 /// <summary>Petición de alta de un servidor.</summary>
+/// <param name="Name">Nombre del servidor.</param>
+/// <param name="Url">URL del servidor MCP.</param>
+/// <param name="Credential">Credencial del servidor (Bearer).</param>
 public sealed record RegisterRequest(string? Name, string? Url, string? Credential);
 
 /// <summary>Resultado del alta: el id si fue bien, o el error (con su motivo si es un fallo de conexión).</summary>
+/// <param name="Id">Identificador del servidor creado, si fue bien.</param>
+/// <param name="Error">Código de error, si falló.</param>
+/// <param name="Reason">Motivo del fallo de conexión, si lo hay.</param>
+/// <param name="Detail">Detalle para el diagnóstico, si lo hay.</param>
 public sealed record RegisterResult(Guid? Id, ErrorCode? Error, ConnectionFailureReason? Reason, string? Detail)
 {
+    /// <summary>Resultado de un alta correcta.</summary>
+    /// <param name="id">Identificador del servidor creado.</param>
     public static RegisterResult Ok(Guid id) => new(id, null, null, null);
+    /// <summary>Resultado de un alta fallida.</summary>
+    /// <param name="error">Código de error.</param>
+    /// <param name="reason">Motivo del fallo de conexión, si lo hay.</param>
+    /// <param name="detail">Detalle para el diagnóstico, si lo hay.</param>
     public static RegisterResult Fail(ErrorCode error, ConnectionFailureReason? reason = null, string? detail = null) =>
         new(null, error, reason, detail);
 }
 
 /// <summary>Orquesta el alta de un servidor: valida, conecta, clasifica y guarda de forma atómica (AD-10).</summary>
+/// <param name="repository">Repositorio de servidores y herramientas.</param>
+/// <param name="probe">Sonda que lee las herramientas del servidor MCP.</param>
+/// <param name="cipher">Cifrador de la credencial.</param>
+/// <param name="connectTimeout">Plazo total de la conexión (<c>HP_GATEWAY_CONNECT_TIMEOUT_SECONDS</c>).</param>
 public sealed class RegistrationService(
     ServerRepository repository, IMcpProbe probe, CredentialCipher cipher, TimeSpan connectTimeout)
 {
@@ -22,6 +39,10 @@ public sealed class RegistrationService(
     private const int MaxUrl = 2048;
     private const int MaxCredential = 4096;
 
+    /// <summary>Da de alta un servidor: nada queda guardado si algo falla.</summary>
+    /// <param name="request">Datos del alta.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>El id del servidor creado o el error que corresponde.</returns>
     public async Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         // Nombre y URL se recortan antes de validar y de guardar.
@@ -50,6 +71,7 @@ public sealed class RegistrationService(
             return RegisterResult.Fail(e.Code, e.Reason, e.Message);
         }
 
+        // Se comprueba aquí, antes de guardar, el conflicto dentro del propio servidor; el índice único cubre el resto.
         var names = discovered.Select(t => t.Name).ToList();
         if (names.Contains(ToolClassifier.DeclareGoalToolName) || names.Distinct(StringComparer.Ordinal).Count() != names.Count)
         {
@@ -69,6 +91,7 @@ public sealed class RegistrationService(
         };
     }
 
+    /// <summary>Valida la petición ya recortada; devuelve el error, o <see langword="null"/> si es válida.</summary>
     private static RegisterResult? Validate(RegisterRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > MaxName)

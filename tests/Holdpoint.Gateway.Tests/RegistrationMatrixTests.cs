@@ -167,9 +167,16 @@ public sealed class RegistrationMatrixTests(PostgresFixture db)
                         new { name = "repetida", description = "b", inputSchema = new { type = "object" } },
                     },
                 },
-                _ => new { },
+                _ => null!,
             };
             context.Response.ContentType = "application/json";
+            if (result is null)
+            {
+                // Un servidor anterior a 2026-07-28 no conoce server/discover: Method not found.
+                await context.Response.WriteAsync(JsonSerializer.Serialize(
+                    new { jsonrpc = "2.0", id, error = new { code = -32601, message = "Method not found" } }));
+                return;
+            }
             await context.Response.WriteAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, result }));
         });
         await server.StartAsync();

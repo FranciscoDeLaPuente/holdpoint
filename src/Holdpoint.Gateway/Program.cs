@@ -76,6 +76,7 @@ app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/internal"))
     {
+        // Con TestServer no hay puerto local (0), así que esta guarda solo actúa con Kestrel.
         if (context.Connection.LocalPort == PublicPort)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -91,6 +92,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Alta de un servidor: la petición la hace el bff (AD-10) y el cuerpo nunca se registra en los logs.
 app.MapPost("/internal/servers", async (HttpContext context, RegistrationService registration) =>
 {
     RegisterRequest? body;
@@ -116,6 +118,7 @@ app.MapPost("/internal/servers", async (HttpContext context, RegistrationService
 
 app.Run();
 
+// Traduce el resultado fallido a ProblemDetails con code/codeDesc y, en fallos de conexión, reason/reasonDesc.
 static IResult Problem(RegisterResult result)
 {
     var code = result.Error!.Value;
@@ -159,4 +162,5 @@ static string SnakeCase(string name)
     return sb.ToString();
 }
 
+/// <summary>Punto de entrada de la gateway; es parcial para que las pruebas con <c>WebApplicationFactory</c> puedan referirla.</summary>
 public partial class Program;

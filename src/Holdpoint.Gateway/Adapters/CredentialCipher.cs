@@ -13,8 +13,13 @@ public sealed class CredentialCipher
     private const int TagSize = 16;
     private readonly byte[] _key;
 
+    /// <summary>Crea el cifrador con la clave derivada del secreto.</summary>
+    /// <param name="secret">Valor de <c>HP_GATEWAY_CREDENTIAL_KEY</c>; la clave AES es su SHA-256 (32 bytes).</param>
     public CredentialCipher(string secret) => _key = SHA256.HashData(Encoding.UTF8.GetBytes(secret));
 
+    /// <summary>Cifra una credencial con un nonce aleatorio nuevo.</summary>
+    /// <param name="credential">Credencial en claro.</param>
+    /// <returns>Nonce (12 bytes), texto cifrado y etiqueta (16 bytes), en ese orden.</returns>
     public byte[] Encrypt(string credential)
     {
         var plain = Encoding.UTF8.GetBytes(credential);

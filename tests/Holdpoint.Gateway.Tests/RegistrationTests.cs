@@ -201,25 +201,44 @@ public sealed class RegistrationTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task AC8_la_gateway_envia_authorization_bearer_en_initialize_y_en_tools_list()
+    public async Task AC8_la_gateway_envia_authorization_bearer_en_todas_las_peticiones_y_registra_un_servidor_que_solo_habla_2024_11_05()
     {
         await db.ResetAsync();
-        var credential = NewCredential();
-        await using var fake = await FakeMcpServer.StartAsync(token: credential, tools: [new FakeTool("list_tasks", ReadOnly: true)]);
         await using var app = new GatewayFactory(db);
         using var client = app.CreateInternalClient();
 
-        using var response = await GatewayFactory.RegisterAsync(client, "Gestor de tareas", fake.Url.ToString(), credential);
+        // Servidor actual: el Bearer va en todas las peticiones, sea cual sea el método.
+        var credential = NewCredential();
+        await using var fake = await FakeMcpServer.StartAsync(token: credential, tools: [new FakeTool("list_tasks", ReadOnly: true)]);
+        using var response = await GatewayFactory.RegisterAsync(client, "Actual", fake.Url.ToString(), credential);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-
-        var expected = "Bearer " + credential;
         List<(string Method, string? Authorization)> requests;
         lock (fake.Requests) requests = [.. fake.Requests];
-        var initialize = requests.Where(r => r.Method == "initialize").ToList();
-        var list = requests.Where(r => r.Method == "tools/list").ToList();
-        Assert.NotEmpty(initialize);
-        Assert.NotEmpty(list);
-        Assert.All(initialize.Concat(list), r => Assert.Equal(expected, r.Authorization));
+        Assert.Contains(requests, r => r.Method == "tools/list");
+        Assert.All(requests, r => Assert.Equal("Bearer " + credential, r.Authorization));
+
+        // Servidor antiguo, escrito a mano: solo 2024-11-05 con initialize y sin server/discover.
+        var oldCredential = NewCredential();
+        await using var old = await RawMcpServer.StartAsync((method, _) => method switch
+        {
+            "initialize" => new RawMcpServer.Reply(Result: new
+            {
+                protocolVersion = "2024-11-05",
+                capabilities = new { tools = new { } },
+                serverInfo = new { name = "antiguo", version = "1.0.0" },
+            }),
+            "tools/list" => new RawMcpServer.Reply(Result: new
+            {
+                tools = new[] { new { name = "herramienta_antigua", description = "d", inputSchema = new { type = "object" } } },
+            }),
+            _ => new RawMcpServer.Reply(Error: new { code = -32601, message = "Method not found" }),
+        });
+        using var oldResponse = await GatewayFactory.RegisterAsync(client, "Antiguo", old.Url.ToString(), oldCredential);
+        Assert.Equal(HttpStatusCode.Created, oldResponse.StatusCode);
+        List<(string Method, string? Authorization)> oldRequests;
+        lock (old.Requests) oldRequests = [.. old.Requests];
+        Assert.Contains(oldRequests, r => r.Method == "tools/list");
+        Assert.All(oldRequests, r => Assert.Equal("Bearer " + oldCredential, r.Authorization));
     }
 
     private static bool IsJsonObject(string line)

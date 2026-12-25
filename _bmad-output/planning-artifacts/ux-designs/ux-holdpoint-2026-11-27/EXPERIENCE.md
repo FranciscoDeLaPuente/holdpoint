@@ -100,6 +100,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 5 | `http_error` | «el servidor respondió con un error HTTP» |
 | 6 | `protocol` | «la respuesta no sigue el protocolo MCP» |
 | 7 | `other` | «error inesperado» |
+| 8 | `unsupported_version` | «no hay una versión de MCP común» |
 
 ## Component Patterns
 

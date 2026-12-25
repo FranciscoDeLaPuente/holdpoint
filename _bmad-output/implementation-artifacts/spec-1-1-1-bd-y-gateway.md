@@ -5,7 +5,7 @@ created: '2026-12-25'
 status: 'done'
 baseline_commit: '0c742ff01326a88f278855cdc8c2dbd4a0a8e4b0'
 route: 'dispatch'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
   - '{project-root}/docs/api.md'
@@ -50,9 +50,11 @@ context:
 | Plazo agotado | El servidor no completa en 10 s | `422` `code` 2, `reason` 1 | Nada guardado |
 | Nombre repetido dentro del servidor | `tools/list` trae dos veces el mismo nombre | `409` `code` 5 | Nada guardado |
 | Ruta interna por `:8080` | `POST /internal/servers` en el puerto publicado | `404` | — |
+| Sin versión de MCP común | El servidor habla MCP, pero ninguna versión que soporte coincide con las del cliente (responde `-32022` o una `protocolVersion` desconocida) | `422` `code` 2 con `reason` 8 (`unsupported_version`) | Nada guardado |
 
 **Decisiones (Francisco):**
 - 2026-12-25: la historia 1.1 se parte en tres specs (BD y gateway, bff y panel), en la misma rama `task/3-registrar-un-servidor`. Esta es la primera.
+- 2026-12-25: la sonda no fija la versión de MCP: deja que el cliente negocie (`server/discover` y, si el servidor no lo entiende, `initialize` con la versión común). Un servidor que habla MCP sin una versión común no es un «no MCP»: se distingue con el motivo nuevo `ConnectionFailureReason.UnsupportedVersion = 8` (`unsupported_version`), con `code` 2. Entra en `Domain`, `docs/api.md`, `docs/openapi-objetivo.yaml` y la tabla de `{motivo}` de EXPERIENCE.md («no hay una versión de MCP común»); el texto del panel llega con la spec 1.1.3.
 
 </frozen-after-approval>
 
@@ -70,6 +72,7 @@ context:
 
 **Execution:**
 - [x] `db/migrations/V003__servers_and_tools.sql`: crea `ci_ai`, las tablas, los índices y los `GRANT`.
+- [x] `src/Holdpoint.Domain/Enums/ConnectionFailureReason.cs`, `docs/api.md`, `docs/openapi-objetivo.yaml`, `src/panel/src/domain/enums.ts` (regenerado con `HP_UPDATE_ENUMS=1`), la tabla de `{motivo}` de `_bmad-output/planning-artifacts/ux-designs/ux-holdpoint-2026-11-27/EXPERIENCE.md` y `src/Holdpoint.Gateway/Adapters/McpProbe.cs`: el motivo 8 y la negociación de versión sin fijarla.
 - [x] `src/Holdpoint.Domain/ToolClassifier.cs`: `Classify(bool? readOnlyHint, bool? destructiveHint)` y la constante del nombre reservado `declare_goal`.
 - [x] `db/queries/gateway/*.sql`: comprobar el nombre del servidor y las herramientas activas, e insertar el servidor y las herramientas.
 - [x] `src/Holdpoint.Gateway/`: `Program.cs` (Kestrel en `:8080` y `:8090`, `/internal/*` solo en `:8090`, filtro de la clave de servicio y Serilog en `gateway-.json`), `Adapters/` (sonda MCP con Bearer y la traducción de fallos a `reason`, repositorio Dapper, `SqlCatalog`, cifrado), `Core/` (orquestación del alta), `Dockerfile` y `.csproj`.
@@ -87,7 +90,7 @@ context:
 - AC-5. Given otro servidor activo con `list_tasks`, o un servidor con una herramienta `declare_goal`, when se registra, then responde `409` `code` 5 y no guarda nada.
 - AC-6. Given «Gestor de tareas» registrado, when se registra «gestor de TAREAS» o «Géstor de tareas», then responde `409` `code` 4.
 - AC-7. Given un alta correcta, when se lee `servers`, then `credential_encrypted` se descifra con AES-GCM a la credencial original y no la contiene en claro, `hp_bff` recibe `permission denied` al leer esa columna, y ni la respuesta ni los logs de la gateway contienen la credencial.
-- AC-8. Given un alta, when la gateway conecta con el servidor, then este recibe `Authorization: Bearer <credencial>` en `initialize` y en `tools/list`.
+- AC-8. Given un alta, when la gateway conecta con el servidor, then este recibe `Authorization: Bearer <credencial>` en todas sus peticiones (`server/discover` o `initialize`, y `tools/list`), y un servidor que solo habla una versión anterior (por ejemplo, `2024-11-05` con `initialize`) se registra igual.
 - AC-12. Given la gateway en el compose, when se sondea `:8090` desde el host, `/internal/servers` por `:8080` y `:8090` desde la red `internal` sin clave o con una errónea, then no responde, responde `404` y responde `401`, respectivamente.
 - AC-15. Given la gateway, when una prueba compara su `SqlCatalog` con `db/queries/gateway/` y busca nombres en su código, then cada fichero se usa y cada nombre usado existe.
 - AC-16. Given la gateway en marcha, when atiende un alta, then escribe JSON de Serilog a la salida estándar y en un fichero diario de `HP_LOG_DIRECTORY` con 30 días de retención, sin cuerpo de petición ni credencial.
@@ -104,13 +107,17 @@ context:
 
 ## Implementation Notes
 
-- El cliente MCP 2.4.0 prueba antes `server/discover`. `McpProbe` fija `ProtocolVersion = "2025-11-25"` para usar `initialize` (AC-8). Un servidor que solo negocie otra versión saldría como `not_an_mcp_server`.
+- ~~El cliente MCP 2.4.0 prueba antes `server/discover`. `McpProbe` fija `ProtocolVersion = "2025-11-25"` para usar `initialize` (AC-8).~~ Sustituido por la decisión del 2026-12-25: fijarla convertía en mínima esa versión y rechazaba como `not_an_mcp_server` los servidores de versiones anteriores y los de `2026-07-28`.
 - La guarda «`/internal` por `:8080` da 404» mira `Connection.LocalPort`. `TestServer` no tiene puerto, así que solo la cubre el humo de AC-12.
 - Los `422` llevan un `detail` genérico, sin URL ni credencial. Los fallos con `reason` 7 van al log con la excepción completa.
 - Las pruebas de la matriz (`RegistrationMatrixTests.cs`) las escribió el autor de pruebas con la implementación ya hecha, a partir de la auditoría de la matriz, así que no pasaron por rojo.
 - Revisión: las pruebas de los hallazgos corregidos (`RegistrationReviewTests.cs`, `SchemaReviewTests.cs`) las escribió el autor de pruebas en rojo antes de corregir. El bucle de reintento del humo AC-1, que estaba congelado, se cambió con el visto bueno de Francisco (2026-12-25). Al final, 96 de 96 pruebas y los humos de la gateway en verde.
+- Iteración 1 (versión de MCP): la sonda negocia sin fijar la versión. El SDK 2.4.0 siempre acaba en `initialize`, aunque `server/discover` responda `-32022`, y la falta de versión común llega como una `McpException` local que empieza por «Server protocol version mismatch». Solo esa excepción y las dos con tipo (`UnsupportedProtocolVersionException` y `-32022`) dan el motivo 8; los errores remotos siguen siendo `code` 3, `reason` 6. Los servidores falsos de `VersionNegotiationTests` y de `RegistrationMatrixTests` se corrigieron para cumplir la especificación de MCP, con el visto bueno de Francisco, y se quitaron un reintento y una detección por mensaje que solo existían para ellos.
+- Norma nueva de Francisco (2026-12-25): todo lo público, documentado con comentarios XML en español, y comentarios del porqué en lo difícil. La gateway, `ToolClassifier` y `ConnectionFailureReason` quedan sin ningún CS1591. El resto del código y la comprobación automática van en la rama `chore/documenta-codigo-publico`.
 
 ## Spec Change Log
+
+- **2026-12-25, iteración 1.** Hallazgo de Francisco tras cerrar la spec: no se distinguía un servidor que no es MCP de uno de otra versión, porque `McpProbe` fijaba `ProtocolVersion = "2025-11-25"`, y en el SDK 2.4.0 la versión fijada es también la mínima. Cambios: AC-8 pide el Bearer en todas las peticiones, no en `initialize`, y un servidor antiguo debe registrarse. Hay una fila nueva en la matriz para «sin versión común», con `reason` 8, y una tarea para el enumerado y los documentos. Estado que se evita: rechazar servidores MCP válidos de otras versiones. KEEP: todo lo demás de la gateway, de la migración y de las correcciones de la revisión no cambia y sus pruebas siguen congeladas; solo cambian la sonda, la prueba de AC-8 (con el visto bueno de Francisco) y lo nuevo del motivo 8.
 
 ## Review Triage Log
 
@@ -142,6 +149,19 @@ context:
 | 24 | verificación | Las ramas de carrera (`23505`) no tienen prueba | medium | patch (autor de pruebas) | Las comprobaciones previas siempre ganan cuando las peticiones van en serie |
 | 25 | verificación | Nadie comprueba el contenido guardado (`description`, `input_schema`, `annotations`) | medium | patch (autor de pruebas) | Es el contrato de datos de la 1.2 |
 | 26 | secretos | Sin hallazgos | — | — | — |
+| 27 | ciega, casos límite, verificación (iteración 1) | La regla «protocol version» en cualquier `McpException` atrapa errores remotos y otros mensajes del SDK, que salen como `reason` 8 en vez de 6 | medium | patch | Comprobado con el SDK 2.4.0: el error remoto `-32602` «Unsupported protocol version» y «Header mismatch: … protocol version» entran por esa rama. La corrección es reconocer solo la excepción local del SDK, que empieza por «Server protocol version mismatch» y no es `McpProtocolException` |
+| 28 | ciega, casos límite, verificación (iteración 1) | La única prueba del motivo 8 pasa por la rama del mensaje; las ramas con tipo (`-32022`) no las ejecuta nada, y nada prueba un JSON-RPC que no es MCP | medium | patch (autor de pruebas) | Experimento: con `-32022` en `server/discover`, el SDK pasa a `initialize` y falla allí por el mensaje |
+| 29 | ciega (iteración 1) | `code` 2 hace que el panel diga «No se pudo conectar…» aunque sí conectó | low | rechazado | El texto del motivo 8 llega con la spec 1.1.3, que puede redactarlo; el `code` lo fijó la decisión del 2026-12-25 |
+| 30 | ciega (iteración 1) | El `detail` del motivo 8 no dice qué versiones había | low | patch | El mensaje local del SDK ya trae «Expected …, got …», sin datos sensibles; basta con incluirlo |
+| 31 | ciega, casos límite (iteración 1) | La prueba de AC-8 no comprueba el orden `server/discover` → `initialize` ni que se registrara el apretón con el servidor actual | low | rechazado | El orden lo decide el SDK, no la gateway; cambiarla exige tocar otra vez una prueba congelada |
+| 32 | ciega, casos límite (iteración 1) | `RawMcpServer` está en otro fichero de pruebas, da 500 con un GET o un DELETE y no valida el token | low | rechazado | Las pruebas que lo usan pasan y no dependen de eso; es estilo del soporte de pruebas |
+| 33 | ciega (iteración 1) | `_ => null!` en el servidor escrito a mano de la matriz | low | rechazado | Estético |
+| 34 | ciega (iteración 1) | `Matriz_UnsupportedVersion_vale_8` repite lo que comprueba `DomainEnumsTests` | low | rechazado | Es redundante, pero no hace daño |
+| 35 | ciega, verificación (iteración 1) | `epic-1-context.md` y `docs/api.md` no reflejan bien `server/discover`, ni qué `code` va con cada `reason` | low | patch | Corrección directa en la documentación |
+| 36 | casos límite (iteración 1) | Un rechazo de versión envuelto en una `HttpRequestException` sale como `http_error` | maybe-false | rechazado | Haría falta un servidor solo de una revisión posterior a 2026-07-28 para ver qué lanza el SDK; si ocurre, sería low |
+| 37 | casos límite (iteración 1) | Un error de versión envuelto en otra excepción sale como `Other` | maybe-false | rechazado | No se ha visto que el SDK lo envuelva; sería low |
+| 38 | casos límite (iteración 1) | Con la negociación, un servidor antiguo y lento puede agotar los 10 s | low | rechazado | Es un coste aceptado al quitar la versión fijada (sondeo de `server/discover`, hasta 5 s) |
+| 39 | secretos (iteración 1) | Sin hallazgos | — | — | — |
 
 ## Verification
 

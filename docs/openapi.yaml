@@ -71,6 +71,7 @@ components:
         - 5
         - 6
         - 7
+        - 8
       type: integer
       x-enum-varnames:
         - Timeout
@@ -80,6 +81,7 @@ components:
         - HttpError
         - Protocol
         - Other
+        - UnsupportedVersion
     ErrorCode:
       enum:
         - 1
