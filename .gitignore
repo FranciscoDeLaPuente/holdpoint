@@ -35,3 +35,6 @@ __pycache__/
 # Panel (compilación)
 src/panel/dist/
 src/panel/storybook-static/
+
+# Material del curso de LIDR (avisos y lecciones): no se sube
+docs/entregas/proyecto-final-proximos-pasos.pdf
