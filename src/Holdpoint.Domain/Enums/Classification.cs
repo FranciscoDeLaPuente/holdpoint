@@ -1,10 +1,14 @@
 namespace Holdpoint.Domain;
 
-/// <summary>Enumerado Classification (AD-9): el número es el que viaja y se guarda; nunca cambia de significado.</summary>
+/// <summary>Clasificación de una herramienta. Columnas: <c>tools.derived_classification</c>, <c>tool_settings.classification_override</c>, <c>tool_calls.classification_applied</c>. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.</summary>
 public enum Classification
 {
+    /// <summary>Solo lectura (<c>readOnlyHint</c>).</summary>
     ReadOnly = 1,
+    /// <summary>Herramienta con anotaciones que no es de solo lectura ni destructiva.</summary>
     Normal = 2,
+    /// <summary>Destructiva (<c>destructiveHint</c>).</summary>
     Destructive = 3,
+    /// <summary>Sin <c>readOnlyHint</c> ni <c>destructiveHint</c>.</summary>
     Unannotated = 4,
 }

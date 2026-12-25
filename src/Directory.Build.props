@@ -1,0 +1,10 @@
+<Project>
+  <!-- Hereda la configuración común de la raíz. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Solo para src/: todo lo público se documenta (CS1591 es error). Los proyectos de tests/ no entran. -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

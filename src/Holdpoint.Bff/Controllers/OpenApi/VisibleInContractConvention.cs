@@ -8,5 +8,6 @@ namespace Holdpoint.Bff.Controllers.OpenApi;
 /// </summary>
 public sealed class VisibleInContractConvention : IControllerModelConvention
 {
+    /// <inheritdoc />
     public void Apply(ControllerModel controller) => controller.ApiExplorer.IsVisible ??= true;
 }

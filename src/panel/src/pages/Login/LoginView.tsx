@@ -4,22 +4,35 @@ import { Button } from '../../ui/Button/Button';
 import { TextField } from '../../ui/TextField/TextField';
 import styles from './Login.module.css';
 
+/** Propiedades de la presentación de Entrar. */
 export type LoginViewProps = {
+  /** Valor del campo de usuario. */
   username: string;
+  /** Valor del campo de contraseña. */
   password: string;
+  /** Hay un envío en curso: el botón queda desactivado. */
   submitting: boolean;
-  // Texto del error ya traducido; sin él no hay error.
+  /** Texto del error ya traducido; sin él no hay error. */
   error: string | null;
-  // Solo con credenciales incorrectas se marcan los campos como inválidos.
+  /** Solo con credenciales incorrectas se marcan los campos como inválidos. */
   credentialsInvalid?: boolean;
+  /** Se llama al cambiar el usuario. */
   onUsernameChange: (value: string) => void;
+  /** Se llama al cambiar la contraseña. */
   onPasswordChange: (value: string) => void;
+  /** Se llama al enviar el formulario. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /** Referencia al campo de usuario, para enfocarlo. */
   usernameRef?: Ref<HTMLInputElement>;
+  /** Referencia al campo de contraseña, para enfocarlo. */
   passwordRef?: Ref<HTMLInputElement>;
 };
 
-// Presentación de la pantalla Entrar (maqueta key-login.html); la lógica vive en Login.
+/**
+ * Presentación de la pantalla Entrar (maqueta key-login.html); la lógica vive en Login.
+ * @param props - Valores, estado y manejadores del formulario.
+ * @returns El formulario de acceso.
+ */
 export function LoginView(props: LoginViewProps) {
   const invalid = props.credentialsInvalid === true;
   return (

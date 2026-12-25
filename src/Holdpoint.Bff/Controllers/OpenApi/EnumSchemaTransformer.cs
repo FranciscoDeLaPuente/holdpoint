@@ -11,6 +11,7 @@ namespace Holdpoint.Bff.Controllers.OpenApi;
 /// </summary>
 public sealed class EnumSchemaTransformer : IOpenApiSchemaTransformer
 {
+    /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         var type = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type;
