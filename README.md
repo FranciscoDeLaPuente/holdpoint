@@ -56,7 +56,7 @@ No hay despliegue en la entrega 1, que es solo documentación. Tampoco se public
 
 | Usuario | Qué introduce | Qué le devuelve Holdpoint |
 | --- | --- | --- |
-| Administrador | Un servidor MCP (nombre, URL y credencial), la política y la clasificación de cada herramienta | Las herramientas del servidor con su riesgo y una política propuesta que solo tiene que revisar |
+| Administrador | Un servidor MCP (nombre, URL y credencial) y la política de cada herramienta | Las herramientas del servidor con su riesgo y una política propuesta que solo tiene que revisar |
 | Responsable | Su decisión sobre cada llamada retenida: aprobar, aprobar para toda la sesión o rechazar con un motivo | La llamada en tiempo real, con sus argumentos, el objetivo de la sesión y el veredicto del supervisor |
 | Auditor | La sesión que quiere revisar | La sesión recorrida en orden: objetivo, llamadas, decisiones, quién decidió y qué devolvió la herramienta |
 | Agente de IA | Su objetivo (`declare_goal`) y las llamadas a las herramientas | El resultado de la herramienta, o un error con el motivo (bloqueada, rechazada, caducada…) para ajustar su plan |
@@ -71,10 +71,10 @@ El MVP tiene cinco historias imprescindibles, cada una de extremo a extremo (pan
 | --- | --- | --- |
 | Acceso y roles (base) | Entrar en el panel con usuarios de prueba fijos. Tres roles: administrador, responsable y auditor; un usuario con varios roles suma sus permisos | FR-1, FR-2 |
 | 1. Registrar un servidor | Alta de un servidor MCP por URL y credencial. La pasarela se conecta, lee sus herramientas y las clasifica según sus anotaciones (solo lectura, normal, destructiva o sin anotar). Si algo falla, no se guarda nada a medias | FR-3 a FR-5 |
-| 2. Políticas | Cada herramienta se permite, se bloquea o pide aprobación. Holdpoint propone la política según la clasificación, y el administrador la cambia o corrige la clasificación | FR-6 a FR-8 |
+| 2. Políticas | Cada herramienta se permite, se bloquea o pide aprobación. Holdpoint propone la política según la clasificación, y el administrador la cambia. Corregir la clasificación (FR-8) se recortó el 25 de diciembre | FR-6 y FR-7 |
 | 3. Aprobación en tiempo real | El agente declara su objetivo y la pasarela decide cada llamada. Las retenidas aparecen en la Bandeja sin recargar; el responsable aprueba (también para toda la sesión) o rechaza con un motivo. Caducan a los 5 minutos (configurable), y el agente puede abandonar la espera | FR-9 a FR-17 |
 | 4. Supervisor de intención | Veredicto «encaja» o «no encaja» con una explicación breve, en modo simulado (determinista, para pruebas y demo) o con un modelo local de Ollama. Si falla, el veredicto es «no disponible» y la llamada queda retenida | FR-18 a FR-20 |
-| 5. Reproducir una sesión | Registro de cada evento con los argumentos sensibles ocultos, lista de sesiones con su porcentaje de llamadas retenidas y línea de tiempo de cada sesión | FR-21 a FR-23 |
+| 5. Reproducir una sesión | Registro de cada evento con los argumentos sensibles ocultos, lista de sesiones con su porcentaje de llamadas retenidas y recorrido de cada sesión en una lista de eventos en orden | FR-21 a FR-23 |
 
 La tabla agrupa los requisitos como el PRD (§4). En el reparto en épicas, el registro de eventos (FR-21) se construye en la épica 3, junto con la decisión sobre cada llamada, y la épica 5 lo lee (FR-22 y FR-23).
 
@@ -95,7 +95,7 @@ La tabla agrupa los requisitos como el PRD (§4). En el reparto en épicas, el r
 - **Entrega 2:** la base que conecta todas las piezas y el primer flujo de extremo a extremo. Incluye la validación con Claude Code de los dos supuestos de riesgo (la espera con progreso y el identificador de sesión), la solución con `Holdpoint.Domain` y CI, el compose con PostgreSQL y migraciones, el servidor de ejemplo, el acceso y los roles, y registrar un servidor (épica 1) desde el panel hasta la base de datos.
 - **Entrega final:** políticas (épica 2), aprobación en tiempo real (épica 3), supervisor (épica 4), reproducir una sesión (épica 5) y la configuración de ejemplo de Claude Code.
 
-Si el calendario aprieta, el PRD fija el orden de recorte ([§7.4](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#74-prioridad-y-recorte)): primero se simplifica la práctica de ingeniería que no pide el PRD (Storybook sin una historia por estado, la prueba de contrato del OpenAPI y la búsqueda de SQL en CI), luego la historia 5 (lista plana de eventos, sin línea de tiempo), después la 2 (políticas manuales, sin propuesta según el riesgo). La aprobación en tiempo real y el supervisor no se recortan, porque son el núcleo del producto.
+El PRD fija el orden de recorte ([§7.4](_bmad-output/planning-artifacts/prds/prd-holdpoint-2026-11-26/prd.md#74-prioridad-y-recorte)), y sus tres primeros pasos se aplicaron el 25 de diciembre, al conocer las fechas finales de LIDR (código funcional el 22 de enero y entrega final el 11 de febrero de 2027): la práctica de ingeniería que no pide el PRD se simplifica (Storybook sin una historia por estado), la historia 5 recorre cada sesión en una lista plana, sin la línea de tiempo, y la historia 2 se queda en las políticas manuales, sin corregir la clasificación (FR-8). Las historias 1.3, 3.6 y 3.7 van al final de la cola de su épica y se recortan si no da tiempo. La aprobación en tiempo real y el supervisor no se recortan, porque son el núcleo del producto.
 
 ### **1.3. Diseño y experiencia de usuario:**
 
@@ -127,7 +127,7 @@ El panel es una aplicación web de escritorio con navegación lateral (Bandeja, 
 
 ![Pantalla Sesiones](docs/imagenes/ux/06-sesiones.png)
 
-**7. Sesión** (auditor o responsable). El resumen y la línea de tiempo: cada objetivo declarado y cada llamada con su política, su veredicto, la decisión, quién la tomó y el resultado, con los argumentos sensibles ocultos (UJ-4).
+**7. Sesión** (auditor o responsable). La maqueta muestra la línea de tiempo; con el recorte del 25 de diciembre, el MVP la recorre como una lista plana de eventos. El resumen y los eventos: cada objetivo declarado y cada llamada con su política, su veredicto, la decisión, quién la tomó y el resultado, con los argumentos sensibles ocultos (UJ-4).
 
 ![Pantalla Sesión](docs/imagenes/ux/07-sesion.png)
 
@@ -938,7 +938,7 @@ La secuencia se lee así: objetivo declarado (1), llamada recibida (2), polític
 
 ## 5. Historias de Usuario
 
-Las historias salen del desglose de BMAD en [epics.md](_bmad-output/planning-artifacts/epics.md): seis épicas (una base y una por cada historia imprescindible del PRD) con 25 historias, cada una con su Issue en GitHub. Estas son tres de las principales, una por cada momento del flujo: registrar un servidor, decidir sobre una llamada retenida y auditar la sesión. Son las de los tres endpoints de la sección 4.
+Las historias salen del desglose de BMAD en [epics.md](_bmad-output/planning-artifacts/epics.md): seis épicas (una base y una por cada historia imprescindible del PRD) con 25 historias, cada una con su Issue en GitHub. Estas son tres de las principales: registrar un servidor, decidir sobre una llamada retenida y que el supervisor compruebe si encaja con el objetivo. Las dos primeras son las de dos de los endpoints de la sección 4; el tercero de esa sección es el de la historia 5.2, recorrer una sesión.
 
 Formato común: la cabecera dice el hito, los requisitos que cubre (`Covers`), las decisiones de arquitectura que la gobiernan (`AD`) y las capas que toca (un ticket por capa). La historia sigue el formato de BMAD (*As a / I want / So that*) y cada criterio de aceptación, *Given / When / Then*, es una prueba escrita antes del código por un subagente aislado (TDD).
 
@@ -1008,28 +1008,25 @@ So that el agente recibe el resultado o sabe por qué se le detiene.
 
 **Historia de Usuario 3**
 
-#### 5.2 · Recorrer una sesión ([Issue #76](https://github.com/FranciscoDeLaPuente/holdpoint/issues/76))
+#### 4.1 · Supervisor simulado ([Issue #66](https://github.com/FranciscoDeLaPuente/holdpoint/issues/66))
 
-*Por qué esta:* Cierra el ciclo (UJ-4): el auditor reconstruye qué hizo el agente, qué se decidió y quién, a partir del registro de eventos.
+*Por qué esta:* Es lo que más diferencia a Holdpoint (UJ-3): una llamada que la política dejaría pasar se retiene si no encaja con el objetivo declarado. Sustituye en este README a la 5.2 (Recorrer una sesión), que el recorte del 2026-12-25 simplificó a una lista plana, y atiende la revisión de la entrega 1, que echaba en falta al supervisor.
 
-**Milestone:** Entrega final · **Covers:** FR-23, FR-12 y FR-21 (en la Sesión), FR-2, SM-5 · **AD:** AD-2, AD-11, AD-13, AD-23 · **Layers:** Backend, Frontend
+**Milestone:** Entrega final · **Covers:** FR-18, FR-20 · **AD:** AD-7, AD-8, AD-11, AD-14, AD-15 · **Layers:** Backend
 
-As a auditor (Jorge),
-I want recorrer una sesión evento a evento con su resumen,
-So that explico qué hizo el agente, qué se decidió y quién lo decidió.
+As a responsable (Lucía),
+I want que un supervisor revise si cada llamada encaja con el objetivo de la sesión,
+So that una llamada que la política dejaría pasar se retiene si no tiene que ver con la tarea.
 
-**Criterios de aceptación:**
+**Acceptance Criteria:**
 
-- **AC-1.** **Given** una sesión **When** se pide `GET /api/sessions/{id}/events` **Then** devuelve sus eventos en orden de `seq`; con un `id` que no existe, `404 session_not_found`, y el panel muestra «No existe esta sesión» con enlace a la lista.
-- **AC-2.** **Given** una sesión **When** se abre `/sessions/{id}` **Then** el resumen muestra agente, último objetivo, inicio, número de llamadas, porcentaje de llamadas retenidas con «n de m llamadas retenidas» y «En curso» si sigue activa.
-- **AC-3.** **Given** cada final de la tabla «Finales de llamada en la línea de tiempo» de EXPERIENCE.md **When** se muestra su llamada **Then** lleva exactamente sus etiquetas Política, Veredicto, Decisión y Resultado (una prueba por fila).
-- **AC-4.** **Given** una sesión con cambios de objetivo **When** se recorre **Then** cada `GoalDeclared` aparece en su momento y cada llamada muestra el objetivo con el que se evaluó.
-- **AC-5.** **Given** una llamada con argumentos y respuesta **When** se muestra **Then** están plegados con `aria-expanded`, se despliegan uno a uno, y los ocultos se ven como `••••••` y se leen como «oculto».
-- **AC-6.** **Given** un `ErrorReturned` **When** se muestra **Then** lleva «Error para el agente» y su `message` tal cual.
-- **AC-7.** **Given** una sesión «En curso» abierta **When** se inserta un evento **Then** aparece al final sin recargar (`sessionEvent` en el grupo `session:{id}`), sin duplicados por `seq`, y al reconectar el panel vuelve a llamar a `JoinSession` y recarga.
-- **AC-8.** **Given** la sesión del flujo de SM-1 **When** se recorre desde el panel **Then** se ve entera, con su porcentaje de llamadas retenidas (SM-5).
-- **AC-9.** **Given** un usuario solo con el rol de administrador **When** pide la sesión o sus eventos **Then** recibe `403` (FR-2).
-- **AC-10.** **Given** `GET /api/sessions/{id}/events` implementado **When** se compara el documento generado con `docs/openapi-objetivo.yaml` **Then** coinciden en ese endpoint, o cada diferencia está resuelta a conciencia (AD-20).
+- **AC-1.** **Given** el supervisor **When** recibe `POST /verdicts` sin `X-Holdpoint-Service-Key` válida o desde fuera de la red interna **Then** no responde desde fuera y responde `401` sin la clave.
+- **AC-2.** **Given** el modo `Simulated` con las reglas de la demo **When** evalúa `delete_task` con un objetivo que contiene «duplicad» **Then** devuelve `Fits`; con `edit_task`, el argumento `due_date` y ese objetivo, `DoesNotFit`; sin regla que coincida, `DoesNotFit` con «Simulado: ninguna regla cubre esta llamada.».
+- **AC-3.** **Given** una llamada que llega al paso 3 del motor **When** la gateway llama al supervisor **Then** le envía `goal_applied`, el nombre y la descripción de la herramienta y los argumentos ya ocultos.
+- **AC-4.** **Given** una herramienta con política permitir **When** el veredicto es `Fits` **Then** la llamada pasa sin retener; con `DoesNotFit`, se retiene y la Bandeja muestra «Política: permitir» con «✖ No encaja» y su explicación (UJ-3, FR-11).
+- **AC-5.** **Given** un veredicto **When** se guarda **Then** va en `tool_calls.verdict` y en `VerdictIssued`, con una explicación en español de 300 caracteres como máximo.
+- **AC-6.** **Given** una llamada de solo lectura con permitir o una sesión implícita **When** se decide **Then** no se llama al supervisor.
+- **AC-7.** **Given** el compose por defecto, sin Ollama **When** se ejecuta la prueba de SM-1 **Then** pasa de extremo a extremo con el supervisor en modo `Simulated` (FR-20).
 
 ---
 
