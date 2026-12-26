@@ -4,22 +4,40 @@ import type { Role } from '../domain/enums';
 /** Usuario de la sesión, tal como lo devuelve el bff. */
 export type Me = { username: string; displayName: string; roles: Role[] };
 
+/** Servidor registrado, tal como lo devuelve el bff en la lista (sin la credencial). */
+export type ServerSummary = {
+  id: string;
+  name: string;
+  url: string;
+  /** Número de herramientas activas. */
+  toolCount: number;
+  /** Última lectura de sus herramientas (ISO 8601). */
+  toolsReadAt: string;
+};
+
+/** Datos del alta de un servidor. */
+export type RegisterServerRequest = { name: string; url: string; credential: string };
+
 /** Error de la API: `code` solo viene si la respuesta es un ProblemDetails de Holdpoint. */
 export class ApiError extends Error {
   /** Código de estado HTTP de la respuesta. */
   readonly status: number;
   /** Código de error estable de Holdpoint (`ErrorCode`), si la respuesta lo traía. */
   readonly code?: number;
+  /** Motivo del fallo de conexión (`ConnectionFailureReason`), si la respuesta lo traía. */
+  readonly reason?: number;
 
   /**
    * Crea el error de una respuesta no satisfactoria.
    * @param status - Código de estado HTTP.
    * @param code - Código de error de Holdpoint, si lo hay.
+   * @param reason - Motivo del fallo de conexión, si lo hay.
    */
-  constructor(status: number, code?: number) {
+  constructor(status: number, code?: number, reason?: number) {
     super(`HTTP ${status}${code === undefined ? '' : ` (code ${code})`}`);
     this.status = status;
     this.code = code;
+    this.reason = reason;
   }
 }
 
@@ -31,13 +49,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!response.ok) {
     let code: number | undefined;
+    let reason: number | undefined;
     try {
-      const body = (await response.json()) as { code?: unknown };
+      const body = (await response.json()) as { code?: unknown; reason?: unknown };
       if (typeof body.code === 'number') code = body.code;
+      if (typeof body.reason === 'number') reason = body.reason;
     } catch {
       // Sin cuerpo JSON (por ejemplo un 502 del proxy): queda sin `code`.
     }
-    throw new ApiError(response.status, code);
+    throw new ApiError(response.status, code, reason);
   }
   // Sin cuerpo (204, como el logout): no hay nada que leer.
   if (response.status === 204 || response.headers.get('Content-Length') === '0') return undefined as T;
@@ -53,4 +73,13 @@ export const api = {
     request<Me>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   /** Cierra la sesión (POST /api/auth/logout). */
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  /** Lee los servidores registrados (GET /api/servers). Falla si la respuesta no es una lista. */
+  servers: async () => {
+    const list = await request<ServerSummary[]>('/api/servers');
+    if (!Array.isArray(list)) throw new Error('The server list response is not an array.');
+    return list;
+  },
+  /** Registra un servidor (POST /api/servers); `signal` permite interrumpir el intento. */
+  registerServer: (body: RegisterServerRequest, signal?: AbortSignal) =>
+    request<{ id: string }>('/api/servers', { method: 'POST', body: JSON.stringify(body), signal }),
 };

@@ -9,6 +9,18 @@
   cursor: pointer;
 }
 
+.secondary {
+  border-color: var(--borde-control);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.danger {
+  border-color: var(--no-encaja);
+  background: var(--superficie);
+  color: var(--no-encaja);
+}
+
 .button:focus-visible {
   outline: var(--foco-grosor) solid var(--acento);
   outline-offset: var(--foco-separacion);

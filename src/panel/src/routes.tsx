@@ -10,6 +10,8 @@ import { canAccess, initialScreen, screens, type Screen } from './navigation/scr
 import { Forbidden } from './pages/Forbidden/Forbidden';
 import { Inbox } from './pages/Inbox/Inbox';
 import { Login } from './pages/Login/Login';
+import { Server } from './pages/Server/Server';
+import { ServerNew } from './pages/ServerNew/ServerNew';
 import { Servers } from './pages/Servers/Servers';
 import { Sessions } from './pages/Sessions/Sessions';
 import { Settings } from './pages/Settings/Settings';
@@ -76,7 +78,9 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: '/inbox', element: guarded(screens.inbox, <Inbox />) },
-      { path: '/servers/*', element: guarded(screens.servers, <Servers />) },
+      { path: '/servers', element: guarded(screens.servers, <Servers />) },
+      { path: '/servers/new', element: guarded(screens.servers, <ServerNew />) },
+      { path: '/servers/:id', element: guarded(screens.servers, <Server />) },
       { path: '/sessions/*', element: guarded(screens.sessions, <Sessions />) },
       { path: '/settings', element: guarded(screens.settings, <Settings />) },
       { path: '*', element: <GoHome /> },

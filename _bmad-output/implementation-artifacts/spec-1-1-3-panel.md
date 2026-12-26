@@ -2,7 +2,7 @@
 title: 'Historia 1.1 (3 de 3): Servidores y Alta de servidor en el panel'
 type: 'feature'
 created: '2026-12-26'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '7081ee953b48fdd7a43b5aadfbd0a5509210cc1c'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -79,12 +79,12 @@ Todo en `src/panel/src/`:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/panel/src/api/client.ts` -- `reason`, tipos `ServerSummary` y `RegisterServerRequest`, y las dos llamadas.
-- [ ] `src/panel/src/i18n/es.json`, `errors.ts`, `format.ts` -- textos de pantallas, errores y motivos; fecha como «27 nov 2026, 10:42», en la zona horaria del navegador.
-- [ ] `src/panel/src/ui/{EmptyState,ErrorState,Skeleton,ConfirmDialog}/`, `ui/TextField/`, `ui/Button/` -- primitivos nuevos y variantes; `ErrorState` sirve también de aviso del formulario, sin botón; `ConfirmDialog`, sobre `<dialog>` nativo con `showModal`.
-- [ ] `src/panel/src/components/{ServerForm,ServerTable}/` -- formulario de alta y tabla de servidores.
-- [ ] `src/panel/src/pages/{Servers,ServerNew,Server}/`, `routes.tsx` -- páginas y rutas.
-- [ ] `src/panel/src/**/*.test.tsx` -- una prueba por criterio, las filas de la matriz, una por primitivo nuevo y el catálogo de historias.
+- [x] `src/panel/src/api/client.ts` -- `reason`, tipos `ServerSummary` y `RegisterServerRequest`, y las dos llamadas.
+- [x] `src/panel/src/i18n/es.json`, `errors.ts`, `format.ts` -- textos de pantallas, errores y motivos; fecha como «27 nov 2026, 10:42», en la zona horaria del navegador.
+- [x] `src/panel/src/ui/{EmptyState,ErrorState,Skeleton,ConfirmDialog}/`, `ui/TextField/`, `ui/Button/` -- primitivos nuevos y variantes; `ErrorState` sirve también de aviso del formulario, sin botón; `ConfirmDialog`, sobre `<dialog>` nativo con `showModal`.
+- [x] `src/panel/src/components/{ServerForm,ServerTable}/` -- formulario de alta y tabla de servidores.
+- [x] `src/panel/src/pages/{Servers,ServerNew,Server}/`, `routes.tsx` -- páginas y rutas.
+- [x] `src/panel/src/**/*.test.tsx` -- una prueba por criterio, las filas de la matriz, una por primitivo nuevo y el catálogo de historias.
 
 **Acceptance Criteria:** conservan el número de la historia 1.1 y cubren solo la parte del panel, con el fetch simulado.
 - AC-1. Given `/servers/new` con los tres campos rellenos, when se pulsa «Registrar» y la API responde `201` con `id`, then se envió `POST /api/servers` con `{ name, url, credential }` y el panel navega a `/servers/{id}`.
@@ -100,9 +100,43 @@ Todo en `src/panel/src/`:
 
 ## Implementation Notes
 
+- Red: 24 pruebas nuevas en rojo y AC-13 en verde. Green: 55 de 55, con los hashes de las pruebas sin cambios.
+- La lista y el alta usan `networkMode: 'always'`: sin red fallan con el texto genérico, en vez de quedarse esperando.
+- La mutación del alta lleva `gcTime: 0` y la credencial no es su variable, para que no quede en la caché.
+- Comprobación manual en Chromium 1248 contra el compose: alta de `sample-server`, lista, nombre repetido, credencial rechazada, URL que no responde, diálogo con «Cancelar», un enlace, «Atrás» y doble `Esc`, y «Salir» mientras conecta. Todo como en la matriz, en claro y oscuro.
+- De la maqueta quedan fuera tres textos que no están en EXPERIENCE.md: el subtítulo del alta, «Datos del servidor» y «Vuelve a escribirla».
+- Tras la revisión: cinco arreglos de código (dos del diálogo, dos de la tabla y la lista en caché) y 15 pruebas nuevas del autor en cuatro ficheros. La de la lista en caché pasó por rojo; las otras 14 nacieron en verde, y cada una se comprobó con una mutación. Suite del panel: 70 de 70.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Capa | Hallazgo | Veredicto | Ruta | Evidencia |
+| --- | --- | --- | --- | --- | --- |
+| 1 | propia, ciega, casos límite | «Seguir esperando» es secundario y DESIGN.md pide `boton-principal` | low | patch | `ConfirmDialog.tsx` pasa `variant="secondary"` |
+| 2 | propia, ciega, casos límite | El fondo del diálogo no usa el token de DESIGN.md | low | patch | No hay regla `::backdrop`; en la captura se ve el del navegador |
+| 3 | ciega | Tras registrar, la lista en caché no se descarta: al volver se ve «Todavía no hay servidores» hasta que llega la nueva, y se queda si esa petición falla | medium | patch (autor de pruebas e implementador) | `onSuccess` solo navega, y `Servers` pinta `[]` de la caché mientras refresca |
+| 4 | ciega, casos límite | Si se interrumpe justo tras el `COMMIT`, el servidor queda registrado y la lista puede no traerlo | low | rechazado | Ventana de milisegundos; la siguiente visita a la lista lo trae. El diálogo solo promete interrumpir el intento |
+| 5 | ciega, casos límite | Un 201 sin `id` lleva a `/servers/undefined` o al error genérico | low | rechazado | El bff siempre devuelve `Server` con `id` (AC-1 de la 1.1.2); haría falta un bff roto |
+| 6 | ciega, casos límite | Los campos se pueden editar mientras conecta | low | rechazado | EXPERIENCE.md fija que solo se desactiva «Registrar» |
+| 7 | ciega, casos límite | El error del nombre sigue tras corregirlo, hasta el siguiente envío | low | rechazado | Design Notes: el aviso se mantiene hasta el siguiente envío, como en Entrar |
+| 8 | ciega | «Reintentar» pierde el foco al volver las filas esqueleto | low | rechazado | Cierto, pero arreglarlo añade gestión del foco que no pide ningún criterio |
+| 9 | ciega | El error de longitud no se anuncia mientras se escribe | low | rechazado | Es la descripción accesible del campo, como pide AC-10; una región viva sería nueva |
+| 10 | ciega, verificación | Sin prueba del foco tras un fallo | medium | patch (autor de pruebas) | Quitar `.focus()` no rompe ninguna prueba |
+| 11 | ciega, verificación | Sin prueba del `replace` tras el 201 | medium | patch (autor de pruebas) | Quitarlo no rompe ninguna prueba |
+| 12 | ciega, verificación | Sin prueba de que la credencial es `password` | medium | patch (autor de pruebas) | Con `type="text"` todo sigue en verde |
+| 13 | ciega, verificación | Sin prueba de que la credencial no queda en las cachés | medium | patch (autor de pruebas) | Quitar `gcTime: 0` o guardar los valores no rompe ninguna prueba |
+| 14 | ciega | `ServerForm` y `ServerTable` no tienen su fichero de pruebas | low | patch (autor de pruebas) | AD-23: `X.test.tsx` en cada carpeta |
+| 15 | ciega, casos límite | `/servers/a/b` sin Admin va a la pantalla inicial en vez de a «Sin permiso» | low | rechazado | Pasa a ser una ruta desconocida, y esas van a la pantalla inicial (0.6). No enseña nada |
+| 16 | ciega | La tabla no tiene las esquinas de DESIGN.md | low | patch | `rounded.md` para tablas; `ServerTable.module.css` no lo pone |
+| 17 | ciega | La etiqueta va encima del campo y no a su izquierda, como en la maqueta | low | rechazado | Las maquetas ilustran; `TextField` ya apila la etiqueta en Entrar |
+| 18 | ciega | `es-ES` fijo en el formato de fecha, y «Invalid Date» si falta | low | rechazado | Solo hay un idioma en el MVP, y el bff siempre envía `toolsReadAt` |
+| 19 | casos límite | Al confirmar tras «Atrás», el error genérico asoma antes de salir | false | — | En Chromium, un `MutationObserver` desde antes de confirmar no vio ningún `role="alert"` |
+| 20 | casos límite | Un nombre largo sin espacios desborda la tabla | low | patch | Solo la URL lleva `overflow-wrap` |
+| 21 | verificación | Sin prueba de un cierre nativo del diálogo con `open` a true | medium | patch (autor de pruebas) | Anular `onClose` no rompe ninguna prueba |
+| 22 | verificación | Sin prueba de `networkMode: 'always'` | medium | patch (autor de pruebas) | Quitarlo no rompe ninguna prueba; las de «red caída» no pasan por el modo sin red |
+| 23 | verificación | Sin prueba del `h1` y el título de las dos pantallas nuevas | medium | patch (autor de pruebas) | `Server` puede devolver `null` con todo en verde |
+| 24 | secretos | Credenciales ficticias en `test/servers.ts` y en la historia de `ServerForm` | false | — | Textos inventados que no abren nada; el propio revisor lo descarta |
 
 ## Design Notes
 

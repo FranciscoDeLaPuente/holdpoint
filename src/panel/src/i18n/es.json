@@ -11,13 +11,22 @@
   },
   "error": {
     "invalidCredentials": "Usuario o contraseña incorrectos.",
-    "generic": "No se pudo completar. Inténtalo de nuevo."
+    "generic": "No se pudo completar. Inténtalo de nuevo.",
+    "serverUnreachable": "No se pudo conectar con el servidor: {reason}. No se ha guardado nada.",
+    "notAnMcpServer": "El servidor respondió, pero no como servidor MCP: {reason}. No se ha guardado nada.",
+    "serverNameTaken": "Ya hay un servidor con ese nombre.",
+    "toolConflict": "El servidor ofrece una herramienta con un nombre que ya está en uso en la pasarela. No se ha guardado nada.",
+    "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
+    "gatewayUnavailable": "No se pudo llegar a la pasarela. No se ha guardado nada.",
+    "serverCredentialRejected": "El servidor no aceptó la credencial. No se ha guardado nada."
   },
   "screen": {
     "inbox": "Bandeja",
     "servers": "Servidores",
     "sessions": "Sesiones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "serverNew": "Alta de servidor",
+    "server": "Servidor"
   },
   "role": {
     "1": "Administración",
@@ -32,5 +41,40 @@
     "title": "Sin permiso",
     "message": "No tienes permiso para ver esta pantalla.",
     "goTo": "Ir a {screen}"
+  },
+  "reason": {
+    "1": "tiempo de espera agotado tras 10 s",
+    "2": "el servidor rechazó la conexión",
+    "3": "no se encuentra el nombre del servidor",
+    "4": "falló el certificado o la conexión segura",
+    "5": "el servidor respondió con un error HTTP",
+    "6": "la respuesta no sigue el protocolo MCP",
+    "7": "error inesperado",
+    "8": "no hay una versión de MCP común"
+  },
+  "servers": {
+    "register": "Registrar servidor",
+    "empty": "Todavía no hay servidores. Registra el primero.",
+    "loading": "Cargando",
+    "retry": "Reintentar",
+    "name": "Nombre",
+    "url": "URL",
+    "tools": "Herramientas",
+    "toolsReadAt": "Última lectura"
+  },
+  "serverForm": {
+    "name": "Nombre",
+    "url": "URL",
+    "credential": "Credencial",
+    "maxLength": "Máximo {n} caracteres.",
+    "submit": "Registrar",
+    "connecting": "Conectando…",
+    "cancel": "Cancelar"
+  },
+  "leaveDialog": {
+    "title": "¿Salir del alta?",
+    "message": "Se interrumpirá el intento de conexión con el servidor.",
+    "stay": "Seguir esperando",
+    "leave": "Interrumpir y salir"
   }
 }

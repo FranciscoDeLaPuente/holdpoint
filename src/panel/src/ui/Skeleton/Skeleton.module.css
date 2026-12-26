@@ -1,0 +1,10 @@
+.skeleton {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.row {
+  height: var(--espacio-6);
+  border-radius: var(--radio-sm);
+  background: var(--codigo-fondo);
+}

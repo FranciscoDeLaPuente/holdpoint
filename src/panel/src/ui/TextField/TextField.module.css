@@ -31,3 +31,11 @@
   color: var(--texto-tenue);
   cursor: not-allowed;
 }
+
+.error {
+  display: block;
+  margin-top: var(--espacio-1);
+  color: var(--no-encaja);
+  font-size: var(--tam-meta);
+  font-weight: var(--peso-medio);
+}
