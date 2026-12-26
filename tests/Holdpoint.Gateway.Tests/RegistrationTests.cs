@@ -9,6 +9,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1 (gateway y BD), AC-2 a AC-8 y AC-16: el alta en la gateway con PostgreSQL 18 real.</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class RegistrationTests(PostgresFixture db)
 {

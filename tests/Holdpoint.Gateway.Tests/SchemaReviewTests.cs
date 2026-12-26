@@ -4,6 +4,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1, puntos 3 y 4 de la revisión: valores por defecto y CHECK del esquema (conexión de administrador).</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class SchemaReviewTests(PostgresFixture db)
 {

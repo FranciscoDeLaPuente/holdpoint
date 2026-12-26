@@ -14,6 +14,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1, puntos de la revisión sobre el alta en la gateway.</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class RegistrationReviewTests(PostgresFixture db)
 {

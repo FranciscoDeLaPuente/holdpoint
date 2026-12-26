@@ -15,6 +15,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1, matriz I/O de la spec: las filas que no cubren AC-2 a AC-8.</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class RegistrationMatrixTests(PostgresFixture db)
 {

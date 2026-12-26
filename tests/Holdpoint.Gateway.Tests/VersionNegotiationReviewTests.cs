@@ -5,6 +5,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1, puntos 27 y 28 de la revisión: cuándo un fallo de versión es «sin versión común» y cuándo «no es MCP».</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class VersionNegotiationReviewTests(PostgresFixture db)
 {

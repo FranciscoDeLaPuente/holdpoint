@@ -63,6 +63,7 @@ public sealed class RawMcpServer : IAsyncDisposable
 }
 
 /// <summary>Historia 1.1, matriz I/O: servidor MCP sin versión común con el cliente.</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class VersionNegotiationTests(PostgresFixture db)
 {

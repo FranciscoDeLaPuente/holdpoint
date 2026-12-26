@@ -19,9 +19,19 @@ using Xunit;
 // Las fábricas fijan la configuración como variables de entorno del proceso (como en el contenedor):
 // sin paralelismo entre pruebas, ninguna pisa la configuración de otra.
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
-[assembly: AssemblyFixture(typeof(Holdpoint.Gateway.Tests.PostgresFixture))]
 
 namespace Holdpoint.Gateway.Tests;
+
+/// <summary>
+/// Colección de las pruebas que usan PostgreSQL, todas con <c>Category=Integration</c>. El contenedor solo
+/// arranca si se ejecuta alguna: al excluirlas (CI de Windows) no hace falta Docker. No corre en paralelo
+/// con las demás pruebas.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PostgresCollection : ICollectionFixture<PostgresFixture>
+{
+    public const string Name = "Postgres";
+}
 
 /// <summary>PostgreSQL 18 de Testcontainers, migrado una vez; las pruebas vacían las tablas al empezar.</summary>
 public sealed class PostgresFixture : IAsyncLifetime

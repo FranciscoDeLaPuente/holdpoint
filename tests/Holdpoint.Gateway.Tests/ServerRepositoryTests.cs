@@ -5,6 +5,7 @@ using Xunit;
 namespace Holdpoint.Gateway.Tests;
 
 /// <summary>Historia 1.1, AC-18: las pruebas de los repositorios llevan Category=Integration y usan PostgreSQL 18 de Testcontainers.</summary>
+[Collection(PostgresCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class ServerRepositoryTests(PostgresFixture db)
 {
