@@ -43,8 +43,8 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 
 | Modelo | Tareas |
 | --- | --- |
-| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas); inicio de la épica 0, con el flujo de ramas y la spec de la historia 0.1 con `bmad-build` (128 respuestas, más un subagente que compiló el contexto de la épica con 18); épica 0, de la historia 0.1 a la 0.7, la revisión adversarial y la CI (1.562 respuestas, más 616 de subagentes de revisión y de compilación del contexto) |
-| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). En la épica 0, los autores de pruebas aislados, los implementadores y la revisión de secretos (439 respuestas en subagentes). Previsto también para `/registro-ia` |
+| Claude Opus 5.5 | Análisis previo en claude.ai, sesión 1 en Claude Code (84 respuestas) y sesión 3, brief y PRD con BMAD (129 respuestas, más 6 subagentes de revisión); sesión 4, UX del panel (unas 120 respuestas, más los subagentes de redacción y de revisión); sesión 5, arquitectura (126 respuestas, más 6 subagentes de investigación y revisión con 154); revisión de coherencia (616 respuestas, más 6 subagentes con 197: cuatro revisores en paralelo y dos editores); revisión de readiness antes de las épicas (131 respuestas, más 4 subagentes revisores con 114); tipos de issue y paleta de tokens (123 respuestas); sesión 6, épicas, historias, readiness e Issues (125 respuestas); ajustes tras la sesión 6, con las reglas de LIDR (144 respuestas); sesión 7, README de la entrega 1 (140 respuestas, más 25 al cierre de la sesión anterior para preparar su prompt, y un subagente revisor de coherencia con 75); entrega 1, con la comprobación final y la rama de entrega (unas 90 respuestas, con el cierre de la sesión 7); texto del Typeform (81 respuestas); arranque de la implementación, con la fusión de la prueba de concepto y el cambio de Playwright con `bmad-correct-course` (unas 105 respuestas); inicio de la épica 0, con el flujo de ramas y la spec de la historia 0.1 con `bmad-build` (128 respuestas, más un subagente que compiló el contexto de la épica con 18); épica 0, de la historia 0.1 a la 0.7, la revisión adversarial y la CI (1.562 respuestas, más 616 de subagentes de revisión y de compilación del contexto); cierre de la épica 0, revisión de la entrega 1, replanificación y spec 1.1.1 (455 respuestas, más 112 de subagentes de revisión y de compilación del contexto); spec 1.1.2, el bff de la historia 1.1 (366 respuestas, más 53 de tres subagentes de revisión) |
+| Claude Sonnet 5.5 | Prueba de concepto en Claude Code (228 respuestas): servidor de ejemplo y pasarela en .NET, Issue, etiquetas e hitos con `gh`, pruebas, `CLAUDE.md` y `docs/entrada-bmad.md`. En la sesión 3, las 8 primeras respuestas antes de cambiar a Opus y el subagente que buscó y comparó alternativas en la web. En la sesión 4, los tres subagentes que generaron el HTML de las direcciones visuales y las maquetas. En la revisión de coherencia, el subagente que generó las maquetas de Entrar y Sesiones (15 respuestas). En la sesión 6, los dos subagentes que redactaron en paralelo los tickets de las épicas 0, 2, 3, 4 y 5 (41 respuestas). En la épica 0, los autores de pruebas aislados, los implementadores y la revisión de secretos (439 respuestas en subagentes). En la spec 1.1.1, el autor de pruebas, el implementador y la documentación del código público (173 respuestas); en la 1.1.2, el autor de pruebas, el implementador y la revisión de secretos (126 respuestas con Sonnet 5.5 y 16 con Sonnet 5.6). Previsto también para `/registro-ia` |
 | Claude Haiku 5.5 | Como cliente de prueba: el Claude Code que se conectaba a la pasarela en las comprobaciones (67 respuestas). En la sesión 5, el subagente que leyó el changelog de MCP en la web (7 respuestas). En la épica 0, búsquedas en subagentes (11 respuestas). No generó código ni documentos del repo |
 
 **Contexto avanzado**
@@ -66,6 +66,7 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
   - Los hooks se aplicaron también al propio agente: bloquearon dos comandos que nombraban la salida de emergencia y uno cuyo mensaje de commit nombraba el fichero de entorno, y un asunto de 73 caracteres.
 
 - En la épica 0, `bmad-build` aplicó el TDD con autor de pruebas aislado, hashes y revisión con cuatro capas en cada spec. `/revision-adversarial` revisó la épica entera antes de su pull request. La CI quedó en dos workflows: `ci.yml` en cada push (compilar, probar y gitleaks) y `humo.yml` en las pull requests hacia `main`, con «Humo (Linux)» como check requerido.
+- En la historia 1.1 se fijaron dos normas, que están en `CLAUDE.md` y en las normas fijas de `bmad-build` y `bmad-build-auto`. La primera: todo lo público se documenta con comentarios XML o TSDoc, y CS1591 es error al compilar `src/`. La segunda, de idioma: el código y toda salida del sistema en inglés, los comentarios y la documentación en español, y la interfaz en el idioma elegido. Además, el orquestador ejecuta las suites proyecto a proyecto con un límite de memoria (`systemd-run`) desde que un fallo de ApiExplorer saturó WSL.
 
 **Fases del ciclo de vida**
 
@@ -73,10 +74,10 @@ Los cinco flujos que fueron el núcleo del proyecto hasta la entrega 1, uno por 
 | --- | --- |
 | Análisis | Cubierta: matriz de nueve ideas y visión de producto (claude.ai); brief con comparación de alternativas y PRD con 23 requisitos funcionales (BMAD) |
 | Diseño | Cubierta: plan de arranque, UX del panel con BMAD (`DESIGN.md`, `EXPERIENCE.md` y maquetas de las ocho pantallas), arquitectura con BMAD (24 decisiones), modelo de datos (`docs/modelo-datos.md`), API (`docs/api.md`) y contrato OpenAPI de tres endpoints (`docs/openapi.yaml`, y desde la sesión 6 su copia objetivo `docs/openapi-objetivo.yaml`); épicas e historias con BMAD (6 épicas, 25 historias y 194 criterios de aceptación) y 77 Issues en GitHub |
-| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. Con `bmad-build`, la épica 0 completa: solución .NET 10, bff con cookie y roles, panel React, servidor de ejemplo, migraciones y configuración de ejemplo de Claude Code, en `main` por la pull request #81 |
+| Implementación | Cubierta en parte: prueba de concepto (servidor de ejemplo y pasarela en .NET 10), fusionada en `main` tras la entrega 1. Con `bmad-build`, la épica 0 completa: solución .NET 10, bff con cookie y roles, panel React, servidor de ejemplo, migraciones y configuración de ejemplo de Claude Code, en `main` por la pull request #81. Historia 1.1 en curso: BD y gateway (spec 1.1.1) y bff (spec 1.1.2) hechas en `task/3-registrar-un-servidor`; falta el panel |
 | Pruebas | Cubierta en la épica 0: pruebas unitarias y de integración con Testcontainers, Vitest y Storybook en el panel y humos de `tests/smoke/`, escritas por un autor aislado antes del código, más `/revision-adversarial`. Antes: ocho comprobaciones de la prueba de concepto contra un Claude Code real (`-p` e interactivo). Definida la estrategia: TDD obligatorio con pruebas de un subagente aislado (una por criterio de aceptación), integración con Testcontainers, prueba de contrato del OpenAPI, Storybook y E2E de SM-1 y SM-2. Previstas: `/revision-adversarial` y tests E2E de la entrega final, más un E2E de navegador con Playwright que aprueba desde la Bandeja, incorporado tras la entrega 1 a la historia 3.8 (AC-6, ticket #79) con `bmad-correct-course` |
 | Despliegue | Diseñado con IA: docker-compose con redes aisladas, volúmenes persistentes, copia con `pg_dump` y CI en Linux y Windows (arquitectura), y la guía de despliegue del README (sesión 7). En la épica 0 se implementaron con IA el compose, las migraciones y la CI en Linux y Windows, con los humos en las pull requests hacia `main` como check requerido |
-| Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas |
+| Mantenimiento | Iniciada: hooks que hacen cumplir las convenciones y bloquean los secretos (gitleaks), registro automático de la IA y script que regenera las capturas. En la historia 1.1, YamlDotNet actualizado por una vulnerabilidad conocida y la documentación del código público exigida al compilar |
 
 ## Registro por hitos
 
@@ -584,6 +585,82 @@ Cinco subagentes revisaron el resultado y encontraron, entre otros, un doble ree
 - **Cambios en pruebas congeladas:** cada uno se le presentó a Francisco y él lo aprobó antes de que el autor de pruebas lo hiciera. Ejemplos: el login de la 0.5, al llegar la navegación de la 0.6, y los humos que la revisión encontró flojos.
 
 **Commits:** `f363462` validación de AD-5 y AD-6; `66a2e8b` solución, dominio y CI; `3470858` arranque con PostgreSQL y migraciones; `8ca133e` servidor de ejemplo; `f11dfb7`, `faf4a28` y `264ce34` acceso al panel, contrato OpenAPI y panel; `7441399` y `fb4b54a` roles y navegación; `b6c02cf` configuración de ejemplo de Claude Code; `cf531bd` panel solo en localhost; `6e81e4b` y `aaadcff` humos en su propio workflow; `4040b85` merge de la pull request #81; `133e95a` cierre de la épica.
+
+---
+
+### 2026-12-20 a 12-25 · Cierre de la épica 0, revisión de la entrega 1, replanificación y spec 1.1.1
+
+**Qué se hizo:**
+- **Cierre de la épica 0** (pull request #82): estado de BMAD, Issues y Project cerrados, y su entrada en este registro.
+- **Revisión de la entrega 1** (pull request #84): Claude Code leyó la revisión de LIDR y propuso los ajustes. Con `bmad-correct-course` se adelantó la épica 3 a la 2, se unificó el orden de recorte en el PRD, el README y `CLAUDE.md`, se renombró el porcentaje de llamadas retenidas y el ticket del alta de servidor se partió en dos: gateway (#5) y bff (#83).
+- **Replanificación con las fechas finales de LIDR** (pull request #85): código funcional el 22 de enero y entrega final el 11 de febrero de 2027. Se aplicaron los pasos 3 a 5 del recorte (Storybook sin una historia por estado, la historia 5 en lista plana y la 2.2 fuera), y las historias 1.3, 3.6 y 3.7 pasaron al final de la cola de su épica (`sprint-change-proposal-2026-12-25.md`).
+- **Historia 1.1, spec 1 de 3: BD y gateway** (`bmad-build` con TDD, mismo ciclo que en la épica 0). Incluyó la migración V003 con `servers` y `tools`, la clasificación de herramientas en `Holdpoint.Domain` y `Holdpoint.Gateway` con `POST /internal/servers`: clave de servicio, alta atómica, credencial cifrada con AES-GCM y errores ProblemDetails. La gateway se publica solo en `127.0.0.1`.
+- **Motivo 8 (`unsupported_version`):** la sonda dejó de fijar la versión de MCP, que el SDK rechazaba como «no MCP», y ahora un servidor MCP sin versión común da su propio motivo, documentado en `docs/api.md`, el OpenAPI objetivo y `EXPERIENCE.md`.
+- **Dos ramas del arnés con su pull request:** YamlDotNet 18.1.2, por una vulnerabilidad de severidad alta (#87), y todo lo público de `src/` documentado con comentarios XML y TSDoc, exigido al compilar con CS1591 como error y en el lint del panel (#88).
+
+**Herramienta y modelos:** Claude Code (CLI) desde VS Code, con `gh`, Docker Desktop, `dotnet` y Node 24. Las skills fueron `bmad-correct-course`, `bmad-build` y `/registro-ia`. La sesión principal usó Claude Opus 5.5 en las tres sesiones (455 respuestas). Hubo 12 subagentes en la spec 1.1.1:
+  - Claude Opus 5.5 (112 respuestas): las dos rondas de revisión con cuatro capas y la compilación del contexto de la épica 1.
+  - Claude Sonnet 5.5 (173 respuestas): el autor de pruebas, el implementador y la documentación del código público.
+
+**Prompts clave:**
+
+1. «sí, adelanta la épica 3 y haz los ajustes de documentación» → `bmad-correct-course` con la nueva secuencia de épicas y los ajustes de la revisión de LIDR.
+2. «he añadido en `entregas` un pdf con las nuevas fechas de entrega. TEnemos que revisar el plaining y las fechas. es posible que sea necesario hacer algún recorte» → la propuesta de cambio de sprint del 25 de diciembre, con los pasos 3 a 5 del recorte aplicados.
+3. «sí, pártela por tickets: BD y gateway, bff, panel» → la historia 1.1 en tres specs.
+4. «no podemos distinguir entre un NO servidor MCP y uno de distintaversion?» → la versión de MCP sin fijar y el motivo 8 (`unsupported_version`).
+5. «hay que docuentar, en la forma estandar del lenguaje, todas los métodos, funcciones y elementos públicos del código. Además introduce comentario en el código en aquellas partes que sean complicadas de entender» → comentarios XML y TSDoc en todo lo público, exigidos al compilar.
+
+**Criterio humano:**
+
+- **Épica 3 antes que la 2:** por riesgo. La aprobación en tiempo real tiene más riesgo técnico (Redis, espera bloqueante, tiempo real) y conviene afrontarla pronto.
+- **La 1.1 en tres specs:** el mismo criterio que en la 0.5. Cada capa se cierra con su contrato antes de construir la siguiente encima, y las specs tienen un tamaño manejable para el ciclo TDD.
+- **Motivo 8:** decir «no es MCP» a un servidor MCP de otra versión engaña a quien lo da de alta, que tiene que saber qué arreglar. Además, fijar una versión dejaba fuera servidores MCP válidos, así que había que negociarla.
+- **Documentar todo lo público:** el código lo genera la IA y lo revisa una persona. Documentarlo en la forma estándar del lenguaje permite leerlo y mantenerlo.
+- **Humos en todas las pull requests:** Francisco preguntó si hacía falta pasarlos sea cual sea el código tocado. Se mantuvieron: «Humo (Linux)» es un check requerido, casi todo afecta a algún humo, y una lista de exclusiones se desincronizaría en silencio.
+- **Pruebas congeladas:** el bucle de reintento del humo de AC-1 y los dos servidores falsos se corrigieron con su visto bueno.
+
+**Commits:** `133e95a` cierre de la épica 0; `d836678` ajustes de la revisión de la entrega 1; `6f447c0` replanificación con las fechas finales; `4f51092` tablas de servidores y alta en la gateway; `0f1a680` negociación de la versión de MCP y motivo 8; `bba0192` YamlDotNet 18.1.2; `aa26455` documentación del código público; merges de las pull requests #82, #84, #85, #86, #87 y #88.
+
+---
+
+### 2026-12-25 y 26 · Historia 1.1, spec 2 de 3: el bff
+
+**Qué se hizo:**
+- **El alta y la lista de servidores en el bff** (`bmad-build` con TDD, ticket #83):
+  - `POST /api/servers` valida el cuerpo y pide el alta a la gateway con la clave de servicio y un plazo de 30 s. Traduce sus 422 y 409 (motivos 1 a 8) y devuelve 201 con las herramientas activas, sin la credencial.
+  - `GET /api/servers` lista los servidores con sus herramientas.
+  - Los dos exigen el rol Admin y tienen su contrato en el OpenAPI generado.
+  - `Domain.ProposedPolicy` se adelantó desde la historia 1.2.
+- **El ciclo TDD:**
+  - El autor de pruebas aislado escribió las pruebas, y el orquestador comprobó que fallaban antes de guardar sus hashes.
+  - Una auditoría de la matriz de entradas y salidas encontró dos filas sin prueba, que el mismo autor cubrió.
+  - La revisión con cuatro capas dio cinco correcciones, cada una con su prueba en rojo antes de arreglarla.
+- **Norma de idioma nueva:** el código y toda salida del sistema van en inglés (logs, estados, ProblemDetails, excepciones, textos del OpenAPI y textos para el agente por MCP). Los comentarios y la documentación van en español, y la interfaz, en el idioma elegido. Se aplicó al bff y a la gateway, también a lo de historias anteriores. Los textos del OpenAPI salen de atributos en inglés. Después pasó a `CLAUDE.md` y a las normas fijas de `bmad-build` para todo el proyecto (pull request #89).
+- **Un fallo de memoria que tumbó WSL:**
+  - El implementador hizo que el controlador implementara un filtro de MVC. Sus métodos públicos pasaron a ser acciones, y ApiExplorer entró en una recursión que agotaba la memoria al generar el OpenAPI.
+  - Se localizó ejecutando cada proyecto de pruebas con un límite de memoria (`systemd-run`), y el filtro pasó a su propio atributo.
+- **Verificación final** proyecto a proyecto: 121 de 121 pruebas, todos los humos en verde y los hashes de las pruebas congeladas intactos.
+
+**Herramienta y modelos:** Claude Code (CLI) desde VS Code, con `gh`, Docker Desktop, `dotnet` y `systemd-run`. Las skills fueron `bmad-build` y `/registro-ia`. La sesión principal usó Claude Opus 5.5 (366 respuestas). Hubo 6 subagentes:
+  - Claude Opus 5.5 (53 respuestas): la revisión ciega, la de casos límite y la de huecos de verificación.
+  - Claude Sonnet 5.5 y 5.6 (126 y 16 respuestas): el autor de pruebas, el implementador y la revisión de secretos.
+
+**Prompts clave:**
+
+1. «Continúa Holdpoint con la historia 1.1 «Registrar un servidor» (Issue #3), spec 2 de 3: el bff (ticket #83). […] Usa bmad-build con la ruta completa y TDD. […] Comprueba tú lo que digan los subagentes: el autor de pruebas ha llegado a dar por ejecutadas pruebas que no ejecutó.» → la spec 1.1.2 con sus criterios, el ciclo TDD y la verificación por el orquestador.
+2. «Mantenla entera y adelanta ProposedPolicy a esta spec» → la spec sin partir y `ProposedPolicy` en el dominio.
+3. «todos los mensajes de log, estados, descriptciones del API, todas las salidas del sistema van en ingles. En castellano van los cometnarios y la documentacion par ael desarrollador y el usuario. Los textes de interface en el idioma seleccionado» → la norma de idioma, aplicada al bff y a la gateway.
+4. «sí, termina tú los arreglos proyecto a proyecto» → el orquestador terminó las correcciones ejecutando cada proyecto de pruebas por separado, con un límite de memoria, y así localizó el fallo de ApiExplorer.
+5. «las normas de idiomas valen para todo el proyecto no solo la epica 1» → la norma en `CLAUDE.md` y en `bmad-build` (pull request #89).
+
+**Criterio humano:**
+
+- **Spec entera y `ProposedPolicy` adelantada:** era una sola capa, y partirla habría duplicado el ciclo TDD y la revisión sin ganar nada. `ProposedPolicy` es pequeño, y la 1.1 ya lo necesitaba para la política inicial de las herramientas.
+- **Salidas del sistema en inglés, en todo el proyecto:** es el estándar del sector. Las salidas se consumen en herramientas y logs y las leen los agentes, y la documentación, que es para personas, va en español.
+- **Una prueba congelada corregida con su visto bueno:** una prueba de la revisión daba por hecho que el YAML devolvía un booleano, y YamlDotNet devuelve el texto `"true"`. Lo corrigió el autor de pruebas y se rehízo su hash.
+- **Vigilar a los subagentes:** siguiendo su norma, el orquestador volvió a ejecutar en persona cada suite que daban por ejecutada.
+
+**Commits:** `2e4d2dc` alta y lista de servidores en el bff; `199beaa` contexto de la épica 1 con `ProposedPolicy` y el idioma; `056bb20` norma de idioma para todo el proyecto; `0165396` merge de la pull request #89.
 
 ---
 
