@@ -1,0 +1,24 @@
+.dialog {
+  padding: var(--espacio-4) var(--espacio-5);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.dialog::backdrop {
+  background: var(--codigo-fondo);
+  opacity: 0.7;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tam-titulo-pantalla);
+  line-height: var(--altura-linea-titulo);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+}

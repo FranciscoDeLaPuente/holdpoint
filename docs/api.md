@@ -16,7 +16,7 @@ Convenciones:
 - Errores con `ProblemDetails` (RFC 9457): `{ type, title, status, detail, code, codeDesc }`, más `reason` y `reasonDesc` en los fallos de conexión. `code` y `reason` son números y `codeDesc` y `reasonDesc` su texto declarado ([Códigos de error](#códigos-de-error)). El panel traduce por el número; `detail` es solo para diagnóstico.
 
   ```json
-  { "type": "about:blank", "title": "No se pudo conectar con el servidor", "status": 422,
+  { "type": "about:blank", "title": "Could not connect to the server", "status": 422,
     "code": 2, "codeDesc": "server_unreachable", "reason": 1, "reasonDesc": "timeout",
     "detail": "Timeout after 10 s connecting to http://sample-server:8080/mcp" }
   ```
@@ -193,7 +193,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 21 | `ServerHttpError` | `server_http_error` | MCP | Al agente: el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código (AD-17) |
 | 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial. Sin `reason` |
 
-**`ConnectionFailureReason`.** Acompaña a `server_unreachable` y `not_an_mcp_server`.
+**`ConnectionFailureReason`.** Acompaña a `server_unreachable` (`code` 2) con los motivos 1 a 5, 7 y 8, y a `not_an_mcp_server` (`code` 3) con el motivo 6.
 
 | `reason` | Nombre en `Domain` | `reasonDesc` | Cuándo lo pone la gateway |
 | --- | --- | --- | --- |
@@ -202,8 +202,9 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 3 | `DnsFailure` | `dns_failure` | El nombre no resuelve |
 | 4 | `TlsFailure` | `tls_failure` | Falla el certificado o el TLS |
 | 5 | `HttpError` | `http_error` | Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan `server_credential_rejected` |
-| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `initialize` o el JSON-RPC no es válido |
+| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `server/discover` o `initialize`, o el JSON-RPC no es válido |
 | 7 | `Other` | `other` | Cualquier otro fallo no previsto; el detalle va en `detail` y en el log |
+| 8 | `UnsupportedVersion` | `unsupported_version` | Habla MCP, pero no hay ninguna versión del protocolo común con la gateway |
 
 ## Tiempo real
 

@@ -1,0 +1,13 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tam-titulo-pantalla);
+  line-height: var(--altura-linea-titulo);
+}

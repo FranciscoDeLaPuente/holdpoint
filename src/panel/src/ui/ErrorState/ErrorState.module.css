@@ -1,0 +1,14 @@
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--no-encaja);
+  border-radius: var(--radio-md);
+  box-shadow: inset var(--barra-error-grosor) 0 var(--no-encaja);
+  background: var(--no-encaja-fondo);
+  color: var(--no-encaja);
+  font-weight: var(--peso-medio);
+}

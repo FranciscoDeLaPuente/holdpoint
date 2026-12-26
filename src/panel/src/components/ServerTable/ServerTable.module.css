@@ -1,0 +1,41 @@
+.table {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  /* Con `collapse` no se redondea el borde; `overflow` recorta las celdas a las esquinas. */
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--superficie);
+}
+
+.table th {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto-tenue);
+  font-size: var(--tam-meta);
+  font-weight: var(--peso-normal);
+  text-align: left;
+}
+
+.table td {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-bottom: 1px solid var(--borde);
+  vertical-align: top;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.link {
+  color: var(--acento);
+  font-family: var(--fuente-mono);
+  font-weight: var(--peso-medio);
+  overflow-wrap: anywhere;
+}
+
+.url {
+  font-family: var(--fuente-mono);
+  overflow-wrap: anywhere;
+}

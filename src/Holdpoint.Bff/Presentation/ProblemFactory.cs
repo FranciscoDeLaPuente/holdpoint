@@ -41,12 +41,43 @@ public static class ProblemFactory
     /// <param name="detail">Qué falla en la petición.</param>
     /// <returns>El resultado 400.</returns>
     public static ObjectResult InvalidRequest(string detail) =>
-        Result(StatusCodes.Status400BadRequest, ErrorCode.InvalidRequest, "Petición no válida", detail);
+        Result(StatusCodes.Status400BadRequest, ErrorCode.InvalidRequest, "Invalid request", detail);
+
+    /// <summary>Error de la gateway traducido: mismo estado, <c>code</c>/<c>codeDesc</c> y, si lo trae, <c>reason</c>/<c>reasonDesc</c>.</summary>
+    /// <param name="status">Código de estado HTTP (409 o 422).</param>
+    /// <param name="code">Código de error.</param>
+    /// <param name="reason">Motivo del fallo de conexión, si lo hay.</param>
+    /// <returns>El resultado con el estado indicado.</returns>
+    public static ObjectResult FromGateway(int status, ErrorCode code, ConnectionFailureReason? reason)
+    {
+        var problem = Create(status, code, GatewayTitle(code));
+        if (reason is { } r)
+        {
+            problem.Extensions["reason"] = (int)r;
+            problem.Extensions["reasonDesc"] = Snake(r.ToString());
+        }
+        return new ObjectResult(problem) { StatusCode = status, ContentTypes = { ContentType } };
+    }
+
+    /// <summary>Error 503 <c>gateway_unavailable</c>: no se llegó a la gateway y no se ha guardado nada.</summary>
+    /// <returns>El resultado 503.</returns>
+    public static ObjectResult GatewayUnavailable() =>
+        Result(StatusCodes.Status503ServiceUnavailable, ErrorCode.GatewayUnavailable, "The gateway is unavailable");
+
+    private static string GatewayTitle(ErrorCode code) => code switch
+    {
+        ErrorCode.ServerUnreachable => "Could not connect to the server",
+        ErrorCode.NotAnMcpServer => "The server does not speak MCP",
+        ErrorCode.ServerCredentialRejected => "The server did not accept the credential",
+        ErrorCode.ServerNameTaken => "A server with that name already exists",
+        ErrorCode.ToolConflict => "A tool repeats a name already offered or reserved",
+        _ => "Gateway error",
+    };
 
     /// <summary>Error 401 <c>invalid_credentials</c>.</summary>
     /// <returns>El resultado 401.</returns>
     public static ObjectResult InvalidCredentials() =>
-        Result(StatusCodes.Status401Unauthorized, ErrorCode.InvalidCredentials, "Usuario o contraseña incorrectos");
+        Result(StatusCodes.Status401Unauthorized, ErrorCode.InvalidCredentials, "Incorrect username or password");
 
     /// <summary>Respuesta directa para los eventos de la cookie, donde no hay controlador.</summary>
     /// <param name="context">Contexto HTTP donde se escribe la respuesta.</param>
@@ -63,9 +94,11 @@ public static class ProblemFactory
     /// <summary>Nombre del miembro en snake_case: <c>InvalidCredentials</c> pasa a <c>invalid_credentials</c>.</summary>
     /// <param name="code">Código de error.</param>
     /// <returns>El texto declarado del código (<c>codeDesc</c>).</returns>
-    public static string CodeDesc(ErrorCode code)
+    public static string CodeDesc(ErrorCode code) => Snake(code.ToString());
+
+    /// <summary>Convierte un nombre de miembro a snake_case.</summary>
+    private static string Snake(string name)
     {
-        var name = code.ToString();
         var sb = new StringBuilder(name.Length + 4);
         for (var i = 0; i < name.Length; i++)
         {

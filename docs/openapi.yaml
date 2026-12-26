@@ -1,13 +1,14 @@
 openapi: '3.1.1'
 info:
-  title: 'Holdpoint, API REST del panel'
+  title: 'Holdpoint, panel REST API'
   version: 1.0.0
 paths:
   /api/auth/login:
     post:
       tags:
         - Auth
-      summary: Inicia sesión con usuario y contraseña y deja la cookie del panel.
+      summary: Signs in
+      description: Signs in with username and password and sets the panel cookie.
       responses:
         '200':
           description: OK
@@ -31,7 +32,8 @@ paths:
     post:
       tags:
         - Auth
-      summary: 'Cierra la sesión: revoca su identificador, para que la cookie ya no valga aunque se reenvíe, y la borra.'
+      summary: Signs out
+      description: 'Revokes the session id so the cookie stops working even if it is replayed, and deletes it.'
       responses:
         '204':
           description: No Content
@@ -47,7 +49,8 @@ paths:
     get:
       tags:
         - Auth
-      summary: Devuelve el usuario de la sesión actual.
+      summary: Current user
+      description: Returns the user of the current session.
       responses:
         '200':
           description: OK
@@ -63,8 +66,115 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - panelCookie: [ ]
+  /api/servers:
+    post:
+      tags:
+        - Servers
+      summary: Registers an MCP server
+      description: 'Admin only. The bff forwards the registration to the gateway, which connects to the server, reads its tools and saves everything atomically. The credential is never returned: only hasCredential.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterServerRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Server'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
+    get:
+      tags:
+        - Servers
+      summary: Lists the registered servers
+      description: 'Admin only. Servers ordered by name, with the number of their active tools.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServerSummary'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
 components:
   schemas:
+    Classification:
+      enum:
+        - 1
+        - 2
+        - 3
+        - 4
+      type: integer
+      description: Effective classification.
+      x-enum-varnames:
+        - ReadOnly
+        - Normal
+        - Destructive
+        - Unannotated
+    ClassificationSource:
+      enum:
+        - 1
+        - 2
+      type: integer
+      description: Origin of the classification.
+      x-enum-varnames:
+        - Derived
+        - Manual
     ConnectionFailureReason:
       enum:
         - 1
@@ -74,8 +184,9 @@ components:
         - 5
         - 6
         - 7
+        - 8
       type: integer
-      description: Motivo del fallo de conexión con un servidor. Acompaña a `server_unreachable` y `not_an_mcp_server`. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.
+      description: Reason a connection to a server failed. Accompanies server_unreachable and not_an_mcp_server. The number is what travels and is stored (AD-9) and never changes meaning.
       x-enum-varnames:
         - Timeout
         - ConnectionRefused
@@ -84,6 +195,7 @@ components:
         - HttpError
         - Protocol
         - Other
+        - UnsupportedVersion
     ErrorCode:
       enum:
         - 1
@@ -109,7 +221,7 @@ components:
         - 21
         - 22
       type: integer
-      description: 'Código de error estable (`code`) con su texto declarado (`codeDesc`). Del 1 al 13, el 19, el 20 y el 22, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.'
+      description: Stable error code (code) with its declared text (codeDesc). The number is what travels and is stored (AD-9) and never changes meaning.
       x-enum-varnames:
         - InvalidCredentials
         - ServerUnreachable
@@ -133,6 +245,26 @@ components:
         - GatewayUnavailable
         - ServerHttpError
         - ServerCredentialRejected
+    Policy:
+      enum:
+        - 1
+        - 2
+        - 3
+      type: integer
+      description: Effective policy.
+      x-enum-varnames:
+        - Allow
+        - Block
+        - RequireApproval
+    PolicySource:
+      enum:
+        - 1
+        - 2
+      type: integer
+      description: Origin of the policy.
+      x-enum-varnames:
+        - Proposed
+        - Manual
     ProblemDetails:
       required:
         - type
@@ -165,17 +297,132 @@ components:
           $ref: '#/components/schemas/ConnectionFailureReason'
         reasonDesc:
           type: string
+    RegisterServerRequest:
+      required:
+        - name
+        - url
+        - credential
+      type: object
+      properties:
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+          description: Server name. Unique ignoring case and accents.
+        url:
+          maxLength: 2048
+          type: string
+          description: HTTP URL of the server MCP endpoint.
+        credential:
+          maxLength: 4096
+          minLength: 1
+          type: string
+          description: 'Server credential. Only the gateway stores it, encrypted; it is never returned.'
+      description: Body of POST /api/servers (FR-3).
     Role:
       enum:
         - 1
         - 2
         - 3
       type: integer
-      description: 'Rol de un usuario del panel (FR-2). Uso: `roles` en la API; los usuarios vienen de la configuración. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.'
+      description: Role of a panel user (FR-2). The number is what travels and is stored (AD-9) and never changes meaning.
       x-enum-varnames:
         - Admin
         - Approver
         - Auditor
+    Server:
+      required:
+        - id
+        - name
+        - url
+        - hasCredential
+        - toolsReadAt
+        - tools
+      type: object
+      properties:
+        id:
+          type: string
+          description: Server id.
+          format: uuid
+        name:
+          type: string
+          description: Server name.
+        url:
+          type: string
+          description: URL of the MCP endpoint.
+        hasCredential:
+          type: boolean
+          description: 'Always true: registration requires a credential. The credential itself is never returned.'
+        toolsReadAt:
+          type: string
+          description: Last time the tools were read.
+          format: date-time
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tool'
+          description: Active tools only.
+      description: 'A registered server with its active tools. It never carries the credential, only whether it has one.'
+    ServerSummary:
+      required:
+        - id
+        - name
+        - url
+        - toolCount
+        - toolsReadAt
+      type: object
+      properties:
+        id:
+          type: string
+          description: Server id.
+          format: uuid
+        name:
+          type: string
+          description: Server name.
+        url:
+          type: string
+          description: URL of the MCP endpoint.
+        toolCount:
+          type: integer
+          description: Number of active tools.
+          format: int32
+        toolsReadAt:
+          type: string
+          description: Last time the tools were read.
+          format: date-time
+      description: An item of the server list.
+    Tool:
+      required:
+        - id
+        - name
+        - description
+        - classification
+        - classificationSource
+        - policy
+        - policySource
+      type: object
+      properties:
+        id:
+          type: string
+          description: Tool id.
+          format: uuid
+        name:
+          type: string
+          description: Exact MCP tool name.
+        description:
+          type:
+            - 'null'
+            - string
+          description: 'Description declared by the server, if any.'
+        classification:
+          $ref: '#/components/schemas/Classification'
+        classificationSource:
+          $ref: '#/components/schemas/ClassificationSource'
+        policy:
+          $ref: '#/components/schemas/Policy'
+        policySource:
+          $ref: '#/components/schemas/PolicySource'
+      description: An active tool of a server with its classification and effective policy.
     UserResponse:
       required:
         - username
@@ -185,21 +432,22 @@ components:
       properties:
         username:
           type: string
-          description: Nombre de usuario.
+          description: User name.
         displayName:
           type: string
-          description: Nombre para mostrar en el panel.
+          description: Name shown in the panel.
         roles:
           type: array
           items:
             $ref: '#/components/schemas/Role'
-          description: 'Roles del usuario, sin repetidos y en orden.'
-      description: Respuesta de login y de GET /api/auth/me. Los roles viajan como números de Role.
+          description: 'Roles of the user, without duplicates and in order.'
+      description: Response of login and of GET /api/auth/me. Roles travel as Role numbers.
   securitySchemes:
     panelCookie:
       type: apiKey
-      description: Cookie de sesión del panel
+      description: Panel session cookie
       name: hp_session
       in: cookie
 tags:
   - name: Auth
+  - name: Servers

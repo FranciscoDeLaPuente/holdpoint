@@ -25,6 +25,8 @@ public sealed class AuthController(
     /// <returns>200 con el usuario; 400 si falta algún campo; 401 si las credenciales no valen.</returns>
     [AllowAnonymous]
     [HttpPost("login")]
+    [EndpointSummary("Signs in")]
+    [EndpointDescription("Signs in with username and password and sets the panel cookie.")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ProblemFactory.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
@@ -33,7 +35,7 @@ public sealed class AuthController(
         var request = await ReadBodyAsync();
         if (request is not { Username: { Length: > 0 } username, Password: { Length: > 0 } password })
         {
-            return ProblemFactory.InvalidRequest("Hacen falta username y password.");
+            return ProblemFactory.InvalidRequest("username and password are required.");
         }
 
         var user = users.Authenticate(username, password);
@@ -51,6 +53,8 @@ public sealed class AuthController(
     /// <returns>204 sin contenido; 401 si no hay sesión.</returns>
     [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpPost("logout")]
+    [EndpointSummary("Signs out")]
+    [EndpointDescription("Revokes the session id so the cookie stops working even if it is replayed, and deletes it.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
     public async Task<IActionResult> Logout()
@@ -69,6 +73,8 @@ public sealed class AuthController(
     /// <returns>200 con el usuario; 401 si no hay sesión.</returns>
     [RequireRoles(Role.Admin, Role.Approver, Role.Auditor)]
     [HttpGet("me")]
+    [EndpointSummary("Current user")]
+    [EndpointDescription("Returns the user of the current session.")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
     public IActionResult Me() => Ok(UserTransformer.ToResponse(User));

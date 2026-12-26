@@ -100,6 +100,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 5 | `http_error` | «el servidor respondió con un error HTTP» |
 | 6 | `protocol` | «la respuesta no sigue el protocolo MCP» |
 | 7 | `other` | «error inesperado» |
+| 8 | `unsupported_version` | «no hay una versión de MCP común» |
 
 ## Component Patterns
 
@@ -165,6 +166,8 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | Porcentaje de retenidas sin llamadas | Sesiones, Sesión | «0 %» y «0 de 0 llamadas retenidas». El porcentaje se redondea a entero. |
 | Guardado | Ajustes | Tras «Guardar», «✔ Guardado» junto al botón unos segundos. |
 | Cancelar el alta | Alta de servidor | «Cancelar» vuelve a Servidores sin guardar nada. |
+| Salir mientras conecta | Alta de servidor | Al pulsar «Cancelar» o ir a otra pantalla, un diálogo: «¿Salir del alta?», «Se interrumpirá el intento de conexión con el servidor.», con «Seguir esperando» (con el foco; `Esc` hace lo mismo) e «Interrumpir y salir». Si llega la respuesta, se cierra solo. «Salir» de la navegación no pregunta. |
+| Campo demasiado largo | Alta de servidor | «Máximo {n} caracteres.» bajo el campo, y «Registrar» desactivado. |
 | Avisos del navegador | Bandeja | «Activar avisos» solo aparece mientras el navegador no tiene permiso de notificaciones (ni concedido ni denegado). |
 | Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol. |
 
@@ -172,7 +175,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 
 - **Aprobar:** un clic, sin confirmación.
 - **Rechazar:** abre en la petición «Motivo del rechazo (opcional)», de 500 caracteres como máximo, con «Confirmar rechazo» y «Cancelar»; `Intro` confirma y `Esc` cancela. Sin motivo, el agente recibe el genérico (FR-14).
-- **Aprobar para toda la sesión:** solo en las peticiones con objetivo. Confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). No hay diálogos en el MVP.
+- **Aprobar para toda la sesión:** solo en las peticiones con objetivo. Confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). En la Bandeja no hay diálogos; el único del MVP es el de [salir del alta mientras conecta](#state-patterns).
 - **Sin deshacer:** una decisión es definitiva.
 - **Teclado:** todo se hace con el teclado, con el orden de tabulación de la lectura. Sin atajos propios.
 
@@ -249,7 +252,7 @@ Lo que un rol no puede usar no se muestra; nada se desactiva por rol (FR-2). La 
 | Ajustes | Visible, editable | Oculto | Oculto |
 | Sesiones y Sesión | Oculto | Solo lectura | Solo lectura |
 
-Solo se desactiva por estado: «Registrar» mientras conecta o con campos vacíos, y las acciones de una petición mientras se envía la decisión.
+Solo se desactiva por estado: «Registrar» mientras conecta o con campos vacíos o demasiado largos, y las acciones de una petición mientras se envía la decisión.
 
 ## Preguntas abiertas
 

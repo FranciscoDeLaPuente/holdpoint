@@ -345,7 +345,7 @@ Plano, sin sombras. La jerarquía la dan el borde, el cambio de superficie (`fon
 
 ## Shapes
 
-Esquinas pequeñas, de herramienta: `{rounded.xs}` para veredicto y etiqueta de política, `{rounded.sm}` para botones, campos y bloques de código, `{rounded.md}` para peticiones y tablas. `{rounded.full}` solo en la insignia del contador. No hay diálogos.
+Esquinas pequeñas, de herramienta: `{rounded.xs}` para veredicto y etiqueta de política, `{rounded.sm}` para botones, campos y bloques de código, `{rounded.md}` para peticiones y tablas. `{rounded.full}` solo en la insignia del contador. El único diálogo es el de salir del alta mientras conecta.
 
 ## Components
 
@@ -364,6 +364,7 @@ Anatomía visual; el comportamiento está en [EXPERIENCE.md](EXPERIENCE.md#compo
 - **Indicador de conexión:** «● En vivo» (`indicador-en-vivo`) o «● Reconectando» (`indicador-reconectando`). La banda «Sin conexión en tiempo real» usa `{colors.no-disponible-fondo}`.
 - **Estado de la llamada retenida:** icono y texto con los tokens `estado-*`.
 - **Foco** (`foco`): contorno de 2 px en acento con 2 px de separación, también visible sobre el botón principal.
+- **Diálogo de confirmación** (Alta de servidor): `superficie`, `borde` y `{rounded.md}`, sin sombra; el fondo se cubre con `codigo-fondo`. «Seguir esperando» es `boton-principal`, e «Interrumpir y salir», `boton-peligro`.
 - **Tablas** (Servidores, Servidor, Sesiones) y **filas esqueleto**: `superficie`, separadores en `borde`, cabecera en `meta` y `texto-tenue`.
 
 ## Do's and Don'ts

@@ -1,0 +1,5 @@
+.title {
+  margin: 0 0 var(--espacio-3);
+  font-size: var(--tam-titulo-pantalla);
+  line-height: var(--altura-linea-titulo);
+}
