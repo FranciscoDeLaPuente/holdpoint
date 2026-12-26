@@ -37,7 +37,7 @@ public sealed class UserStore
                 || string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(rolesText))
             {
                 throw new InvalidOperationException(
-                    $"El usuario HP_USERS__{section.Key} está incompleto: hacen falta NAME, DISPLAY_NAME, PASSWORD y ROLES.");
+                    $"User HP_USERS__{section.Key} is incomplete: NAME, DISPLAY_NAME, PASSWORD and ROLES are required.");
             }
 
             var roles = rolesText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -47,11 +47,11 @@ public sealed class UserStore
                 .ToList();
             if (roles.Count == 0)
             {
-                throw new InvalidOperationException($"El usuario HP_USERS__{section.Key} no tiene roles.");
+                throw new InvalidOperationException($"User HP_USERS__{section.Key} has no roles.");
             }
             if (!_users.TryAdd(name, new ConfiguredUser(name, displayName, Hasher.HashPassword(name, password), roles)))
             {
-                throw new InvalidOperationException($"El usuario «{name}» está repetido en HP_USERS.");
+                throw new InvalidOperationException($"User '{name}' is repeated in HP_USERS.");
             }
         }
     }
@@ -63,7 +63,7 @@ public sealed class UserStore
         {
             return role;
         }
-        throw new InvalidOperationException($"Rol desconocido «{text}» en HP_USERS__{index}__ROLES.");
+        throw new InvalidOperationException($"Unknown role '{text}' in HP_USERS__{index}__ROLES.");
     }
 
     /// <summary>Busca un usuario por su nombre, distinguiendo mayúsculas.</summary>

@@ -16,7 +16,7 @@ Convenciones:
 - Errores con `ProblemDetails` (RFC 9457): `{ type, title, status, detail, code, codeDesc }`, más `reason` y `reasonDesc` en los fallos de conexión. `code` y `reason` son números y `codeDesc` y `reasonDesc` su texto declarado ([Códigos de error](#códigos-de-error)). El panel traduce por el número; `detail` es solo para diagnóstico.
 
   ```json
-  { "type": "about:blank", "title": "No se pudo conectar con el servidor", "status": 422,
+  { "type": "about:blank", "title": "Could not connect to the server", "status": 422,
     "code": 2, "codeDesc": "server_unreachable", "reason": 1, "reasonDesc": "timeout",
     "detail": "Timeout after 10 s connecting to http://sample-server:8080/mcp" }
   ```

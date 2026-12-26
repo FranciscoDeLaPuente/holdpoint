@@ -27,14 +27,14 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Timeout, "Plazo agotado");
+            throw new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Timeout, "Timed out");
         }
         catch (Exception e) when (e is not ProbeException and not OperationCanceledException)
         {
             // Una cancelación por el plazo propio puede llegar envuelta en otra excepción.
             if (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                throw new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Timeout, "Plazo agotado", e);
+                throw new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Timeout, "Timed out", e);
             }
             throw Translate(e);
         }
@@ -93,12 +93,12 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
             if (inner is HttpRequestException { StatusCode: { } status })
             {
                 return status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                    ? new ProbeException(ErrorCode.ServerCredentialRejected, null, "Credencial rechazada", e)
-                    : new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.HttpError, "Respuesta HTTP no válida", e);
+                    ? new ProbeException(ErrorCode.ServerCredentialRejected, null, "Credential rejected", e)
+                    : new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.HttpError, "Invalid HTTP response", e);
             }
             if (inner is AuthenticationException)
             {
-                return new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.TlsFailure, "Fallo de TLS", e);
+                return new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.TlsFailure, "TLS failure", e);
             }
             if (inner is SocketException socket)
             {
@@ -108,20 +108,20 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
                     SocketError.ConnectionRefused => ConnectionFailureReason.ConnectionRefused,
                     _ => ConnectionFailureReason.Other,
                 };
-                return new ProbeException(ErrorCode.ServerUnreachable, reason, "No se pudo conectar", e);
+                return new ProbeException(ErrorCode.ServerUnreachable, reason, "Could not connect", e);
             }
         }
         if (FindUnsupportedVersion(e) is { } unsupported)
         {
             // El mensaje del SDK trae las versiones («Expected …, got …») y no contiene datos sensibles.
             return new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.UnsupportedVersion,
-                "No hay una versión de MCP común: " + unsupported.Message, e);
+                "No common MCP version: " + unsupported.Message, e);
         }
         if (e is McpException or JsonException or InvalidOperationException or NotSupportedException)
         {
-            return new ProbeException(ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "El servidor no habla MCP", e);
+            return new ProbeException(ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "The server does not speak MCP", e);
         }
-        logger.LogWarning(e, "Fallo no clasificado al conectar con el servidor MCP");
-        return new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Other, "Fallo al conectar", e);
+        logger.LogWarning(e, "Unclassified failure connecting to the MCP server");
+        return new ProbeException(ErrorCode.ServerUnreachable, ConnectionFailureReason.Other, "Connection failed", e);
     }
 }

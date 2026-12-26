@@ -96,24 +96,24 @@ public sealed class RegistrationService(
     {
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > MaxName)
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "name es obligatorio y admite hasta 100 caracteres");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "name is required and allows up to 100 characters");
         }
         Uri? uri = null;
         if (string.IsNullOrWhiteSpace(request.Url) || request.Url.Length > MaxUrl
             || !Uri.TryCreate(request.Url, UriKind.Absolute, out uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url es obligatoria, absoluta (http o https) y de hasta 2048 caracteres");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url is required, absolute (http or https) and up to 2048 characters");
         }
         if (uri!.UserInfo.Length > 0)
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url no puede llevar usuario ni clave");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url cannot carry a user or password");
         }
         // ASCII imprimible sin espacio (0x21 a 0x7E): vale como valor de una cabecera Bearer.
         if (string.IsNullOrWhiteSpace(request.Credential) || request.Credential.Length > MaxCredential
             || request.Credential.Any(c => c < 0x21 || c > 0x7E))
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "credential es obligatoria, de hasta 4096 caracteres ASCII imprimibles y sin espacios");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "credential is required, up to 4096 printable ASCII characters without spaces");
         }
         return null;
     }

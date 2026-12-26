@@ -30,5 +30,5 @@ public sealed class SqlCatalog
     public string Get(string name) =>
         _queries.TryGetValue(name, out var sql)
             ? sql
-            : throw new KeyNotFoundException($"No existe la consulta «{name}» en db/queries/gateway/.");
+            : throw new KeyNotFoundException($"Query '{name}' does not exist in db/queries/gateway/.");
 }

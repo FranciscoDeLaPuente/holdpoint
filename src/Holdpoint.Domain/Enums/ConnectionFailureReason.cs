@@ -1,6 +1,9 @@
+using System.ComponentModel;
+
 namespace Holdpoint.Domain;
 
 /// <summary>Motivo del fallo de conexión con un servidor. Acompaña a <c>server_unreachable</c> y <c>not_an_mcp_server</c>. El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.</summary>
+[Description("Reason a connection to a server failed. Accompanies server_unreachable and not_an_mcp_server. The number is what travels and is stored (AD-9) and never changes meaning.")]
 public enum ConnectionFailureReason
 {
     /// <summary>No responde dentro del plazo (<c>HP_GATEWAY_CONNECT_TIMEOUT_SECONDS</c>, 10 s).</summary>

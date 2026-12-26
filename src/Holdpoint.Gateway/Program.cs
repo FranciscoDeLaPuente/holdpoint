@@ -21,11 +21,11 @@ var serviceKey = configuration["HP_SERVICE_KEY"];
 var credentialKey = configuration["HP_GATEWAY_CREDENTIAL_KEY"];
 if (string.IsNullOrWhiteSpace(serviceKey))
 {
-    throw new InvalidOperationException("Falta la variable HP_SERVICE_KEY: la gateway no arranca sin clave de servicio.");
+    throw new InvalidOperationException("HP_SERVICE_KEY is missing: the gateway does not start without a service key.");
 }
 if (string.IsNullOrWhiteSpace(credentialKey))
 {
-    throw new InvalidOperationException("Falta la variable HP_GATEWAY_CREDENTIAL_KEY: la gateway no arranca sin clave de cifrado.");
+    throw new InvalidOperationException("HP_GATEWAY_CREDENTIAL_KEY is missing: the gateway does not start without an encryption key.");
 }
 var expectedKey = SHA256.HashData(Encoding.UTF8.GetBytes(serviceKey));
 
@@ -106,7 +106,7 @@ app.MapPost("/internal/servers", async (HttpContext context, RegistrationService
         body = null;
     }
     var result = body is null
-        ? RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "El cuerpo no es un JSON válido")
+        ? RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "The body is not valid JSON")
         : await registration.RegisterAsync(body, context.RequestAborted);
 
     if (result.Id is { } id)
@@ -139,12 +139,12 @@ static IResult Problem(RegisterResult result)
 
 static string Title(ErrorCode code) => code switch
 {
-    ErrorCode.InvalidRequest => "Petición no válida",
-    ErrorCode.ServerNameTaken => "Ya hay un servidor con ese nombre",
-    ErrorCode.ToolConflict => "Conflicto en los nombres de herramienta",
-    ErrorCode.ServerCredentialRejected => "El servidor no aceptó la credencial",
-    ErrorCode.NotAnMcpServer => "El servidor no habla MCP",
-    _ => "No se pudo conectar con el servidor",
+    ErrorCode.InvalidRequest => "Invalid request",
+    ErrorCode.ServerNameTaken => "A server with that name already exists",
+    ErrorCode.ToolConflict => "Tool name conflict",
+    ErrorCode.ServerCredentialRejected => "The server did not accept the credential",
+    ErrorCode.NotAnMcpServer => "The server does not speak MCP",
+    _ => "Could not connect to the server",
 };
 
 // Nombre del miembro en snake_case: ServerNameTaken pasa a server_name_taken.
