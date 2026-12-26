@@ -1,4 +1,4 @@
-import type { FormEvent, Ref } from 'react';
+import { useRef, useState, type FormEvent, type Ref } from 'react';
 import { t } from '../../i18n';
 import { Button } from '../../ui/Button/Button';
 import { ErrorState } from '../../ui/ErrorState/ErrorState';
@@ -7,6 +7,9 @@ import styles from './ServerForm.module.css';
 
 // Longitudes máximas de cada campo (historia 1.1).
 const maxLengths = { name: 100, url: 2048, credential: 4096 };
+
+// La URL empieza por http:// o https://; los espacios de delante los recorta la gateway, que valida el resto.
+const httpUrl = /^\s*https?:\/\//i;
 
 /** Valores del formulario de alta. */
 export type ServerFormValues = { name: string; url: string; credential: string };
@@ -23,8 +26,10 @@ export type ServerFormProps = {
   nameError?: string;
   /** Se llama al cambiar un campo. */
   onChange: (field: keyof ServerFormValues, value: string) => void;
-  /** Se llama al enviar, solo con los tres campos válidos y sin nada en curso. */
+  /** Se llama al enviar, solo con los tres campos válidos (la URL, con http:// o https://) y sin nada en curso. */
   onSubmit: () => void;
+  /** Se llama al rechazar la URL en el envío, para retirar el error de un intento anterior. */
+  onUrlRejected?: () => void;
   /** Se llama con «Cancelar». */
   onCancel: () => void;
   /** Referencia al campo del nombre, para enfocarlo. */
@@ -35,11 +40,15 @@ export type ServerFormProps = {
 
 /**
  * Formulario de alta de servidor (maqueta key-servers.html). No pide datos ni navega.
+ * Al enviar una URL sin http:// ni https:// avisa bajo el campo y no llama a `onSubmit`.
  * @param props - Valores, estado y manejadores.
  * @returns El formulario.
  */
 export function ServerForm(props: ServerFormProps) {
   const { values } = props;
+  const urlRef = useRef<HTMLInputElement>(null);
+  // La URL se rechazó al enviar: el aviso dura hasta que se cambia.
+  const [urlRejected, setUrlRejected] = useState(false);
   const tooLong = (field: keyof ServerFormValues) =>
     values[field].length > maxLengths[field] ? t('serverForm.maxLength', { n: maxLengths[field] }) : undefined;
   const fields = ['name', 'url', 'credential'] as const;
@@ -47,7 +56,14 @@ export function ServerForm(props: ServerFormProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canSubmit) props.onSubmit();
+    if (!canSubmit) return;
+    if (!httpUrl.test(values.url)) {
+      setUrlRejected(true);
+      urlRef.current?.focus();
+      props.onUrlRejected?.();
+      return;
+    }
+    props.onSubmit();
   }
 
   return (
@@ -67,10 +83,14 @@ export function ServerForm(props: ServerFormProps) {
         <div>
           <TextField
             label={t('serverForm.url')}
+            ref={urlRef}
             value={values.url}
-            onChange={(e) => props.onChange('url', e.target.value)}
+            onChange={(e) => {
+              setUrlRejected(false);
+              props.onChange('url', e.target.value);
+            }}
             autoComplete="off"
-            error={tooLong('url')}
+            error={tooLong('url') ?? (urlRejected ? t('serverForm.invalidUrl') : undefined)}
           />
         </div>
         <div>

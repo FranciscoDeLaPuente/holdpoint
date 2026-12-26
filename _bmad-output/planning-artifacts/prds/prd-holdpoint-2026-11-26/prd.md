@@ -365,6 +365,7 @@ El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migra
 - Credenciales por usuario: la política depende de quién pide; puede ahorrar la aprobación de una persona, nunca la revisión del supervisor.
 - Política propuesta configurable: que el administrador cambie qué política corresponde a cada clasificación (por ejemplo, bloquear por defecto las destructivas). En el MVP es una regla fija de FR-7.
 - Gestión completa de servidores: editarlos, cambiar su credencial y darlos de baja.
+- Conservar el nombre y la URL del alta de un servidor si la sesión caduca al registrarlo. En el MVP hay que volver a escribirlos.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
 - Corregir la clasificación de una herramienta (FR-8) y que la política propuesta se recalcule sola. Recortado el 2026-12-25 (§7.4).

@@ -168,6 +168,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | Cancelar el alta | Alta de servidor | «Cancelar» vuelve a Servidores sin guardar nada. |
 | Salir mientras conecta | Alta de servidor | Al pulsar «Cancelar» o ir a otra pantalla, un diálogo: «¿Salir del alta?», «Se interrumpirá el intento de conexión con el servidor.», con «Seguir esperando» (con el foco; `Esc` hace lo mismo) e «Interrumpir y salir». Si llega la respuesta, se cierra solo. «Salir» de la navegación no pregunta. |
 | Campo demasiado largo | Alta de servidor | «Máximo {n} caracteres.» bajo el campo, y «Registrar» desactivado. |
+| URL sin `http://` o `https://` | Alta de servidor | Al pulsar «Registrar», «Escribe una URL que empiece por http:// o https://.» bajo el campo URL, con el foco en él. No se envía nada y la credencial se conserva. El aviso desaparece al cambiar la URL. |
 | Avisos del navegador | Bandeja | «Activar avisos» solo aparece mientras el navegador no tiene permiso de notificaciones (ni concedido ni denegado). |
 | Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol. |
 
