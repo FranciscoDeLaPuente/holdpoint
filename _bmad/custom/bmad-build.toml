@@ -15,6 +15,7 @@ persistent_facts = [
   "En la revisión (step-04), un hallazgo `patch` que exija cambiar una prueba se envía al autor de pruebas, no al implementador. El implementador solo corrige código de producción.",
   "Antes de marcar una tarea `[x]` y antes de cerrar la historia, ejecuta tú la suite completa. Con cualquier prueba en rojo, la tarea no está completa.",
   "Todo método, función, tipo y elemento público se documenta en la forma estándar del lenguaje (comentarios XML en C#, TSDoc en TypeScript), en español, y las partes difíciles de entender llevan comentarios que expliquen el porqué. CS1591 es error de compilación en src/ y ESLint exige TSDoc en lo exportado del panel.",
+  "Idioma: el código va en inglés y también toda salida del sistema (mensajes de log, estados, títulos y `detail` de `ProblemDetails`, mensajes de excepción, textos del OpenAPI y textos que recibe el agente por MCP). Los textos del OpenAPI salen de atributos en inglés (`[EndpointSummary]`, `[EndpointDescription]`, `[Description]`), no de los comentarios XML. En castellano van los comentarios y la documentación para quien desarrolla y para quien usa el producto. Los textos de la interfaz, en el idioma seleccionado (`t()` del panel).",
 ]
 
 implementation_handoff = """
