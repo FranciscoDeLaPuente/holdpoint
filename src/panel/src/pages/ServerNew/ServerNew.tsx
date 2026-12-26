@@ -94,6 +94,7 @@ export function ServerNew() {
         nameError={nameTaken ? errorText(failure.code) : undefined}
         onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
         onSubmit={submit}
+        onUrlRejected={register.reset}
         onCancel={() => void navigate('/servers')}
         nameRef={nameRef}
         credentialRef={credentialRef}

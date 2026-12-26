@@ -29,3 +29,10 @@ export const NameTaken: Story = {
   args: { values: { ...filled, credential: '' }, nameError: t('error.serverNameTaken') },
 };
 export const TooLong: Story = { args: { values: { ...filled, name: 'n'.repeat(101) } } };
+// El aviso solo sale al enviar: la historia envía los dos formularios (claro y oscuro).
+export const InvalidUrl: Story = {
+  args: { values: { ...filled, url: 'tareas.ejemplo.local/mcp' } },
+  play: ({ canvasElement }) => {
+    canvasElement.querySelectorAll('form').forEach((form) => form.requestSubmit());
+  },
+};

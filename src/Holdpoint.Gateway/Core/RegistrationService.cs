@@ -94,16 +94,17 @@ public sealed class RegistrationService(
     /// <summary>Valida la petición ya recortada; devuelve el error, o <see langword="null"/> si es válida.</summary>
     private static RegisterResult? Validate(RegisterRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > MaxName)
+        // PostgreSQL no admite U+0000 en `text`: sin rechazarlo aquí, guardar fallaría con un 500.
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > MaxName || request.Name.Contains('\0'))
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "name is required and allows up to 100 characters");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "name is required, up to 100 characters and without null characters");
         }
         Uri? uri = null;
-        if (string.IsNullOrWhiteSpace(request.Url) || request.Url.Length > MaxUrl
+        if (string.IsNullOrWhiteSpace(request.Url) || request.Url.Length > MaxUrl || request.Url.Contains('\0')
             || !Uri.TryCreate(request.Url, UriKind.Absolute, out uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url is required, absolute (http or https) and up to 2048 characters");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url is required, absolute (http or https), up to 2048 characters and without null characters");
         }
         if (uri!.UserInfo.Length > 0)
         {
