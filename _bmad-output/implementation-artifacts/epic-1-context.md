@@ -19,12 +19,12 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 - **Nombres de herramienta.** Son únicos entre los servidores activos. `declare_goal` (herramienta) y `holdpoint_session` (argumento) están reservados. Un conflicto deja todo sin cambios.
 - **Nombre del servidor.** Es único sin distinguir mayúsculas ni acentos.
 - **Clasificación** a partir de las anotaciones, en este orden: sin `readOnlyHint` ni `destructiveHint` → `Unannotated`; `readOnlyHint: true` → `ReadOnly`; `destructiveHint: false` explícito → `Normal`; el resto → `Destructive`.
-- **Política propuesta:** `ReadOnly` → permitir; `Destructive` → pedir aprobación; `Normal` → permitir; `Unannotated` → pedir aprobación. Se calcula y no se guarda.
+- **Política propuesta:** `ReadOnly` → permitir; `Destructive` → pedir aprobación; `Normal` → permitir; `Unannotated` → pedir aprobación. Se calcula y no se guarda. `Domain.ProposedPolicy` se adelantó a la 1.1 (spec 1.1.2, decisión de Francisco del 2026-12-25), para que `201 Server` devuelva cada herramienta completa; el AC-1 de la 1.2 ya está cubierto.
 - **Política efectiva** = manual ?? propuesta, con su origen (`Proposed` o `Manual`). La clasificación efectiva sigue la misma regla, pero la corrección manual (FR-8) está recortada: `classification_override` existe y queda sin uso.
 - **Relectura (1.3).** Las herramientas nuevas entran sin ajustes. Las ausentes se retiran (`is_active = false`, `retired_at`) y se conservan. Las que reaparecen vuelven con sus ajustes. Las que cambian de anotaciones se reclasifican, respetando `tool_settings`. `tools_read_at` se actualiza en la misma transacción. Si falla, no cambia nada.
 - **Roles.** Todo `/api/servers*` y las pantallas de Servidores exigen el rol de administrador. Sin él, la API responde `403` y Servidores no aparece en la navegación.
 - **Aislamiento.** `/internal/*` de la gateway no responde desde fuera, y sin `X-Holdpoint-Service-Key` responde `401`.
-- **Idioma.** Los textos nuevos del panel van en el fichero de textos (`t()`), y los del agente, en `Domain`.
+- **Idioma** (norma de Francisco del 2026-12-25). Las salidas del sistema van en inglés: logs, títulos y `detail` de `ProblemDetails`, mensajes de excepción y textos del OpenAPI. Estos últimos salen de `[EndpointSummary]`, `[EndpointDescription]` y `[Description]`, no de los comentarios XML. Los comentarios y la documentación van en castellano. Los textos de la interfaz, en el idioma seleccionado (`t()`). Los textos que recibe el agente por MCP también irán en inglés (en `Domain`), con su cambio en el PRD y en `docs/api.md` cuando toque.
 - **Pruebas.** TDD con subagente aislado, una prueba por criterio. Los criterios de compose van como humo en `tests/smoke/`. La integración (repositorios de la gateway y del bff) lleva `Category=Integration` y usa Testcontainers en Linux; en Windows, CI la excluye por su trait.
 
 ## Technical Decisions
@@ -56,6 +56,6 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 
 - La épica se apoya en la 0: `sample-server` (0.4), y el acceso y la navegación por rol (0.5 y 0.6).
 - La 1.1 crea la gateway, `servers`, `tools`, la clasificación en `Domain` y el alta de extremo a extremo.
-- La 1.2 depende de la 1.1: añade `Domain.ProposedPolicy`, `tool_settings` y `GET /api/servers/{id}`.
+- La 1.2 depende de la 1.1: añade `tool_settings`, `GET /api/servers/{id}` y la política efectiva con ajustes. `Domain.ProposedPolicy` ya existe desde la 1.1.
 - La 1.3 depende de la 1.1 y la 1.2, porque respeta `tool_settings`.
 - La épica 3 usa las herramientas registradas y la política propuesta, y la 2 escribe `tool_settings`.
