@@ -20,6 +20,10 @@ export function ServerNew() {
   const [values, setValues] = useState<ServerFormValues>({ name: '', url: '', credential: '' });
   // Cambiarla monta otra confirmación, que se abre encima del alta recién reabierta.
   const [confirmationKey, setConfirmationKey] = useState(0);
+  // Si el último envío llevaba credencial: decide el aviso cuando el servidor responde que la rechaza.
+  const [sentCredential, setSentCredential] = useState(false);
+  // Se borró una credencial enviada y no se ha vuelto a escribir ni a enviar. No la borra `register.reset`.
+  const [credentialErased, setCredentialErased] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const credentialRef = useRef<HTMLInputElement>(null);
   // Se leen en el momento de navegar o de responder, antes de que React vuelva a pintar: por eso son refs.
@@ -29,7 +33,8 @@ export function ServerNew() {
   // La credencial no va como variable de la mutación, para que no quede en la caché; con `gcTime: 0` la mutación
   // (y con ella lo que envió) se descarta al dejar la pantalla.
   const register = useMutation({
-    mutationFn: (controller: AbortController) => api.registerServer(values, controller.signal),
+    mutationFn: (controller: AbortController) =>
+      api.registerServer({ ...values, credential: values.credential || null }, controller.signal),
     networkMode: 'always',
     gcTime: 0,
     onSuccess: ({ id }, controller) => {
@@ -71,7 +76,11 @@ export function ServerNew() {
     if (connecting.current) return;
     connecting.current = true;
     attempt.current = new AbortController();
-    register.mutate(attempt.current);
+    const withCredential = values.credential !== '';
+    setSentCredential(withCredential);
+    setCredentialErased(false);
+    // Aquí y no en las opciones de la mutación: así `withCredential` es el de este envío.
+    register.mutate(attempt.current, { onError: () => setCredentialErased(withCredential) });
   }
 
   // Sustituye la entrada del historial: «Atrás» desde la lista no vuelve a abrir el alta.
@@ -100,9 +109,13 @@ export function ServerNew() {
         <ServerForm
           values={values}
           connecting={register.isPending}
-          error={register.isError && !nameTaken ? errorText(failure?.code, failure?.reason) : undefined}
+          error={register.isError && !nameTaken ? errorText(failure?.code, failure?.reason, sentCredential) : undefined}
           nameError={nameTaken ? errorText(failure.code) : undefined}
-          onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
+          credentialErased={credentialErased}
+          onChange={(field, value) => {
+            if (field === 'credential') setCredentialErased(false);
+            setValues((current) => ({ ...current, [field]: value }));
+          }}
           onSubmit={submit}
           onUrlRejected={register.reset}
           onCancel={close}

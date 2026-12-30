@@ -7,7 +7,7 @@ namespace Holdpoint.Gateway.Core;
 /// <summary>Petición de alta de un servidor.</summary>
 /// <param name="Name">Nombre del servidor.</param>
 /// <param name="Url">URL del servidor MCP.</param>
-/// <param name="Credential">Credencial del servidor (Bearer).</param>
+/// <param name="Credential">Credencial del servidor (Bearer), o <see langword="null"/> si no pide ninguna.</param>
 public sealed record RegisterRequest(string? Name, string? Url, string? Credential);
 
 /// <summary>Resultado del alta: el id si fue bien, o el error (con su motivo si es un fallo de conexión).</summary>
@@ -54,7 +54,7 @@ public sealed class RegistrationService(
         }
         var name = request.Name!;
         var url = request.Url!;
-        var credential = request.Credential!;
+        var credential = request.Credential;
 
         // Se comprueba antes de conectar, para no esperar por un error que ya se conoce.
         if (await repository.ServerNameExistsAsync(name, cancellationToken))
@@ -83,7 +83,7 @@ public sealed class RegistrationService(
             t.Name, t.Description, t.InputSchemaJson, t.AnnotationsJson,
             (short)ToolClassifier.Classify(t.ReadOnlyHint, t.DestructiveHint))).ToList();
         var id = Guid.CreateVersion7();
-        var outcome = await repository.InsertAsync(id, name, url, cipher.Encrypt(credential), tools, cancellationToken);
+        var outcome = await repository.InsertAsync(id, name, url, credential is null ? null : cipher.Encrypt(credential), tools, cancellationToken);
         return outcome switch
         {
             InsertOutcome.Created => RegisterResult.Ok(id),
@@ -114,11 +114,11 @@ public sealed class RegistrationService(
         {
             return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "url cannot carry a user or password");
         }
-        // ASCII imprimible sin espacio (0x21 a 0x7E): vale como valor de una cabecera Bearer.
-        if (string.IsNullOrWhiteSpace(request.Credential) || request.Credential.Length > MaxCredential
-            || request.Credential.Any(c => c < 0x21 || c > 0x7E))
+        // Es opcional; si viene, ASCII imprimible sin espacio (0x21 a 0x7E): vale como valor de una cabecera Bearer.
+        if (request.Credential is { } credential
+            && (credential.Length is 0 or > MaxCredential || credential.Any(c => c < 0x21 || c > 0x7E)))
         {
-            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "credential is required, up to 4096 printable ASCII characters without spaces");
+            return RegisterResult.Fail(ErrorCode.InvalidRequest, detail: "credential is optional; if present, 1 to 4096 printable ASCII characters without spaces");
         }
         return null;
     }

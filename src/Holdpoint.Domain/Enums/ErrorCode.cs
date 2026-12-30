@@ -48,6 +48,6 @@ public enum ErrorCode
     GatewayUnavailable = 20,
     /// <summary><c>server_http_error</c> (MCP): el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código.</summary>
     ServerHttpError = 21,
-    /// <summary><c>server_credential_rejected</c> (422): en el alta o la relectura, el servidor responde 401 o 403 y no acepta la credencial. Sin <c>reason</c>.</summary>
+    /// <summary><c>server_credential_rejected</c> (422): en el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial, o la pide y no se indicó. Sin <c>reason</c>.</summary>
     ServerCredentialRejected = 22,
 }

@@ -55,9 +55,9 @@ paths:
         anything fails, nothing is saved.
 
         The credential is encrypted in the gateway and never comes back in any
-        response: only `hasCredential: true`. The gateway sends it to the
-        server as `Authorization: Bearer <credential>` and waits at most 10 s
-        for the connection (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`).
+        response: only `hasCredential`. The gateway sends it to the server as
+        `Authorization: Bearer <credential>`; without a credential, it sends no
+        `Authorization` header. It waits at most 10 s for the connection (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`).
       requestBody:
         required: true
         content:
@@ -136,7 +136,7 @@ paths:
             The gateway could not connect to the server (`server_unreachable`)
             or the server does not answer as an MCP server (`not_an_mcp_server`),
             and then it carries `reason` and `reasonDesc`; or the server answers
-            401 or 403 to the credential (`server_credential_rejected`), without `reason`.
+            401 or 403 (`server_credential_rejected`), without `reason`.
           content:
             application/problem+json:
               schema:
@@ -449,7 +449,7 @@ components:
   schemas:
     RegisterServerRequest:
       type: object
-      required: [name, url, credential]
+      required: [name, url]
       additionalProperties: false
       properties:
         name:
@@ -463,11 +463,11 @@ components:
           maxLength: 2048
           description: HTTP URL of the MCP endpoint
         credential:
-          type: string
+          type: [string, 'null']
           minLength: 1
           maxLength: 4096
           writeOnly: true
-          description: Server credential. Only the gateway stores it, encrypted (AD-10)
+          description: Server credential, if the server asks for one. Only the gateway stores it, encrypted (AD-10)
 
     Server:
       type: object
@@ -483,8 +483,7 @@ components:
           format: uri
         hasCredential:
           type: boolean
-          const: true
-          description: The credential is never returned
+          description: Whether the server has a credential. The credential is never returned
         toolsReadAt:
           type: string
           format: date-time

@@ -301,7 +301,6 @@ components:
       required:
         - name
         - url
-        - credential
       type: object
       properties:
         name:
@@ -316,8 +315,10 @@ components:
         credential:
           maxLength: 4096
           minLength: 1
-          type: string
-          description: 'Server credential. Only the gateway stores it, encrypted; it is never returned.'
+          type:
+            - 'null'
+            - string
+          description: 'Server credential, if the server asks for one. Only the gateway stores it, encrypted; it is never returned.'
       description: Body of POST /api/servers (FR-3).
     Role:
       enum:
@@ -352,7 +353,7 @@ components:
           description: URL of the MCP endpoint.
         hasCredential:
           type: boolean
-          description: 'Always true: registration requires a credential. The credential itself is never returned.'
+          description: Whether the server has a credential. The credential itself is never returned.
         toolsReadAt:
           type: string
           description: Last time the tools were read.

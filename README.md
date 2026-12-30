@@ -56,7 +56,7 @@ No hay despliegue en la entrega 1, que es solo documentación. Tampoco se public
 
 | Usuario | Qué introduce | Qué le devuelve Holdpoint |
 | --- | --- | --- |
-| Administrador | Un servidor MCP (nombre, URL y credencial) y la política de cada herramienta | Las herramientas del servidor con su riesgo y una política propuesta que solo tiene que revisar |
+| Administrador | Un servidor MCP (nombre, URL y, si la pide, credencial) y la política de cada herramienta | Las herramientas del servidor con su riesgo y una política propuesta que solo tiene que revisar |
 | Responsable | Su decisión sobre cada llamada retenida: aprobar, aprobar para toda la sesión o rechazar con un motivo | La llamada en tiempo real, con sus argumentos, el objetivo de la sesión y el veredicto del supervisor |
 | Auditor | La sesión que quiere revisar | La sesión recorrida en orden: objetivo, llamadas, decisiones, quién decidió y qué devolvió la herramienta |
 | Agente de IA | Su objetivo (`declare_goal`) y las llamadas a las herramientas | El resultado de la herramienta, o un error con el motivo (bloqueada, rechazada, caducada…) para ajustar su plan |
@@ -70,7 +70,7 @@ El MVP tiene cinco historias imprescindibles, cada una de extremo a extremo (pan
 | Historia | Qué hace | Requisitos |
 | --- | --- | --- |
 | Acceso y roles (base) | Entrar en el panel con usuarios de prueba fijos. Tres roles: administrador, responsable y auditor; un usuario con varios roles suma sus permisos | FR-1, FR-2 |
-| 1. Registrar un servidor | Alta de un servidor MCP por URL y credencial. La pasarela se conecta, lee sus herramientas y las clasifica según sus anotaciones (solo lectura, normal, destructiva o sin anotar). Si algo falla, no se guarda nada a medias | FR-3 a FR-5 |
+| 1. Registrar un servidor | Alta de un servidor MCP por URL y, si la pide, credencial. La pasarela se conecta, lee sus herramientas y las clasifica según sus anotaciones (solo lectura, normal, destructiva o sin anotar). Si algo falla, no se guarda nada a medias | FR-3 a FR-5 |
 | 2. Políticas | Cada herramienta se permite, se bloquea o pide aprobación. Holdpoint propone la política según la clasificación, y el administrador la cambia. Corregir la clasificación (FR-8) se recortó el 25 de diciembre | FR-6 y FR-7 |
 | 3. Aprobación en tiempo real | El agente declara su objetivo y la pasarela decide cada llamada. Las retenidas aparecen en la Bandeja sin recargar; el responsable aprueba (también para toda la sesión) o rechaza con un motivo. Caducan a los 5 minutos (configurable), y el agente puede abandonar la espera | FR-9 a FR-17 |
 | 4. Supervisor de intención | Veredicto «encaja» o «no encaja» con una explicación breve, en modo simulado (determinista, para pruebas y demo) o con un modelo local de Ollama. Si falla, el veredicto es «no disponible» y la llamada queda retenida | FR-18 a FR-20 |
@@ -111,7 +111,7 @@ El panel es una aplicación web de escritorio con navegación lateral (Bandeja, 
 
 ![Pantalla Servidores](docs/imagenes/ux/02-servidores.png)
 
-**3. Alta de servidor** (administrador). En un diálogo sobre la lista: nombre, URL y credencial. Si la pasarela no puede conectar, dice por qué y no guarda nada (UJ-1).
+**3. Alta de servidor** (administrador). En un diálogo sobre la lista: nombre, URL y credencial, que es opcional. Si la pasarela no puede conectar, dice por qué y no guarda nada (UJ-1).
 
 ![Pantalla Alta de servidor](docs/imagenes/ux/03-alta-servidor.png)
 
@@ -475,7 +475,8 @@ erDiagram
     uuid id PK
     text name UK "not null, collation ci_ai, max 100"
     text url "not null, max 2048"
-    bytea credential_encrypted "not null, AES-GCM"
+    bytea credential_encrypted "null, AES-GCM"
+    boolean has_credential "generada"
     timestamptz created_at "not null"
     timestamptz tools_read_at "not null"
   }
@@ -573,7 +574,7 @@ erDiagram
 
 | Entidad | Qué representa | Claves y relaciones | Restricciones principales | Escribe |
 | --- | --- | --- | --- | --- |
-| `servers` | Servidor MCP registrado (FR-3) | PK `id`. 1 a 0..n con `tools` | `name` único sin distinguir mayúsculas ni acentos (intercalación ICU `ci_ai`: «Gestor» = «géstor»), 100 caracteres; `url` de 2048 como máximo; `credential_encrypted` cifrada con AES-GCM, que el rol del bff no puede leer | gateway |
+| `servers` | Servidor MCP registrado (FR-3) | PK `id`. 1 a 0..n con `tools` | `name` único sin distinguir mayúsculas ni acentos (intercalación ICU `ci_ai`: «Gestor» = «géstor»), 100 caracteres; `url` de 2048 como máximo; `credential_encrypted`, opcional y cifrada con AES-GCM, que el rol del bff no puede leer | gateway |
 | `tools` | Herramienta tal como la declara el servidor (FR-4, FR-5) | PK `id`; FK `servers_id` → `servers`. 1 a 0..1 con `tool_settings`, 1 a 0..n con `tool_calls` y `session_grants` | Único (`servers_id`, `name`) y único parcial (`name`) `WHERE is_active`: dos servidores activos no pueden ofrecer la misma herramienta. `derived_classification` sale de las anotaciones; una herramienta que el servidor ya no ofrece se retira (`is_active = false`), no se borra | gateway |
 | `tool_settings` | Lo que el administrador cambia de una herramienta (FR-6, FR-8); solo hay fila si cambió algo | PK y FK `tools_id` → `tools` (1 a 0..1) | `classification_override` y `policy_override` admiten `NULL`: sin valor, vale la clasificación derivada y la política propuesta, que se calcula y no se guarda | bff |
 | `settings` | Ajustes generales: la espera máxima (FR-16) | PK `id` | Una sola fila (`CHECK id = 1`), creada por la migración; `max_wait_minutes` de 1 a 30, 5 por defecto | bff |
@@ -709,12 +710,12 @@ components:
   schemas:
     RegisterServerRequest:
       type: object
-      required: [name, url, credential]
+      required: [name, url]
       additionalProperties: false
       properties:
         name: { type: string, minLength: 1, maxLength: 100 }
         url: { type: string, format: uri, maxLength: 2048 }
-        credential: { type: string, minLength: 1, maxLength: 4096, writeOnly: true }
+        credential: { type: [string, 'null'], minLength: 1, maxLength: 4096, writeOnly: true }
     Server:
       type: object
       required: [id, name, url, hasCredential, toolsReadAt, tools]
@@ -722,7 +723,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         url: { type: string, format: uri }
-        hasCredential: { type: boolean, const: true }
+        hasCredential: { type: boolean }
         toolsReadAt: { type: string, format: date-time }
         tools: { type: array, items: { $ref: '#/components/schemas/Tool' } }
     Tool:
@@ -951,19 +952,19 @@ Formato común: la cabecera dice el hito, los requisitos que cubre (`Covers`), l
 **Milestone:** Entrega 2 · **Covers:** FR-3, FR-4 (clasificación), FR-2, NFR-1, NFR-2 · **AD:** AD-3, AD-9, AD-10, AD-14, AD-15, AD-19, AD-21, AD-22 · **Layers:** BD, Backend, Frontend
 
 As a administrador (Lucía),
-I want registrar un servidor MCP con su nombre, URL y credencial,
+I want registrar un servidor MCP con su nombre, URL y, si la pide, credencial,
 So that la pasarela lo conoce y es la única que guarda su credencial.
 
 **Criterios de aceptación:**
 
 - **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`.
 - **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial.
-- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.».
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.» o, si no se indicó ninguna, «El servidor pide una credencial. No se ha guardado nada.».
 - **AC-4.** **Given** un servidor que responde, pero no como MCP **When** se registra **Then** responde `422 not_an_mcp_server` con `reason` 6 (`protocol`) y no guarda nada.
 - **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada.
 - **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre.
-- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway.
-- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`.
+- **AC-7.** **Given** un alta correcta con credencial **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway.
+- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`; sin credencial, no envía esa cabecera.
 - **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.».
 - **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera.
 - **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.».
@@ -1061,7 +1062,7 @@ De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) q
 
 - **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada. *(en este ticket: (índice único parcial de nombres activos))*
 - **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: (unicidad de `servers.name` con `ci_ai`))*
-- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: (`hp_bff` no puede leer `credential_encrypted`))*
+- **AC-7.** **Given** un alta correcta con credencial **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: (`hp_bff` no puede leer `credential_encrypted`))*
 
 ##### Cómo se prueba
 
@@ -1102,12 +1103,12 @@ De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) q
 
 - **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`. *(en este ticket: respuesta de `POST /internal/servers` con las herramientas)*
 - **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial. *(en este ticket: `422` con `reason` y nada guardado)*
-- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.». *(en este ticket: `422 server_credential_rejected`)*
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.» o, si no se indicó ninguna, «El servidor pide una credencial. No se ha guardado nada.». *(en este ticket: `422 server_credential_rejected`)*
 - **AC-4.** **Given** un servidor que responde, pero no como MCP **When** se registra **Then** responde `422 not_an_mcp_server` con `reason` 6 (`protocol`) y no guarda nada.
 - **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada.
 - **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: `409`)*
-- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: cifrado y ausencia en los logs de la gateway)*
-- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`.
+- **AC-7.** **Given** un alta correcta con credencial **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway. *(en este ticket: cifrado y ausencia en los logs de la gateway)*
+- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`; sin credencial, no envía esa cabecera.
 - **AC-12.** **Given** la gateway **When** se llama a `/internal/servers` desde fuera de la red `internal` o sin `X-Holdpoint-Service-Key` **Then** no responde desde fuera y responde `401` sin la clave (completa SM-2).
 - **AC-15.** **Given** la gateway **When** una prueba busca SQL en los literales de C# y compara su catálogo con `db/queries/gateway/` **Then** no hay SQL en el código, cada fichero se usa y cada nombre usado existe (AD-22).
 - **AC-16.** **Given** la gateway en marcha **When** escribe logs **Then** son JSON de Serilog a la salida estándar y a ficheros diarios en el volumen `logs`, sin cuerpos de petición ni credenciales.
@@ -1133,7 +1134,7 @@ Tipo `Ticket` · Capa **Frontend** · Hito «Entrega 2» · Sub-issue de la hist
 ##### Qué hacer
 
 - Página `Servers` (`/servers`): nombre, URL, número de herramientas activas y «Última lectura» (`toolsReadAt`), y «Registrar servidor». Estados de carga (filas esqueleto), error al cargar con «Reintentar» y vacío («Todavía no hay servidores. Registra el primero.»).
-- Página `ServerNew` (`/servers/new`), un diálogo sobre la lista ([Issue #94](https://github.com/FranciscoDeLaPuente/holdpoint/issues/94)), con el componente `ServerForm`: nombre, URL y credencial (campo de contraseña), con sus longitudes máximas; «Registrar» solo activo con los tres campos y «Conectando…» mientras espera; «Cancelar» o `Esc` cierran el diálogo sin guardar.
+- Página `ServerNew` (`/servers/new`), un diálogo sobre la lista ([Issue #94](https://github.com/FranciscoDeLaPuente/holdpoint/issues/94)), con el componente `ServerForm`: nombre, URL y credencial opcional (campo de contraseña), con sus longitudes máximas; «Registrar» solo activo con nombre y URL y «Conectando…» mientras espera; «Cancelar» o `Esc` cierran el diálogo sin guardar.
 - Errores por `ErrorCode` con los textos de EXPERIENCE.md (2, 3, 4 junto al nombre, 5, 19, 20 y 22) y `{motivo}` por `ConnectionFailureReason`. Si falla, conserva nombre y URL y vacía la credencial. Si va bien, navega a `/servers/{id}` (la pantalla del servidor llega con la historia 1.2).
 - Servidores solo en la navegación del rol de administrador.
 - Textos en el fichero de textos con `t()`; estilos solo con los tokens semánticos. Primitivos nuevos que hagan falta (`EmptyState`, `ErrorState`, `Skeleton`) en `ui/`, cada uno con su historia de Storybook y sus pruebas.
@@ -1153,7 +1154,7 @@ De la historia [#3](https://github.com/FranciscoDeLaPuente/holdpoint/issues/3) q
 
 - **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`. *(en este ticket: (navegación a `/servers/{id}`))*
 - **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial. *(en este ticket: (mensaje y formulario conservado))*
-- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.». *(en este ticket: (mensaje del panel))*
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.» o, si no se indicó ninguna, «El servidor pide una credencial. No se ha guardado nada.». *(en este ticket: (mensaje del panel))*
 - **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre. *(en este ticket: (mensaje junto al nombre))*
 - **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.». *(en este ticket: (mensaje del panel))*
 - **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera. *(en este ticket: (estado de «Registrar» y «Conectando…»))*

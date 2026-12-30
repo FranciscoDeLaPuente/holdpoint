@@ -15,7 +15,7 @@ namespace Holdpoint.Bff.Controllers;
 public sealed class ServersController(GatewayClient gateway, ServerRepository servers) : ControllerBase
 {
     /// <summary>Registra un servidor: valida el cuerpo, pide el alta a la gateway y lee el resultado.</summary>
-    /// <param name="request">Nombre, URL y credencial del servidor.</param>
+    /// <param name="request">Nombre y URL del servidor y, si la pide, su credencial.</param>
     /// <param name="cancellationToken">Se activa si el cliente corta la petición.</param>
     /// <returns>201 con el servidor y sus herramientas; el error de la gateway traducido; 400 si el cuerpo no vale; 503 si no hay gateway.</returns>
     [HttpPost]
@@ -35,9 +35,9 @@ public sealed class ServersController(GatewayClient gateway, ServerRepository se
         if (!ModelState.IsValid || request is null
             || string.IsNullOrWhiteSpace(request.Name)
             || string.IsNullOrWhiteSpace(request.Url)
-            || string.IsNullOrWhiteSpace(request.Credential))
+            || (request.Credential is not null && string.IsNullOrWhiteSpace(request.Credential)))
         {
-            return ProblemFactory.InvalidRequest("name, url and credential are required, with the allowed type and length.");
+            return ProblemFactory.InvalidRequest("name and url are required; credential is optional but cannot be blank; all with the allowed type and length.");
         }
 
         switch (await gateway.RegisterAsync(request, cancellationToken))

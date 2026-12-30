@@ -18,7 +18,8 @@
     "toolConflict": "El servidor ofrece una herramienta con un nombre que ya está en uso en la pasarela. No se ha guardado nada.",
     "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
     "gatewayUnavailable": "No se pudo llegar a la pasarela. No se ha guardado nada.",
-    "serverCredentialRejected": "El servidor no aceptó la credencial. No se ha guardado nada."
+    "serverCredentialRejected": "El servidor no aceptó la credencial. No se ha guardado nada.",
+    "serverCredentialRequired": "El servidor pide una credencial. No se ha guardado nada."
   },
   "screen": {
     "inbox": "Bandeja",
@@ -67,6 +68,8 @@
     "url": "URL",
     "credential": "Credencial",
     "maxLength": "Máximo {n} caracteres.",
+    "credentialHint": "Opcional. Déjala vacía si el servidor no la pide.",
+    "credentialErased": "La credencial se ha borrado. Escríbela de nuevo si el servidor la pide.",
     "invalidUrl": "Escribe una URL que empiece por http:// o https://.",
     "submit": "Registrar",
     "connecting": "Conectando…",

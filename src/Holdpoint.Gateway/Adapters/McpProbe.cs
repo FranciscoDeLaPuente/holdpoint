@@ -9,13 +9,13 @@ using ModelContextProtocol.Client;
 
 namespace Holdpoint.Gateway.Adapters;
 
-/// <summary>Sonda MCP: conecta con Bearer, negocia la versión (<c>server/discover</c> o <c>initialize</c>), lee <c>tools/list</c> y traduce los fallos a <c>reason</c>.</summary>
+/// <summary>Sonda MCP: conecta (con Bearer si hay credencial), negocia la versión (<c>server/discover</c> o <c>initialize</c>), lee <c>tools/list</c> y traduce los fallos a <c>reason</c>.</summary>
 /// <param name="logger">Registro de los fallos que no se saben clasificar.</param>
 public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<DiscoveredTool>> ListToolsAsync(
-        Uri url, string credential, TimeSpan timeout, CancellationToken cancellationToken)
+        Uri url, string? credential, TimeSpan timeout, CancellationToken cancellationToken)
     {
         // El plazo es único para la conexión, initialize y tools/list.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -40,15 +40,15 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
         }
     }
 
-    /// <summary>Abre la sesión MCP con el Bearer, lee las herramientas y la cierra.</summary>
+    /// <summary>Abre la sesión MCP, con el Bearer si hay credencial, lee las herramientas y la cierra.</summary>
     private static async Task<IReadOnlyList<DiscoveredTool>> ReadToolsAsync(
-        Uri url, string credential, CancellationToken cancellationToken)
+        Uri url, string? credential, CancellationToken cancellationToken)
     {
         await using var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
             Endpoint = url,
             TransportMode = HttpTransportMode.StreamableHttp,
-            AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + credential },
+            AdditionalHeaders = credential is null ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + credential },
         });
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
         try
