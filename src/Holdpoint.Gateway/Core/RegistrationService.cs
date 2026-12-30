@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Holdpoint.Domain;
 using Holdpoint.Gateway.Adapters;
 
@@ -87,7 +88,10 @@ public sealed class RegistrationService(
         {
             InsertOutcome.Created => RegisterResult.Ok(id),
             InsertOutcome.ServerNameTaken => RegisterResult.Fail(ErrorCode.ServerNameTaken),
-            _ => RegisterResult.Fail(ErrorCode.ToolConflict),
+            InsertOutcome.ToolConflict => RegisterResult.Fail(ErrorCode.ToolConflict),
+            InsertOutcome.InvalidTools => RegisterResult.Fail(
+                ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "the server declares tool data that cannot be stored"),
+            _ => throw new UnreachableException($"Unexpected insert outcome: {outcome}"),
         };
     }
 

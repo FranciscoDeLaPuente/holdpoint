@@ -16,7 +16,7 @@ public enum ConnectionFailureReason
     TlsFailure = 4,
     /// <summary>Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan <c>server_credential_rejected</c>.</summary>
     HttpError = 5,
-    /// <summary>Responde, pero no como servidor MCP: falla <c>server/discover</c> o <c>initialize</c>, o el JSON-RPC no es válido.</summary>
+    /// <summary>Responde, pero no como servidor MCP: falla <c>server/discover</c> o <c>initialize</c>, el JSON-RPC no es válido o declara herramientas con datos que no se pueden guardar.</summary>
     Protocol = 6,
     /// <summary>Cualquier otro fallo no previsto; el detalle va en <c>detail</c> y en el log.</summary>
     Other = 7,

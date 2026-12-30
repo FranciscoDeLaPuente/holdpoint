@@ -51,8 +51,17 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
             AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + credential },
         });
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
-        var tools = await client.ListToolsAsync(cancellationToken: cancellationToken);
-        return [.. tools.Select(t => ToDiscovered(t.ProtocolTool))];
+        try
+        {
+            var tools = await client.ListToolsAsync(cancellationToken: cancellationToken);
+            return [.. tools.Select(t => ToDiscovered(t.ProtocolTool))];
+        }
+        // Ya conectado, el SDK no valida la lista: una mal formada (nombre o esquema nulos, un elemento null) sale
+        // como una de estas excepciones. El servidor ha respondido, así que es un fallo de protocolo.
+        catch (Exception e) when (e is ArgumentException or NullReferenceException)
+        {
+            throw new ProbeException(ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "The server declares a malformed tool list", e);
+        }
     }
 
     /// <summary>Convierte la herramienta del protocolo en la del dominio de la gateway.</summary>
