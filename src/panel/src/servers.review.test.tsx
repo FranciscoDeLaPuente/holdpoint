@@ -109,7 +109,7 @@ test('Revision_con_el_error_llegado_con_el_dialogo_abierto_el_foco_va_a_la_crede
   const { credential } = await fill();
   await user.click(submitButton());
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-  await screen.findByRole('dialog');
+  await screen.findByRole('dialog', { name: '¿Salir del alta?' });
 
   bff.pending[0].respond(failure(503, 20));
 
@@ -159,13 +159,13 @@ test('Revision_sin_red_el_alta_muestra_el_texto_generico', async () => {
 
 test('Revision_el_alta_y_el_servidor_tienen_un_unico_h1_y_su_titulo_de_pestana', async () => {
   const cases = [
-    { path: '/servers/new', name: 'Alta de servidor' },
-    { path: `/servers/${newId}`, name: 'Servidor' },
+    { path: '/servers/new', h1: 'Servidores', name: 'Alta de servidor' },
+    { path: `/servers/${newId}`, h1: 'Servidor', name: 'Servidor' },
   ];
-  for (const { path, name } of cases) {
+  for (const { path, h1, name } of cases) {
     stubBff();
     const view = renderApp(path);
-    await screen.findByRole('heading', { level: 1, name });
+    await screen.findByRole('heading', { level: 1, name: h1 });
     expect(screen.getAllByRole('heading', { level: 1 }), path).toHaveLength(1);
     await waitFor(() => expect(document.title, path).toBe(`${name} · Holdpoint`));
     view.unmount();

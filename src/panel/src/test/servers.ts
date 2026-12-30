@@ -108,11 +108,21 @@ export function submitButton() {
 }
 
 /**
- * El diálogo abierto.
+ * Título propio de un diálogo: el texto al que apunta su `aria-labelledby` (no el de los diálogos que contenga).
+ * @param dialog - El `<dialog>`, esté o no en el documento.
+ * @returns El título, o cadena vacía.
+ */
+export function dialogTitle(dialog: Element): string {
+  return dialog.querySelector(`[id="${dialog.getAttribute('aria-labelledby')}"]`)?.textContent ?? '';
+}
+
+/**
+ * El diálogo «¿Salir del alta?», si está abierto encima del alta.
  * @returns El `<dialog>` abierto, o `null`.
  */
 export function openDialog() {
-  return document.querySelector<HTMLDialogElement>('dialog[open]');
+  const open = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+  return open.find((dialog) => dialogTitle(dialog) === '¿Salir del alta?') ?? null;
 }
 
 /**

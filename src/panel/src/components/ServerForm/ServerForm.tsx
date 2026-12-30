@@ -67,9 +67,9 @@ export function ServerForm(props: ServerFormProps) {
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate>
       {props.error !== undefined && <ErrorState message={props.error} />}
-      <div className={styles.box}>
+      <div className={styles.fields}>
         <div>
           <TextField
             label={t('serverForm.name')}

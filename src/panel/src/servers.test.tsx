@@ -196,7 +196,8 @@ test('AC23_cancelar_mientras_conecta_no_cambia_de_pantalla_y_abre_el_dialogo_mod
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
 
   const dialog = await screen.findByRole('dialog', { name: '¿Salir del alta?' });
-  expect(showModal).toHaveBeenCalled();
+  // El del alta y el de la confirmación.
+  expect(showModal).toHaveBeenCalledTimes(2);
   expect(router.state.location.pathname).toBe('/servers/new');
   expect(within(dialog).getByText('Se interrumpirá el intento de conexión con el servidor.')).toBeTruthy();
   expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Seguir esperando' }));

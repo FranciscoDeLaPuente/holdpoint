@@ -6,20 +6,20 @@ import { ServerForm, type ServerFormValues } from '../../components/ServerForm/S
 import { ErrorCode } from '../../domain/enums';
 import { t } from '../../i18n';
 import { errorText } from '../../i18n/errors';
-import { usePageTitle } from '../../navigation/usePageTitle';
 import { ConfirmDialog } from '../../ui/ConfirmDialog/ConfirmDialog';
-import styles from './ServerNew.module.css';
+import { FormDialog } from '../../ui/FormDialog/FormDialog';
 
 /**
- * Pantalla Alta de servidor (/servers/new). Mientras conecta, salir pide confirmación e interrumpe el intento.
- * @returns La pantalla, con el envío conectado a `ServerForm`.
+ * Alta de servidor (/servers/new), en un diálogo sobre la lista. Mientras conecta, salir pide confirmación e
+ * interrumpe el intento.
+ * @returns El diálogo, con el envío conectado a `ServerForm`, y la confirmación.
  */
 export function ServerNew() {
-  const name = t('screen.serverNew');
-  usePageTitle(name);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [values, setValues] = useState<ServerFormValues>({ name: '', url: '', credential: '' });
+  // Cambiarla monta otra confirmación, que se abre encima del alta recién reabierta.
+  const [confirmationKey, setConfirmationKey] = useState(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const credentialRef = useRef<HTMLInputElement>(null);
   // Se leen en el momento de navegar o de responder, antes de que React vuelva a pintar: por eso son refs.
@@ -74,6 +74,11 @@ export function ServerNew() {
     register.mutate(attempt.current);
   }
 
+  // Sustituye la entrada del historial: «Atrás» desde la lista no vuelve a abrir el alta.
+  function close() {
+    void navigate('/servers', { replace: true });
+  }
+
   function stay() {
     if (blocker.state === 'blocked') blocker.reset();
   }
@@ -84,22 +89,29 @@ export function ServerNew() {
     attempt.current?.abort();
   }
 
+  // La confirmación va al lado del diálogo del alta, no dentro.
   return (
     <>
-      <h1 className={styles.title}>{name}</h1>
-      <ServerForm
-        values={values}
-        connecting={register.isPending}
-        error={register.isError && !nameTaken ? errorText(failure?.code, failure?.reason) : undefined}
-        nameError={nameTaken ? errorText(failure.code) : undefined}
-        onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
-        onSubmit={submit}
-        onUrlRejected={register.reset}
-        onCancel={() => void navigate('/servers')}
-        nameRef={nameRef}
-        credentialRef={credentialRef}
-      />
+      <FormDialog
+        title={t('screen.serverNew')}
+        onCancel={close}
+        onReopen={() => setConfirmationKey((key) => key + 1)}
+      >
+        <ServerForm
+          values={values}
+          connecting={register.isPending}
+          error={register.isError && !nameTaken ? errorText(failure?.code, failure?.reason) : undefined}
+          nameError={nameTaken ? errorText(failure.code) : undefined}
+          onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
+          onSubmit={submit}
+          onUrlRejected={register.reset}
+          onCancel={close}
+          nameRef={nameRef}
+          credentialRef={credentialRef}
+        />
+      </FormDialog>
       <ConfirmDialog
+        key={confirmationKey}
         open={blocker.state === 'blocked' && register.isPending}
         title={t('leaveDialog.title')}
         message={t('leaveDialog.message')}

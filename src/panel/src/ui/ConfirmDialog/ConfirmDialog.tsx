@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { Button } from '../Button/Button';
+import dialogStyles from '../dialog.module.css';
 import styles from './ConfirmDialog.module.css';
 
 /** Propiedades del diálogo de confirmación. */
@@ -39,7 +40,7 @@ export function ConfirmDialog({ open, title, message, cancelLabel, confirmLabel,
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={dialogStyles.dialog}
       aria-labelledby={titleId}
       aria-describedby={messageId}
       onCancel={(event) => {
@@ -52,7 +53,7 @@ export function ConfirmDialog({ open, title, message, cancelLabel, confirmLabel,
         if (open) onCancel();
       }}
     >
-      <h2 id={titleId} className={styles.title}>
+      <h2 id={titleId} className={dialogStyles.title}>
         {title}
       </h2>
       <p id={messageId}>{message}</p>
