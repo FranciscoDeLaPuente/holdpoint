@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Holdpoint.Bff.Controllers;
 
-/// <summary>Servidores MCP registrados (FR-3, AD-10): alta a través de la gateway y lista. Solo para administradores.</summary>
+/// <summary>Servidores MCP registrados (FR-3, AD-10): alta a través de la gateway, lista y lectura. Solo para administradores.</summary>
 /// <param name="gateway">Cliente de la gateway.</param>
 /// <param name="servers">Lecturas de servidores y herramientas.</param>
 [Route("api/servers")]
@@ -44,10 +44,9 @@ public sealed class ServersController(GatewayClient gateway, ServerRepository se
         {
             case GatewayRegisterResult.Registered registered:
                 // La gateway ya hizo COMMIT: el bff lee con su propia conexión.
-                var server = await servers.FindAsync(registered.Id, cancellationToken)
+                var server = await ReadAsync(registered.Id, cancellationToken)
                     ?? throw new InvalidOperationException($"The gateway created server {registered.Id} but the bff cannot find it.");
-                var tools = await servers.ListToolsAsync(registered.Id, cancellationToken);
-                return Created($"/api/servers/{registered.Id}", ServerTransformer.ToServerDto(server, tools));
+                return Created($"/api/servers/{registered.Id}", server);
             case GatewayRegisterResult.Rejected { Code: ErrorCode.InvalidRequest }:
                 return ProblemFactory.InvalidRequest("The gateway rejected the body.");
             case GatewayRegisterResult.Rejected rejected:
@@ -70,5 +69,34 @@ public sealed class ServersController(GatewayClient gateway, ServerRepository se
     {
         var rows = await servers.ListAsync(cancellationToken);
         return Ok(rows.Select(ServerTransformer.ToSummaryDto).ToList());
+    }
+
+    /// <summary>Lee un servidor con sus herramientas activas y su clasificación y política efectivas.</summary>
+    /// <param name="id">Identificador del servidor.</param>
+    /// <param name="cancellationToken">Se activa si el cliente corta la petición.</param>
+    /// <returns>200 con el servidor; 404 si no existe o el id no es un UUID.</returns>
+    [HttpGet("{id}")]
+    [EndpointSummary("Gets a registered server")]
+    [EndpointDescription("Admin only. The server with its active tools, ordered by name, each with its effective classification and policy. The credential is never returned: only hasCredential. An id that is not a UUID also answers 404 server_not_found.")]
+    [ProducesResponseType<ServerDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemFactory.ContentType)]
+    public async Task<IActionResult> Get([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // Sin restricción {id:guid}: con ella, el 404 de un id mal formado saldría sin cuerpo.
+        var server = ModelState.IsValid ? await ReadAsync(id, cancellationToken) : null;
+        return server is null ? ProblemFactory.ServerNotFound() : Ok(server);
+    }
+
+    /// <summary>Lee el servidor y sus herramientas; <see langword="null"/> si no existe.</summary>
+    private async Task<ServerDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (await servers.FindAsync(id, cancellationToken) is not { } server)
+        {
+            return null;
+        }
+        var tools = await servers.ListToolsAsync(id, cancellationToken);
+        return ServerTransformer.ToServerDto(server, tools);
     }
 }

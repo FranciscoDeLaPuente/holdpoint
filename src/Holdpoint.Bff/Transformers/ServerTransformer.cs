@@ -7,14 +7,17 @@ namespace Holdpoint.Bff.Transformers;
 /// <summary>Convierte las filas de servidores y herramientas en los DTO de la API. Es puro: no toca la base ni la red.</summary>
 public static class ServerTransformer
 {
-    /// <summary>Convierte una fila de herramienta. Sin ajustes manuales, la clasificación y la política son las derivadas.</summary>
+    /// <summary>Convierte una fila de herramienta. Lo que ha puesto el administrador manda sobre lo derivado y lo propuesto.</summary>
     /// <param name="row">Fila leída de la base.</param>
-    /// <returns>La herramienta con su política propuesta.</returns>
+    /// <returns>La herramienta con su clasificación y su política efectivas, y el origen de cada una.</returns>
     public static ToolDto ToToolDto(ToolRow row)
     {
-        var classification = (Classification)row.Classification;
-        return new ToolDto(row.Id, row.Name, row.Description, classification, ClassificationSource.Derived,
-            ProposedPolicy.For(classification), PolicySource.Proposed);
+        var classification = (Classification)(row.ClassificationOverride ?? row.Classification);
+        var classificationSource = row.ClassificationOverride is null ? ClassificationSource.Derived : ClassificationSource.Manual;
+        // La propuesta se calcula sobre la clasificación efectiva y no se guarda (AD-7).
+        var policy = (Policy?)row.PolicyOverride ?? ProposedPolicy.For(classification);
+        var policySource = row.PolicyOverride is null ? PolicySource.Proposed : PolicySource.Manual;
+        return new ToolDto(row.Id, row.Name, row.Description, classification, classificationSource, policy, policySource);
     }
 
     /// <summary>Convierte un servidor y sus herramientas activas.</summary>
