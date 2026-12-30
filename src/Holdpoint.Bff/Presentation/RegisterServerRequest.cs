@@ -18,9 +18,9 @@ public sealed class RegisterServerRequest
     [MaxLength(2048)]
     public required string Url { get; init; }
 
-    /// <summary>Credencial del servidor. Solo viaja hacia la gateway, que la cifra; nunca vuelve.</summary>
-    [Description("Server credential. Only the gateway stores it, encrypted; it is never returned.")]
+    /// <summary>Credencial del servidor, si la pide. Solo viaja hacia la gateway, que la cifra; nunca vuelve.</summary>
+    [Description("Server credential, if the server asks for one. Only the gateway stores it, encrypted; it is never returned.")]
     [MinLength(1)]
     [MaxLength(4096)]
-    public required string Credential { get; init; }
+    public string? Credential { get; init; }
 }

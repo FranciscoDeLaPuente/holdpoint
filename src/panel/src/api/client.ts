@@ -15,8 +15,8 @@ export type ServerSummary = {
   toolsReadAt: string;
 };
 
-/** Datos del alta de un servidor. */
-export type RegisterServerRequest = { name: string; url: string; credential: string };
+/** Datos del alta de un servidor; `credential` es `null` si no pide ninguna. */
+export type RegisterServerRequest = { name: string; url: string; credential: string | null };
 
 /** Error de la API: `code` solo viene si la respuesta es un ProblemDetails de Holdpoint. */
 export class ApiError extends Error {

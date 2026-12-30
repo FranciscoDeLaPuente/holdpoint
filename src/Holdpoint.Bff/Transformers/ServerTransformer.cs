@@ -20,9 +20,9 @@ public static class ServerTransformer
     /// <summary>Convierte un servidor y sus herramientas activas.</summary>
     /// <param name="server">Fila del servidor.</param>
     /// <param name="tools">Filas de sus herramientas activas.</param>
-    /// <returns>El servidor, siempre con <c>hasCredential</c> verdadero.</returns>
+    /// <returns>El servidor, con <c>hasCredential</c> según su fila.</returns>
     public static ServerDto ToServerDto(ServerRow server, IEnumerable<ToolRow> tools) =>
-        new(server.Id, server.Name, server.Url, true, ToUtc(server.ToolsReadAt), tools.Select(ToToolDto).ToList());
+        new(server.Id, server.Name, server.Url, server.HasCredential, ToUtc(server.ToolsReadAt), tools.Select(ToToolDto).ToList());
 
     /// <summary>Convierte una fila de la lista de servidores.</summary>
     /// <param name="row">Fila leída de la base.</param>

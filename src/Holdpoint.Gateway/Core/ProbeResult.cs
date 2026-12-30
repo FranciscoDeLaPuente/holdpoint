@@ -31,10 +31,10 @@ public interface IMcpProbe
 {
     /// <summary>Conecta con el servidor y devuelve sus herramientas.</summary>
     /// <param name="url">URL del servidor MCP.</param>
-    /// <param name="credential">Credencial que se envía como Bearer.</param>
+    /// <param name="credential">Credencial que se envía como Bearer; con <see langword="null"/> no se envía <c>Authorization</c>.</param>
     /// <param name="timeout">Plazo total de la conexión, la negociación y <c>tools/list</c>.</param>
     /// <param name="cancellationToken">Token de cancelación del llamador.</param>
     /// <returns>Las herramientas que declara el servidor.</returns>
     /// <exception cref="ProbeException">No se pudo conectar o el servidor no habla MCP.</exception>
-    Task<IReadOnlyList<DiscoveredTool>> ListToolsAsync(Uri url, string credential, TimeSpan timeout, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DiscoveredTool>> ListToolsAsync(Uri url, string? credential, TimeSpan timeout, CancellationToken cancellationToken);
 }

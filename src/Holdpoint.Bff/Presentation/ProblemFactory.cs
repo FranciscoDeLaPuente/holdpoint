@@ -68,7 +68,7 @@ public static class ProblemFactory
     {
         ErrorCode.ServerUnreachable => "Could not connect to the server",
         ErrorCode.NotAnMcpServer => "The server does not speak MCP",
-        ErrorCode.ServerCredentialRejected => "The server did not accept the credential",
+        ErrorCode.ServerCredentialRejected => "The server requires a valid credential",
         ErrorCode.ServerNameTaken => "A server with that name already exists",
         ErrorCode.ToolConflict => "A tool repeats a name already offered or reserved",
         _ => "Gateway error",

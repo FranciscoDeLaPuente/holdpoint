@@ -27,9 +27,10 @@ function reasonText(reason: number | undefined): string {
  * Texto de un error de la API según su `code`; sin `code` (o sin texto propio) sale el genérico.
  * @param code - Código de error de Holdpoint, si la respuesta lo traía.
  * @param reason - Motivo del fallo de conexión, para los códigos que lo llevan.
+ * @param sentCredential - `false` si el alta se envió sin credencial: un rechazo significa que el servidor pide una.
  * @returns El texto traducido para mostrar al usuario.
  */
-export function errorText(code: number | undefined, reason?: number): string {
+export function errorText(code: number | undefined, reason?: number, sentCredential = true): string {
   switch (code) {
     case ErrorCode.InvalidCredentials:
       return t('error.invalidCredentials');
@@ -46,7 +47,7 @@ export function errorText(code: number | undefined, reason?: number): string {
     case ErrorCode.GatewayUnavailable:
       return t('error.gatewayUnavailable');
     case ErrorCode.ServerCredentialRejected:
-      return t('error.serverCredentialRejected');
+      return sentCredential ? t('error.serverCredentialRejected') : t('error.serverCredentialRequired');
     default:
       return t('error.generic');
   }

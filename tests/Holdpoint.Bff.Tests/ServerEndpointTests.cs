@@ -144,7 +144,6 @@ public class ServerEndpointTests
             ("JSON mal formado", "{ \"name\": "),
             ("sin name", Json(null, shortUrl, "c", "name")),
             ("sin url", Json("n", null, "c", "url")),
-            ("sin credential", Json("n", shortUrl, null, "credential")),
             ("name vacío", Json("", shortUrl, "c")),
             ("url vacía", Json("n", "", "c")),
             ("credential vacía", Json("n", shortUrl, "")),
@@ -173,6 +172,9 @@ public class ServerEndpointTests
             Json(new string('a', 100), shortUrl, "c"),
             Json("n", "http://x/" + new string('a', 2048 - 9), "c"),
             Json("n", shortUrl, new string('a', 4096)),
+            // La credencial es opcional (#96): ausente y null también llegan a la gateway.
+            Json("n", shortUrl, null, "credential"),
+            Json("n", shortUrl, null),
         };
         for (var i = 0; i < boundaries.Length; i++)
         {

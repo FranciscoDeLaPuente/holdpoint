@@ -83,10 +83,12 @@ test('AC10_registrar_exige_los_tres_campos_y_sus_longitudes_muestra_conectando_y
   const first = renderApp('/servers/new');
   await fields();
   expect(submitButton().disabled, 'sin nada escrito').toBe(true);
-  for (const missing of names) {
+  for (const missing of ['name', 'url'] as const) {
     await fill({ [missing]: '' });
     expect(submitButton().disabled, `falta ${missing}`).toBe(true);
   }
+  await fill({ credential: '' });
+  expect(submitButton().disabled, 'sin credencial').toBe(false);
 
   // En el límite, activo; con un carácter más, escrito con el teclado, desactivado y con su mensaje.
   const atLimits = {

@@ -39,3 +39,10 @@
   font-size: var(--tam-meta);
   font-weight: var(--peso-medio);
 }
+
+.hint {
+  display: block;
+  margin-top: var(--espacio-1);
+  color: var(--texto-tenue);
+  font-size: var(--tam-meta);
+}

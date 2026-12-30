@@ -33,7 +33,6 @@ public sealed class RegistrationMatrixTests(PostgresFixture db)
     [Theory]
     [InlineData("falta_name")]
     [InlineData("falta_url")]
-    [InlineData("falta_credential")]
     [InlineData("name_de_101_caracteres")]
     [InlineData("url_de_2049_caracteres")]
     [InlineData("credential_de_4097_caracteres")]
@@ -57,7 +56,6 @@ public sealed class RegistrationMatrixTests(PostgresFixture db)
         {
             case "falta_name": valid.Remove("name"); break;
             case "falta_url": valid.Remove("url"); break;
-            case "falta_credential": valid.Remove("credential"); break;
             case "name_de_101_caracteres": valid["name"] = new string('a', 101); break;
             case "url_de_2049_caracteres":
                 var baseUrl = fake.Url + "?x=";

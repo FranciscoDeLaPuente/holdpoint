@@ -58,12 +58,12 @@ public sealed class ServerRepository(
     /// <param name="id">Identificador del servidor nuevo.</param>
     /// <param name="name">Nombre del servidor.</param>
     /// <param name="url">URL del servidor MCP.</param>
-    /// <param name="credentialEncrypted">Credencial ya cifrada.</param>
+    /// <param name="credentialEncrypted">Credencial ya cifrada, o <see langword="null"/> si el servidor no tiene.</param>
     /// <param name="tools">Herramientas que declara el servidor.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>El resultado del alta; solo <see cref="InsertOutcome.Created"/> deja filas.</returns>
     public async Task<InsertOutcome> InsertAsync(
-        Guid id, string name, string url, byte[] credentialEncrypted, IReadOnlyList<NewTool> tools,
+        Guid id, string name, string url, byte[]? credentialEncrypted, IReadOnlyList<NewTool> tools,
         CancellationToken cancellationToken = default)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

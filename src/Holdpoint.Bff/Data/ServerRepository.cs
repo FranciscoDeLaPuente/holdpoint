@@ -16,7 +16,8 @@ public sealed record ServerSummaryRow(Guid Id, string Name, string Url, int Tool
 /// <param name="Name">Nombre.</param>
 /// <param name="Url">URL del endpoint MCP.</param>
 /// <param name="ToolsReadAt">Última lectura de las herramientas (UTC; Npgsql entrega <c>timestamptz</c> como <see cref="DateTime"/>).</param>
-public sealed record ServerRow(Guid Id, string Name, string Url, DateTime ToolsReadAt);
+/// <param name="HasCredential">Si tiene credencial; la columna cifrada no la puede leer el bff.</param>
+public sealed record ServerRow(Guid Id, string Name, string Url, DateTime ToolsReadAt, bool HasCredential);
 
 /// <summary>Fila de una herramienta activa.</summary>
 /// <param name="Id">Identificador de la herramienta.</param>

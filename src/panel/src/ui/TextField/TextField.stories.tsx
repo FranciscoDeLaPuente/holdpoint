@@ -13,3 +13,4 @@ export const Default: Story = {};
 export const WithError: Story = { args: { invalid: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const WithErrorText: Story = { args: { error: 'Ese valor no es válido.' } };
+export const WithHint: Story = { args: { hint: 'Opcional.' } };

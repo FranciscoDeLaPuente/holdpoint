@@ -142,7 +142,7 @@ static string Title(ErrorCode code) => code switch
     ErrorCode.InvalidRequest => "Invalid request",
     ErrorCode.ServerNameTaken => "A server with that name already exists",
     ErrorCode.ToolConflict => "Tool name conflict",
-    ErrorCode.ServerCredentialRejected => "The server did not accept the credential",
+    ErrorCode.ServerCredentialRejected => "The server requires a valid credential",
     ErrorCode.NotAnMcpServer => "The server does not speak MCP",
     _ => "Could not connect to the server",
 };
