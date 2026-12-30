@@ -145,6 +145,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | --- | --- | --- |
 | Vacío | Bandeja | «No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.» |
 | Vacío | Servidores | «Todavía no hay servidores. Registra el primero.» y «Registrar servidor». |
+| Vacío | Servidor | «Este servidor no ofrece herramientas.», en lugar de la tabla. |
 | Vacío | Sesiones | «Todavía no hay sesiones. Aparecerán cuando un agente use la pasarela.» (La sesión la abre el agente al declarar su objetivo o con su primera llamada: [arquitectura, AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado).) |
 | Cargando | Todas | Filas esqueleto con la forma de la lista. |
 | Error al cargar | Todas | Motivo y «Reintentar» en la zona de contenido; la navegación sigue disponible. |
