@@ -75,6 +75,33 @@
     "connecting": "Conectando…",
     "cancel": "Cancelar"
   },
+  "server": {
+    "hasCredential": "Credencial guardada",
+    "noCredential": "Sin credencial",
+    "notFound": "No existe este servidor",
+    "noTools": "Este servidor no ofrece herramientas."
+  },
+  "toolTable": {
+    "tool": "Herramienta",
+    "description": "Descripción",
+    "classification": "Clasificación",
+    "policy": "Política"
+  },
+  "classification": {
+    "1": "solo lectura",
+    "2": "normal",
+    "3": "destructiva",
+    "4": "sin anotar"
+  },
+  "policy": {
+    "1": "permitir",
+    "2": "bloquear",
+    "3": "pedir aprobación"
+  },
+  "policySource": {
+    "1": "Propuesta",
+    "2": "Manual"
+  },
   "leaveDialog": {
     "title": "¿Salir del alta?",
     "message": "Se interrumpirá el intento de conexión con el servidor.",

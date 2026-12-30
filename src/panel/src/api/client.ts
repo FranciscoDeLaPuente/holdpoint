@@ -1,5 +1,5 @@
 // Cliente fetch del bff: mismo origen, con la cookie de sesión (AD-14).
-import type { Role } from '../domain/enums';
+import type { Classification, ClassificationSource, Policy, PolicySource, Role } from '../domain/enums';
 
 /** Usuario de la sesión, tal como lo devuelve el bff. */
 export type Me = { username: string; displayName: string; roles: Role[] };
@@ -13,6 +13,30 @@ export type ServerSummary = {
   toolCount: number;
   /** Última lectura de sus herramientas (ISO 8601). */
   toolsReadAt: string;
+};
+
+/** Herramienta activa de un servidor, con su clasificación y su política efectivas. */
+export type Tool = {
+  id: string;
+  /** Nombre exacto en MCP. */
+  name: string;
+  /** Descripción que declara el servidor, si la hay. */
+  description: string | null;
+  classification: Classification;
+  classificationSource: ClassificationSource;
+  policy: Policy;
+  policySource: PolicySource;
+};
+
+/** Servidor registrado con sus herramientas activas, tal como lo devuelve el bff (sin la credencial). */
+export type Server = {
+  id: string;
+  name: string;
+  url: string;
+  hasCredential: boolean;
+  /** Última lectura de sus herramientas (ISO 8601). */
+  toolsReadAt: string;
+  tools: Tool[];
 };
 
 /** Datos del alta de un servidor; `credential` es `null` si no pide ninguna. */
@@ -78,6 +102,12 @@ export const api = {
     const list = await request<ServerSummary[]>('/api/servers');
     if (!Array.isArray(list)) throw new Error('The server list response is not an array.');
     return list;
+  },
+  /** Lee un servidor con sus herramientas (GET /api/servers/{id}). Falla si la respuesta no trae la lista `tools`. */
+  server: async (id: string) => {
+    const server = await request<Server>(`/api/servers/${encodeURIComponent(id)}`);
+    if (!Array.isArray(server?.tools)) throw new Error('The server response has no tool list.');
+    return server;
   },
   /** Registra un servidor (POST /api/servers); `signal` permite interrumpir el intento. */
   registerServer: (body: RegisterServerRequest, signal?: AbortSignal) =>
