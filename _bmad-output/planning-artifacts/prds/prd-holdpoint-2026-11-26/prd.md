@@ -101,14 +101,15 @@ El administrador gestiona servidores, políticas y la espera máxima; el respons
 
 ### 4.2 Registrar un servidor (historia 1)
 
-**Descripción:** el administrador da de alta un servidor por su URL HTTP y su credencial. La pasarela se conecta, lee sus herramientas con sus anotaciones y las guarda. La credencial solo la guarda y la usa la pasarela. Realiza UJ-1.
+**Descripción:** el administrador da de alta un servidor por su URL HTTP y, si el servidor la pide, su credencial. La pasarela se conecta, lee sus herramientas con sus anotaciones y las guarda. La credencial solo la guarda y la usa la pasarela. Realiza UJ-1.
 
 #### FR-3: Registrar un servidor
 
-El administrador puede registrar un servidor indicando nombre, URL y credencial.
+El administrador puede registrar un servidor indicando nombre, URL y, si el servidor la pide, credencial.
 
 **Consecuencias (comprobables):**
 - Si la pasarela no puede conectarse o el servidor no responde como servidor MCP, el alta falla con el motivo y no se guarda nada.
+- Sin credencial, la pasarela se conecta sin presentar ninguna. Si el servidor la pide, el alta falla y el panel lo dice.
 - La credencial no se muestra en el panel después de guardarla ni aparece en el registro de eventos.
 - Si una herramienta del servidor tiene el mismo nombre que otra ya ofrecida, o un nombre reservado de Holdpoint, el alta falla con el motivo y no se guarda nada.
 

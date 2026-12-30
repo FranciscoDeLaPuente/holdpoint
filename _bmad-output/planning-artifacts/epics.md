@@ -25,7 +25,7 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 
 - FR-1: Un usuario entra en el panel con su nombre y contraseña de prueba; con credenciales incorrectas no entra, y sin haber entrado la API rechaza toda operación del panel.
 - FR-2: Permisos por rol (administrador, responsable, auditor), que se suman con varios roles; el auditor no ve ni puede aprobar o rechazar; el responsable no puede cambiar políticas.
-- FR-3: El administrador registra un servidor (nombre, URL, credencial); si no conecta, no es MCP o trae un nombre de herramienta repetido o reservado, falla con el motivo y no guarda nada; la credencial nunca se muestra ni va al registro de eventos.
+- FR-3: El administrador registra un servidor (nombre, URL y, si la pide, credencial); si no conecta, no es MCP o trae un nombre de herramienta repetido o reservado, falla con el motivo y no guarda nada; la credencial nunca se muestra ni va al registro de eventos.
 - FR-4: El administrador ve las herramientas con descripción, clasificación (regla de anotaciones) y política.
 - FR-5: El administrador relee las herramientas: nuevas con política propuesta, retiradas que se conservan, reaparecidas con sus ajustes, clasificación recalculada respetando lo manual; conflicto de nombres → falla sin cambiar nada.
 - FR-6: El administrador pone cada herramienta en permitir, bloquear o pedir aprobación; se aplica a las llamadas siguientes sin reiniciar.
@@ -300,19 +300,19 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 **Milestone:** Entrega 2 · **Covers:** FR-3, FR-4 (clasificación), FR-2, NFR-1, NFR-2 · **AD:** AD-3, AD-9, AD-10, AD-14, AD-15, AD-19, AD-21, AD-22 · **Layers:** BD, Backend, Frontend
 
 As a administrador (Lucía),
-I want registrar un servidor MCP con su nombre, URL y credencial,
+I want registrar un servidor MCP con su nombre, URL y, si la pide, credencial,
 So that la pasarela lo conoce y es la única que guarda su credencial.
 
 **Acceptance Criteria:**
 
 - **AC-1.** **Given** `sample-server` en marcha **When** el administrador registra «Gestor de tareas» con `http://sample-server:8080/mcp` y su token **Then** el bff responde `201 Server` con sus cinco herramientas y `hasCredential: true`, sin la credencial, y el panel lleva a `/servers/{id}`.
 - **AC-2.** **Given** una URL que no responde en 10 s, rechaza la conexión o no resuelve **When** se registra **Then** responde `422 server_unreachable` con su `reason`, no guarda nada en `servers` ni en `tools`, y el panel muestra «No se pudo conectar con el servidor: {motivo}. No se ha guardado nada.», conserva el nombre y la URL y vacía la credencial.
-- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.».
+- **AC-3.** **Given** un servidor que responde `401` o `403` a la credencial **When** se registra **Then** responde `422 server_credential_rejected`, sin `reason`, no guarda nada y el panel muestra «El servidor no aceptó la credencial. No se ha guardado nada.» o, si no se indicó ninguna, «El servidor pide una credencial. No se ha guardado nada.».
 - **AC-4.** **Given** un servidor que responde, pero no como MCP **When** se registra **Then** responde `422 not_an_mcp_server` con `reason` 6 (`protocol`) y no guarda nada.
 - **AC-5.** **Given** un servidor con una herramienta que ya ofrece otro servidor activo, o llamada `declare_goal` **When** se registra **Then** responde `409 tool_conflict` y no guarda nada.
 - **AC-6.** **Given** un servidor ya registrado como «Gestor de tareas» **When** se registra otro como «gestor de TAREAS» o con otra tilde **Then** responde `409 server_name_taken` y el panel lo dice junto al nombre.
-- **AC-7.** **Given** un alta correcta **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway.
-- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`.
+- **AC-7.** **Given** un alta correcta con credencial **When** se lee `servers` **Then** la credencial está cifrada con AES-GCM en `credential_encrypted`, `hp_bff` no puede leer esa columna, y la credencial no aparece en ninguna respuesta ni en los logs del bff y de la gateway.
+- **AC-8.** **Given** un alta **When** la gateway conecta con el servidor **Then** le presenta la credencial como `Authorization: Bearer <credencial>`; sin credencial, no envía esa cabecera.
 - **AC-9.** **Given** la gateway parada o sin respuesta en 30 s **When** se registra un servidor **Then** el bff responde `503 gateway_unavailable` y el panel muestra «No se pudo llegar a la pasarela. No se ha guardado nada.».
 - **AC-10.** **Given** el formulario de alta **When** falta un campo o uno supera su longitud (100, 2048, 4096) **Then** la API responde `400 invalid_request`; en el panel, «Registrar» solo se activa con los tres campos y muestra «Conectando…» mientras espera.
 - **AC-11.** **Given** servidores registrados **When** el administrador abre `/servers` **Then** ve nombre, URL, número de herramientas activas y «Última lectura», sin la credencial; sin servidores, «Todavía no hay servidores. Registra el primero.».
@@ -342,7 +342,7 @@ So that sé qué riesgo declara cada una y qué le pasará al agente.
 
 - **AC-1.** **Given** cada clasificación **When** `Domain.ProposedPolicy` la evalúa **Then** solo lectura → permitir, destructiva → pedir aprobación, normal → permitir y sin anotar → pedir aprobación (FR-7).
 - **AC-2.** **Given** un servidor registrado **When** se pide `GET /api/servers/{id}` **Then** devuelve sus herramientas activas con `description`, `classification`, `classificationSource` y la política efectiva con `policySource` (`Proposed` mientras no haya ajustes).
-- **AC-3.** **Given** el servidor de ejemplo **When** el administrador abre `/servers/{id}` **Then** ve `list_tasks` «solo lectura · permitir · Propuesta», `delete_task` «destructiva · pedir aprobación · Propuesta» y `edit_task` «sin anotar · pedir aprobación · Propuesta», y «Credencial guardada» sin el valor.
+- **AC-3.** **Given** el servidor de ejemplo **When** el administrador abre `/servers/{id}` **Then** ve `list_tasks` «solo lectura · permitir · Propuesta», `delete_task` «destructiva · pedir aprobación · Propuesta» y `edit_task` «sin anotar · pedir aprobación · Propuesta», y «Credencial guardada» sin el valor; en un servidor registrado sin ella, «Sin credencial».
 - **AC-4.** **Given** un `id` que no existe **When** se abre el servidor **Then** la API responde `404 server_not_found` y el panel muestra «No existe este servidor» con enlace a la lista.
 - **AC-5.** **Given** un usuario sin el rol de administrador **When** pide el servidor **Then** recibe `403` (FR-2).
 
@@ -363,7 +363,7 @@ So that la pasarela ofrece lo que el servidor ofrece hoy sin perder mis ajustes 
 - **AC-3.** **Given** una herramienta retirada con fila en `tool_settings` **When** reaparece en una relectura **Then** se reactiva con sus ajustes y va en `added`.
 - **AC-4.** **Given** una herramienta cuyas anotaciones cambian **When** se relee **Then** se recalcula su clasificación derivada, va en `changed` y `tool_settings` se respeta.
 - **AC-5.** **Given** una relectura que trae un nombre ofrecido por otro servidor o reservado **When** se pide **Then** responde `409 tool_conflict`, no cambia nada y `tools_read_at` sigue igual.
-- **AC-6.** **Given** un servidor que no responde, o que ya no acepta la credencial **When** se relee **Then** responde `422` (`server_unreachable` con su `reason`, o `server_credential_rejected`), no cambia nada y el panel dice «No se ha cambiado nada.».
+- **AC-6.** **Given** un servidor que no responde, o que ya no acepta la credencial (o empieza a pedirla) **When** se relee **Then** responde `422` (`server_unreachable` con su `reason`, o `server_credential_rejected`), no cambia nada y el panel dice «No se ha cambiado nada.».
 - **AC-7.** **Given** una relectura correcta **When** termina **Then** `servers.tools_read_at` se actualiza en la misma transacción y el panel resume «{n} nuevas, {n} retiradas, {n} cambiadas» con solo las partes que no son cero, o «Sin cambios».
 - **AC-8.** **Given** un usuario sin el rol de administrador **When** pide `POST /api/servers/{id}/refresh` **Then** recibe `403` (FR-2).
 

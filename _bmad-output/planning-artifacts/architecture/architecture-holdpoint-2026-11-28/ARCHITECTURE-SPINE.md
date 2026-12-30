@@ -191,7 +191,7 @@ Solo se permiten las dependencias de las flechas del diagrama:
 - **Prevents:** que una credencial quede expuesta en el bff, el panel, los logs, los eventos o las copias de seguridad.
 - **Rule:**
   - **Alta y relectura.** Las hace la gateway: el bff reenvía la petición por HTTP interno (AD-15), a `HP_GATEWAY_INTERNAL_URL`, y nunca guarda la credencial. Plazo de la gateway hacia el servidor: 10 s (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`), que incluyen la conexión, `initialize` y `tools/list`. El bff espera a la gateway 30 s (`HP_BFF_GATEWAY_TIMEOUT_SECONDS`), más que ella, para no dar por fallida un alta que la gateway sí guarda; solo responde `503 gateway_unavailable` si no llega a la gateway o esta no responde en ese plazo.
-  - **Cómo se presenta.** La gateway envía la credencial al servidor MCP como `Authorization: Bearer <credencial>`. `sample-server` la compara con `HP_SAMPLE_SERVER_TOKEN`.
+  - **Cómo se presenta.** La gateway envía la credencial al servidor MCP como `Authorization: Bearer <credencial>`. Es opcional (FR-3): sin ella, no envía esa cabecera y `credential_encrypted` queda a `NULL`. `sample-server` la compara con `HP_SAMPLE_SERVER_TOKEN`.
   - **Cifrado.** Se guarda en `servers.credential_encrypted` con AES-GCM (nonce aleatorio de 12 bytes, guardado delante del texto cifrado y su etiqueta) y una clave de 32 bytes que la gateway deriva con SHA-256 del texto de `HP_GATEWAY_CREDENTIAL_KEY`, que solo tiene ella. Así el valor de prueba sigue la regla `prueba-` de AD-24. Si se pierde la clave, hay que volver a registrar los servidores.
   - **Dónde no aparece.** Nunca va en una respuesta del bff, en un log ni en un evento.
   - **Alta atómica.** Si la conexión o la lectura de herramientas falla, el alta no guarda nada.
