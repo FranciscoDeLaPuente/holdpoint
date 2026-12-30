@@ -1,0 +1,7 @@
+.form {
+  width: 76ch;
+}
+
+.content {
+  margin-top: var(--espacio-3);
+}

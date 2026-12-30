@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { json, renderApp } from './test/renderApp';
-import { created, failure, fill, newId, openDialog, stubBff, submitButton, valid } from './test/servers';
+import { created, dialogTitle, failure, fill, newId, openDialog, stubBff, submitButton, valid } from './test/servers';
 
 const generic = 'No se pudo completar. Inténtalo de nuevo.';
 const server = {
@@ -121,7 +121,7 @@ test('Matriz_seguir_esperando_o_esc_cierra_el_dialogo_sin_cortar_la_peticion', a
   for (const { name, close } of closers) {
     const { router, request, unmount } = await startRegister(user);
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await screen.findByRole('dialog');
+    await screen.findByRole('dialog', { name: '¿Salir del alta?' });
 
     await close();
 
@@ -138,7 +138,7 @@ test('Matriz_una_respuesta_con_el_dialogo_abierto_lo_cierra_y_sigue_como_sin_el'
 
   const success = await startRegister(user);
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-  await screen.findByRole('dialog');
+  await screen.findByRole('dialog', { name: '¿Salir del alta?' });
   success.request.respond(created());
   await waitFor(() => expect(success.router.state.location.pathname).toBe(`/servers/${newId}`));
   expect(openDialog()).toBeNull();
@@ -146,7 +146,7 @@ test('Matriz_una_respuesta_con_el_dialogo_abierto_lo_cierra_y_sigue_como_sin_el'
 
   const error = await startRegister(user);
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-  await screen.findByRole('dialog');
+  await screen.findByRole('dialog', { name: '¿Salir del alta?' });
   error.request.respond(failure(503, 20));
   expect((await screen.findByRole('alert')).textContent).toContain(
     'No se pudo llegar a la pasarela. No se ha guardado nada.',
@@ -172,7 +172,9 @@ test('Matriz_ir_a_login_mientras_conecta_no_abre_el_dialogo_y_corta_la_peticion'
   await waitFor(() => expect(expired.router.state.location.pathname).toBe('/login'));
   expect(openDialog()).toBeNull();
 
-  expect(showModal).not.toHaveBeenCalled();
+  // Se abre el alta, pero nunca la confirmación.
+  const titles = showModal.mock.contexts.map((dialog) => dialogTitle(dialog as Element));
+  expect(titles).not.toContain('¿Salir del alta?');
 });
 
 test('Matriz_la_lista_cargando_muestra_filas_esqueleto', async () => {

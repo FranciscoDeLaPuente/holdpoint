@@ -78,8 +78,8 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: '/inbox', element: guarded(screens.inbox, <Inbox />) },
-      { path: '/servers', element: guarded(screens.servers, <Servers />) },
-      { path: '/servers/new', element: guarded(screens.servers, <ServerNew />) },
+      // El alta es un diálogo sobre la lista: ruta hija, que la guarda del padre también cubre.
+      { path: '/servers', element: guarded(screens.servers, <Servers />), children: [{ path: 'new', element: <ServerNew /> }] },
       { path: '/servers/:id', element: guarded(screens.servers, <Server />) },
       { path: '/sessions/*', element: guarded(screens.sessions, <Sessions />) },
       { path: '/settings', element: guarded(screens.settings, <Settings />) },
