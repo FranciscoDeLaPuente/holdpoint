@@ -70,7 +70,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>Vacía servers y tools (si ya existen) para que cada prueba empiece sin filas.</summary>
     public async Task ResetAsync()
     {
-        await ExecuteAsync("DO $$ BEGIN IF to_regclass('public.servers') IS NOT NULL THEN TRUNCATE tools, servers; END IF; END $$");
+        await ExecuteAsync("DO $$ BEGIN IF to_regclass('public.servers') IS NOT NULL THEN TRUNCATE tools, servers CASCADE; END IF; END $$");
     }
 
     public async Task ExecuteAsync(string sql)

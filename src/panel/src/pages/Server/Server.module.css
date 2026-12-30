@@ -1,0 +1,32 @@
+.title,
+.name {
+  margin: 0;
+  font-size: var(--tam-titulo-pantalla);
+  line-height: var(--altura-linea-titulo);
+}
+
+.title {
+  margin-bottom: var(--espacio-3);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+  margin: var(--espacio-1) 0 var(--espacio-3);
+  color: var(--texto-tenue);
+  font-size: var(--tam-meta);
+}
+
+.url {
+  font-family: var(--fuente-mono);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--acento);
+}

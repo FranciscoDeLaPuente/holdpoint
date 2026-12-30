@@ -43,7 +43,7 @@ public sealed class ServerIntegrationTests : IAsyncLifetime
     {
         await using var conn = new NpgsqlConnection(AdminConnection);
         await conn.OpenAsync();
-        await using var cmd = new NpgsqlCommand("TRUNCATE tools, servers", conn);
+        await using var cmd = new NpgsqlCommand("TRUNCATE tools, servers CASCADE", conn);
         await cmd.ExecuteNonQueryAsync();
     }
 

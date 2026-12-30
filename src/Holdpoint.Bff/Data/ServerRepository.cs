@@ -24,7 +24,10 @@ public sealed record ServerRow(Guid Id, string Name, string Url, DateTime ToolsR
 /// <param name="Name">Nombre exacto.</param>
 /// <param name="Description">Descripción, si la hay.</param>
 /// <param name="Classification">Clasificación derivada de las anotaciones (número de <c>Classification</c>).</param>
-public sealed record ToolRow(Guid Id, string Name, string? Description, short Classification);
+/// <param name="ClassificationOverride">Clasificación que ha puesto el administrador, si la hay (número de <c>Classification</c>).</param>
+/// <param name="PolicyOverride">Política que ha puesto el administrador, si la hay (número de <c>Policy</c>).</param>
+public sealed record ToolRow(
+    Guid Id, string Name, string? Description, short Classification, short? ClassificationOverride, short? PolicyOverride);
 
 /// <summary>Lecturas de servidores y herramientas como <c>hp_bff</c>; las escribe solo la gateway (AD-3).</summary>
 /// <param name="dataSource">Origen de datos de PostgreSQL, conectado como <c>hp_bff</c>.</param>
@@ -53,7 +56,7 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog cat
             new CommandDefinition(catalog.Get("servers_read"), new { id }, cancellationToken: cancellationToken));
     }
 
-    /// <summary>Lista las herramientas activas de un servidor, por nombre.</summary>
+    /// <summary>Lista las herramientas activas de un servidor, por nombre, con los ajustes manuales del administrador si los hay.</summary>
     /// <param name="serversId">Identificador del servidor.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>Una fila por herramienta activa.</returns>

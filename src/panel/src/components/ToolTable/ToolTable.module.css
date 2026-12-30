@@ -1,0 +1,25 @@
+.nameCell {
+  width: 25%;
+}
+
+.name {
+  font-family: var(--fuente-mono);
+  font-size: var(--tam-herramienta);
+  font-weight: var(--peso-medio);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.policy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--espacio-2);
+}

@@ -151,6 +151,46 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - panelCookie: [ ]
+  '/api/servers/{id}':
+    get:
+      tags:
+        - Servers
+      summary: Gets a registered server
+      description: 'Admin only. The server with its active tools, ordered by name, each with its effective classification and policy. The credential is never returned: only hasCredential. An id that is not a UUID also answers 404 server_not_found.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Server'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
 components:
   schemas:
     Classification:

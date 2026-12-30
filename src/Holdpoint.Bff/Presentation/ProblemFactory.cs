@@ -43,6 +43,11 @@ public static class ProblemFactory
     public static ObjectResult InvalidRequest(string detail) =>
         Result(StatusCodes.Status400BadRequest, ErrorCode.InvalidRequest, "Invalid request", detail);
 
+    /// <summary>Error 404 <c>server_not_found</c>.</summary>
+    /// <returns>El resultado 404.</returns>
+    public static ObjectResult ServerNotFound() =>
+        Result(StatusCodes.Status404NotFound, ErrorCode.ServerNotFound, "Server not found");
+
     /// <summary>Error de la gateway traducido: mismo estado, <c>code</c>/<c>codeDesc</c> y, si lo trae, <c>reason</c>/<c>reasonDesc</c>.</summary>
     /// <param name="status">Código de estado HTTP (409 o 422).</param>
     /// <param name="code">Código de error.</param>

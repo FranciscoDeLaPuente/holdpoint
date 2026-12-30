@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { ServerSummary } from '../../api/client';
 import { t } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
+import tableStyles from '../../ui/table.module.css';
 import styles from './ServerTable.module.css';
 
 /**
@@ -11,7 +12,7 @@ import styles from './ServerTable.module.css';
  */
 export function ServerTable({ servers }: { servers: ServerSummary[] }) {
   return (
-    <table className={styles.table}>
+    <table className={tableStyles.table}>
       <thead>
         <tr>
           <th scope="col">{t('servers.name')}</th>
