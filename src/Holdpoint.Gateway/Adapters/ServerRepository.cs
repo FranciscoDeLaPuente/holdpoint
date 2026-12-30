@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Holdpoint.Gateway.Adapters;
@@ -23,12 +24,17 @@ public enum InsertOutcome
 
     /// <summary>Alguna herramienta ya está activa en otro servidor (índice <c>tools_name_active_key</c>).</summary>
     ToolConflict,
+
+    /// <summary>Alguna herramienta trae datos que PostgreSQL no puede guardar (SQLSTATE de las clases 22 y 54).</summary>
+    InvalidTools,
 }
 
 /// <summary>Repositorio de servidores y herramientas de la gateway (Dapper sobre PostgreSQL).</summary>
 /// <param name="dataSource">Origen de conexiones como <c>hp_gateway</c>.</param>
 /// <param name="sql">Catálogo de consultas de <c>db/queries/gateway/</c>.</param>
-public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql)
+/// <param name="logger">Registro de los rechazos de datos de herramientas; sin él no se registran.</param>
+public sealed class ServerRepository(
+    NpgsqlDataSource dataSource, SqlCatalog sql, ILogger<ServerRepository>? logger = null)
 {
     private const string UniqueViolation = "23505";
     private const string ServerNameConstraint = "servers_name_key";
@@ -46,7 +52,8 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql
 
     /// <summary>
     /// Guarda el servidor y sus herramientas en una transacción: si algo falla, no queda ninguna fila.
-    /// Los conflictos de nombre (también en carrera, por los índices únicos) se devuelven como resultado.
+    /// Los conflictos de nombre (también en carrera, por los índices únicos) y los datos de herramientas que
+    /// PostgreSQL no admite se devuelven como resultado.
     /// </summary>
     /// <param name="id">Identificador del servidor nuevo.</param>
     /// <param name="name">Nombre del servidor.</param>
@@ -61,6 +68,8 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // Solo en las sentencias que llevan datos de las herramientas un rechazo de los datos es culpa del servidor MCP.
+        var sendingToolData = true;
         try
         {
             var taken = await connection.QueryAsync<string>(new CommandDefinition(
@@ -71,9 +80,11 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql
                 return InsertOutcome.ToolConflict;
             }
 
+            sendingToolData = false;
             await connection.ExecuteAsync(new CommandDefinition(
                 sql.Get("servers_insert"), new { id, name, url, credentialEncrypted },
                 transaction, cancellationToken: cancellationToken));
+            sendingToolData = true;
             foreach (var tool in tools)
             {
                 await connection.ExecuteAsync(new CommandDefinition(
@@ -90,6 +101,7 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql
                     },
                     transaction, cancellationToken: cancellationToken));
             }
+            sendingToolData = false;
             await transaction.CommitAsync(cancellationToken);
             return InsertOutcome.Created;
         }
@@ -99,6 +111,14 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog sql
         {
             // La transacción se deshace al salir sin confirmar.
             return e.ConstraintName == ServerNameConstraint ? InsertOutcome.ServerNameTaken : InsertOutcome.ToolConflict;
+        }
+        // Clases 22 (datos no válidos) y 54 (límite superado).
+        catch (PostgresException e) when (sendingToolData
+            && (e.SqlState.StartsWith("22", StringComparison.Ordinal) || e.SqlState.StartsWith("54", StringComparison.Ordinal)))
+        {
+            // Solo el SQLSTATE: el mensaje de la excepción puede citar datos que declara el servidor.
+            logger?.LogWarning("PostgreSQL rejected the tool data (SQLSTATE {SqlState})", e.SqlState);
+            return InsertOutcome.InvalidTools;
         }
     }
 }

@@ -202,7 +202,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 3 | `DnsFailure` | `dns_failure` | El nombre no resuelve |
 | 4 | `TlsFailure` | `tls_failure` | Falla el certificado o el TLS |
 | 5 | `HttpError` | `http_error` | Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan `server_credential_rejected` |
-| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `server/discover` o `initialize`, o el JSON-RPC no es válido |
+| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `server/discover` o `initialize`, el JSON-RPC no es válido o declara herramientas con datos que no se pueden guardar |
 | 7 | `Other` | `other` | Cualquier otro fallo no previsto; el detalle va en `detail` y en el log |
 | 8 | `UnsupportedVersion` | `unsupported_version` | Habla MCP, pero no hay ninguna versión del protocolo común con la gateway |
 
