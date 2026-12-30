@@ -111,7 +111,7 @@ El panel es una aplicación web de escritorio con navegación lateral (Bandeja, 
 
 ![Pantalla Servidores](docs/imagenes/ux/02-servidores.png)
 
-**3. Alta de servidor** (administrador). Nombre, URL y credencial. Si la pasarela no puede conectar, dice por qué y no guarda nada (UJ-1).
+**3. Alta de servidor** (administrador). En un diálogo sobre la lista: nombre, URL y credencial. Si la pasarela no puede conectar, dice por qué y no guarda nada (UJ-1).
 
 ![Pantalla Alta de servidor](docs/imagenes/ux/03-alta-servidor.png)
 
@@ -1133,7 +1133,7 @@ Tipo `Ticket` · Capa **Frontend** · Hito «Entrega 2» · Sub-issue de la hist
 ##### Qué hacer
 
 - Página `Servers` (`/servers`): nombre, URL, número de herramientas activas y «Última lectura» (`toolsReadAt`), y «Registrar servidor». Estados de carga (filas esqueleto), error al cargar con «Reintentar» y vacío («Todavía no hay servidores. Registra el primero.»).
-- Página `ServerNew` (`/servers/new`) con el componente `ServerForm`: nombre, URL y credencial (campo de contraseña), con sus longitudes máximas; «Registrar» solo activo con los tres campos y «Conectando…» mientras espera; «Cancelar» vuelve a Servidores sin guardar.
+- Página `ServerNew` (`/servers/new`), un diálogo sobre la lista ([Issue #94](https://github.com/FranciscoDeLaPuente/holdpoint/issues/94)), con el componente `ServerForm`: nombre, URL y credencial (campo de contraseña), con sus longitudes máximas; «Registrar» solo activo con los tres campos y «Conectando…» mientras espera; «Cancelar» o `Esc` cierran el diálogo sin guardar.
 - Errores por `ErrorCode` con los textos de EXPERIENCE.md (2, 3, 4 junto al nombre, 5, 19, 20 y 22) y `{motivo}` por `ConnectionFailureReason`. Si falla, conserva nombre y URL y vacía la credencial. Si va bien, navega a `/servers/{id}` (la pantalla del servidor llega con la historia 1.2).
 - Servidores solo en la navegación del rol de administrador.
 - Textos en el fichero de textos con `t()`; estilos solo con los tokens semánticos. Primitivos nuevos que hagan falta (`EmptyState`, `ErrorState`, `Skeleton`) en `ui/`, cada uno con su historia de Storybook y sus pruebas.
