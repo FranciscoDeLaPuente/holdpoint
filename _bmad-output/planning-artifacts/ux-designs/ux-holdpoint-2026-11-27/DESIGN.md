@@ -345,7 +345,7 @@ Plano, sin sombras. La jerarquía la dan el borde, el cambio de superficie (`fon
 
 ## Shapes
 
-Esquinas pequeñas, de herramienta: `{rounded.xs}` para veredicto y etiqueta de política, `{rounded.sm}` para botones, campos y bloques de código, `{rounded.md}` para peticiones y tablas. `{rounded.full}` solo en la insignia del contador. Los únicos diálogos son el alta de servidor y el de salir de ella mientras conecta.
+Esquinas pequeñas, de herramienta: `{rounded.xs}` para veredicto y etiqueta de política, `{rounded.sm}` para botones, campos y bloques de código, `{rounded.md}` para peticiones y tablas. `{rounded.full}` solo en la insignia del contador. Los únicos diálogos son el alta de servidor, el de salir de ella mientras conecta y el del resultado de volver a leer las herramientas.
 
 ## Components
 
@@ -366,6 +366,7 @@ Anatomía visual; el comportamiento está en [EXPERIENCE.md](EXPERIENCE.md#compo
 - **Foco** (`foco`): contorno de 2 px en acento con 2 px de separación, también visible sobre el botón principal.
 - **Diálogo con formulario** (Alta de servidor): el mismo aspecto que el de confirmación, con el título de la pantalla y el formulario sin caja propia.
 - **Diálogo de confirmación** (Alta de servidor, encima del anterior): `superficie`, `borde` y `{rounded.md}`, sin sombra; el fondo se cubre con `codigo-fondo`. «Seguir esperando» es `boton-principal`, e «Interrumpir y salir», `boton-peligro`.
+- **Diálogo con mensaje** (Servidor, al volver a leer las herramientas): el mismo aspecto que el de confirmación, con un solo botón, «Cerrar», que es `boton-principal`.
 - **Tablas** (Servidores, Servidor, Sesiones) y **filas esqueleto**: `superficie`, separadores en `borde`, cabecera en `meta` y `texto-tenue`.
 
 ## Do's and Don'ts

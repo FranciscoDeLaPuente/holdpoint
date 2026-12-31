@@ -5,11 +5,11 @@ import { api } from '../../api/client';
  * Relectura de las herramientas de un servidor. Si va bien, la respuesta sustituye al servidor en caché y la lista
  * de Servidores se invalida. Si falla, se invalidan los dos: la gateway puede haber confirmado antes del error.
  * @param id - Servidor que está en pantalla.
- * @returns El envío y lo que toca a ese servidor: si está leyendo, su resultado y su error.
+ * @returns El envío, lo que toca a ese servidor (si está leyendo, su resultado y su error) y cómo descartarlo.
  */
 export function useRefreshServer(id: string) {
   const queryClient = useQueryClient();
-  const { mutate, variables, isPending, data, error } = useMutation({
+  const { mutate, reset, variables, isPending, data, error } = useMutation({
     mutationFn: api.refreshServer,
     networkMode: 'always',
     onSuccess: async (result, serverId) => {
@@ -30,5 +30,6 @@ export function useRefreshServer(id: string) {
     refreshing: current && isPending,
     result: current ? data : undefined,
     refreshError: current ? error : null,
+    dismiss: reset,
   };
 }

@@ -88,6 +88,8 @@
   },
   "refresh": {
     "button": "Volver a leer herramientas",
+    "done": "Herramientas leídas",
+    "close": "Cerrar",
     "unchanged": "Sin cambios",
     "addedOne": "1 nueva",
     "addedMany": "{n} nuevas",
