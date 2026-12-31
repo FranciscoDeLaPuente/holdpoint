@@ -30,7 +30,7 @@ Navegación lateral (Bandeja, Servidores, Sesiones, Ajustes) con el usuario, sus
 | Bandeja ([maqueta](mockups/key-inbox.html)) | `/inbox`, `/inbox?call={id}` | Responsable | Peticiones pendientes y «Resueltas» | FR-13 a FR-19, FR-21 |
 | Servidores ([maqueta](mockups/key-servers.html)) | `/servers` | Administrador | Nombre, URL, número de herramientas y «Última lectura» (`toolsReadAt`); «Registrar servidor». La credencial no aparece en la lista | FR-3 |
 | Alta de servidor ([maqueta](mockups/key-servers.html)) | `/servers/new` | Administrador | Formulario de alta, en un diálogo sobre Servidores | FR-3 |
-| Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
+| Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | URL, número de herramientas activas, «Última lectura» (`toolsReadAt`) y «Credencial guardada» o «Sin credencial». Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
 | Sesiones ([maqueta](mockups/key-sessions.html)) | `/sessions` | Auditor o responsable | Agente, último objetivo, inicio, número de llamadas, porcentaje de llamadas retenidas y la etiqueta «En curso» si sigue activa; primero la de actividad más reciente | FR-10, FR-22 |
 | Sesión ([maqueta](mockups/key-session.html)) | `/sessions/{id}` | Auditor o responsable | Resumen (con «En curso» si sigue activa) y línea de tiempo | FR-9, FR-12, FR-21, FR-23 |
 | Ajustes ([maqueta](mockups/key-settings.html)) | `/settings` | Administrador | Espera máxima | FR-16 |
