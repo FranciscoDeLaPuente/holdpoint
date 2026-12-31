@@ -1,6 +1,9 @@
+using System.ComponentModel;
+
 namespace Holdpoint.Domain;
 
 /// <summary>Código de error estable (<c>code</c>) con su texto declarado (<c>codeDesc</c>). Del 1 al 13, el 19, el 20 y el 22, los de la API REST; del 14 al 18 y el 21, los que recibe el agente por MCP (FR-12). El número es el que viaja y se guarda (AD-9) y nunca cambia de significado.</summary>
+[Description("Stable error code (code) with its declared text (codeDesc). The number is what travels and is stored (AD-9) and never changes meaning.")]
 public enum ErrorCode
 {
     /// <summary><c>invalid_credentials</c> (401): usuario o contraseña incorrectos.</summary>
@@ -45,6 +48,6 @@ public enum ErrorCode
     GatewayUnavailable = 20,
     /// <summary><c>server_http_error</c> (MCP): el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código.</summary>
     ServerHttpError = 21,
-    /// <summary><c>server_credential_rejected</c> (422): en el alta o la relectura, el servidor responde 401 o 403 y no acepta la credencial. Sin <c>reason</c>.</summary>
+    /// <summary><c>server_credential_rejected</c> (422): en el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial, o la pide y no se indicó. Sin <c>reason</c>.</summary>
     ServerCredentialRejected = 22,
 }

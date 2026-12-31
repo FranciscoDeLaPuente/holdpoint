@@ -11,13 +11,25 @@
   },
   "error": {
     "invalidCredentials": "Usuario o contraseña incorrectos.",
-    "generic": "No se pudo completar. Inténtalo de nuevo."
+    "generic": "No se pudo completar. Inténtalo de nuevo.",
+    "serverUnreachable": "No se pudo conectar con el servidor: {reason}. {outcome}",
+    "notAnMcpServer": "El servidor respondió, pero no como servidor MCP: {reason}. {outcome}",
+    "serverNameTaken": "Ya hay un servidor con ese nombre.",
+    "toolConflict": "El servidor ofrece una herramienta con un nombre que ya está en uso en la pasarela. {outcome}",
+    "nothingSaved": "No se ha guardado nada.",
+    "nothingChanged": "No se ha cambiado nada.",
+    "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
+    "gatewayUnavailable": "No se pudo llegar a la pasarela. {outcome}",
+    "serverCredentialRejected": "El servidor no aceptó la credencial. {outcome}",
+    "serverCredentialRequired": "El servidor pide una credencial. {outcome}"
   },
   "screen": {
     "inbox": "Bandeja",
     "servers": "Servidores",
     "sessions": "Sesiones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "serverNew": "Alta de servidor",
+    "server": "Servidor"
   },
   "role": {
     "1": "Administración",
@@ -32,5 +44,85 @@
     "title": "Sin permiso",
     "message": "No tienes permiso para ver esta pantalla.",
     "goTo": "Ir a {screen}"
+  },
+  "reason": {
+    "1": "tiempo de espera agotado tras 10 s",
+    "2": "el servidor rechazó la conexión",
+    "3": "no se encuentra el nombre del servidor",
+    "4": "falló el certificado o la conexión segura",
+    "5": "el servidor respondió con un error HTTP",
+    "6": "la respuesta no sigue el protocolo MCP",
+    "7": "error inesperado",
+    "8": "no hay una versión de MCP común"
+  },
+  "servers": {
+    "register": "Registrar servidor",
+    "empty": "Todavía no hay servidores. Registra el primero.",
+    "loading": "Cargando",
+    "retry": "Reintentar",
+    "name": "Nombre",
+    "url": "URL",
+    "tools": "Herramientas",
+    "toolsReadAt": "Última lectura"
+  },
+  "serverForm": {
+    "name": "Nombre",
+    "url": "URL",
+    "credential": "Credencial",
+    "maxLength": "Máximo {n} caracteres.",
+    "credentialHint": "Opcional. Déjala vacía si el servidor no la pide.",
+    "credentialErased": "La credencial se ha borrado. Escríbela de nuevo si el servidor la pide.",
+    "invalidUrl": "Escribe una URL que empiece por http:// o https://.",
+    "submit": "Registrar",
+    "connecting": "Conectando…",
+    "cancel": "Cancelar"
+  },
+  "server": {
+    "toolsOne": "1 herramienta",
+    "toolsMany": "{n} herramientas",
+    "toolsReadAt": "Última lectura: {date}",
+    "hasCredential": "Credencial guardada",
+    "noCredential": "Sin credencial",
+    "notFound": "No existe este servidor",
+    "noTools": "Este servidor no ofrece herramientas."
+  },
+  "refresh": {
+    "button": "Volver a leer herramientas",
+    "done": "Herramientas leídas",
+    "close": "Cerrar",
+    "unchanged": "Sin cambios",
+    "addedOne": "1 nueva",
+    "addedMany": "{n} nuevas",
+    "retiredOne": "1 retirada",
+    "retiredMany": "{n} retiradas",
+    "changedOne": "1 cambiada",
+    "changedMany": "{n} cambiadas"
+  },
+  "toolTable": {
+    "tool": "Herramienta",
+    "description": "Descripción",
+    "classification": "Clasificación",
+    "policy": "Política"
+  },
+  "classification": {
+    "1": "solo lectura",
+    "2": "normal",
+    "3": "destructiva",
+    "4": "sin anotar"
+  },
+  "policy": {
+    "1": "permitir",
+    "2": "bloquear",
+    "3": "pedir aprobación"
+  },
+  "policySource": {
+    "1": "Propuesta",
+    "2": "Manual"
+  },
+  "leaveDialog": {
+    "title": "¿Salir del alta?",
+    "message": "Se interrumpirá el intento de conexión con el servidor.",
+    "stay": "Seguir esperando",
+    "leave": "Interrumpir y salir"
   }
 }

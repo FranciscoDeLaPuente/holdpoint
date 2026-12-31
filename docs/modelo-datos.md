@@ -36,7 +36,8 @@ erDiagram
     uuid id PK
     text name UK "not null, collation ci_ai"
     text url "not null"
-    bytea credential_encrypted "not null, AES-GCM"
+    bytea credential_encrypted "null, AES-GCM"
+    boolean has_credential "generada"
     timestamptz created_at "not null"
     timestamptz tools_read_at "not null"
   }
@@ -168,7 +169,8 @@ Servidor MCP registrado (FR-3). No se precarga: el de ejemplo se registra en la 
 | `id` | `uuid` | No | PK | |
 | `name` | `text` | No | UNIQUE; intercalación `ci_ai`; 100 caracteres como máximo | Nombre que da el administrador. Sin distinguir mayúsculas ni acentos, para que no haya dos servidores que solo se diferencien en eso |
 | `url` | `text` | No | 2048 caracteres como máximo | URL HTTP del endpoint MCP |
-| `credential_encrypted` | `bytea` | No | | Credencial cifrada con AES-GCM y `HP_GATEWAY_CREDENTIAL_KEY` (AD-10). Nunca sale de la gateway |
+| `credential_encrypted` | `bytea` | Sí | | Credencial cifrada con AES-GCM y `HP_GATEWAY_CREDENTIAL_KEY` (AD-10). `NULL` si el servidor se registró sin ella. Nunca sale de la gateway |
+| `has_credential` | `boolean` | No | Generada: `credential_encrypted IS NOT NULL` | Si tiene credencial. Es lo que lee el bff, que no puede leer la columna anterior |
 | `created_at` | `timestamptz` | No | Por defecto `clock_timestamp()` | Fecha del alta |
 | `tools_read_at` | `timestamptz` | No | | Última lectura de las herramientas (FR-5). Se fija en el alta, que es atómica, y se actualiza en cada relectura correcta; si la relectura falla, no cambia |
 

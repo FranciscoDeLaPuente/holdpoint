@@ -1,0 +1,10 @@
+.fields {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.actions {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-2);
+}

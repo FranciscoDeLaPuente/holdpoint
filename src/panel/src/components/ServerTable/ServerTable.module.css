@@ -1,0 +1,11 @@
+.link {
+  color: var(--acento);
+  font-family: var(--fuente-mono);
+  font-weight: var(--peso-medio);
+  overflow-wrap: anywhere;
+}
+
+.url {
+  font-family: var(--fuente-mono);
+  overflow-wrap: anywhere;
+}

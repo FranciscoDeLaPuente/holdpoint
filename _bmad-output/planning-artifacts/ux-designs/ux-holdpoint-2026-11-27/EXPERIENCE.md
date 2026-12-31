@@ -29,8 +29,8 @@ Navegación lateral (Bandeja, Servidores, Sesiones, Ajustes) con el usuario, sus
 | Entrar ([maqueta](mockups/key-login.html)) | `/login` | Ninguno | Usuario, contraseña y error | FR-1 |
 | Bandeja ([maqueta](mockups/key-inbox.html)) | `/inbox`, `/inbox?call={id}` | Responsable | Peticiones pendientes y «Resueltas» | FR-13 a FR-19, FR-21 |
 | Servidores ([maqueta](mockups/key-servers.html)) | `/servers` | Administrador | Nombre, URL, número de herramientas y «Última lectura» (`toolsReadAt`); «Registrar servidor». La credencial no aparece en la lista | FR-3 |
-| Alta de servidor ([maqueta](mockups/key-servers.html)) | `/servers/new` | Administrador | Formulario de alta | FR-3 |
-| Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
+| Alta de servidor ([maqueta](mockups/key-servers.html)) | `/servers/new` | Administrador | Formulario de alta, en un diálogo sobre Servidores | FR-3 |
+| Servidor ([maqueta](mockups/key-server.html)) | `/servers/{id}` | Administrador | URL, número de herramientas activas, «Última lectura» (`toolsReadAt`) y «Credencial guardada» o «Sin credencial». Herramientas con descripción, clasificación y política; «Volver a leer herramientas» | FR-4 a FR-8 |
 | Sesiones ([maqueta](mockups/key-sessions.html)) | `/sessions` | Auditor o responsable | Agente, último objetivo, inicio, número de llamadas, porcentaje de llamadas retenidas y la etiqueta «En curso» si sigue activa; primero la de actividad más reciente | FR-10, FR-22 |
 | Sesión ([maqueta](mockups/key-session.html)) | `/sessions/{id}` | Auditor o responsable | Resumen (con «En curso» si sigue activa) y línea de tiempo | FR-9, FR-12, FR-21, FR-23 |
 | Ajustes ([maqueta](mockups/key-settings.html)) | `/settings` | Administrador | Espera máxima | FR-16 |
@@ -86,7 +86,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 13 | `unauthenticated` | Cualquier pantalla | Sin texto: lleva a `/login` y, al entrar, vuelve a la ruta en la que estaba |
 | 19 | `invalid_request` | Formularios y acciones | «No se pudo guardar: faltan datos o no son válidos.» |
 | 20 | `gateway_unavailable` | Alta y relectura | «No se pudo llegar a la pasarela. No se ha guardado nada.» (en la relectura, «No se ha cambiado nada.») |
-| 22 | `server_credential_rejected` | Alta y relectura | «El servidor no aceptó la credencial. No se ha guardado nada.» (en la relectura, «No se ha cambiado nada.») |
+| 22 | `server_credential_rejected` | Alta y relectura | «El servidor no aceptó la credencial. No se ha guardado nada.» o, si no se indicó ninguna, «El servidor pide una credencial. No se ha guardado nada.» (en la relectura, según el servidor tenga o no credencial, y con «No se ha cambiado nada.») |
 | — | Sin `code` o sin respuesta (500, 502, fallo de red) | Cualquier pantalla o acción | «No se pudo completar. Inténtalo de nuevo.» Es también el motivo de «Error al cargar» |
 
 `{motivo}` sale de `ConnectionFailureReason`:
@@ -100,6 +100,7 @@ Todos llevan la marca «Error para el agente»: el agente lo recibió como error
 | 5 | `http_error` | «el servidor respondió con un error HTTP» |
 | 6 | `protocol` | «la respuesta no sigue el protocolo MCP» |
 | 7 | `other` | «error inesperado» |
+| 8 | `unsupported_version` | «no hay una versión de MCP común» |
 
 ## Component Patterns
 
@@ -110,8 +111,8 @@ Comportamiento; la anatomía visual está en [DESIGN.md](DESIGN.md#components). 
 | Petición | Bandeja | Agente, sesión (enlace a `/sessions/{id}`), el objetivo con el que se evaluó la llamada o «Sin objetivo declarado», herramienta, servidor, argumentos con los sensibles como `••••••` (FR-21), política (con la marca «Permiso de sesión» si `sessionGrantApplied`: entonces la retuvo el supervisor), veredicto y tiempo restante en `m:ss`, que baja cada segundo. Orden: la que caduca antes, primero. Con 60 s o menos pasa a urgente, sea cual sea la espera máxima. Al resolverse pasa a «Resueltas» con su estado, quién decidió y cuándo, como «hace {n} min»; en «Resueltas», la última resuelta va primero. «Aprobar para toda la sesión» solo aparece si la petición tiene objetivo: en la sesión sin objetivo el veredicto nunca es «encaja» y el permiso no dejaría pasar nada. La de `?call={id}` se desplaza a la vista, recibe el foco y queda resaltada con «Desde el aviso» hasta que se resuelve o se sale de la Bandeja. |
 | Selectores de política y clasificación | Servidor | Uno por herramienta. Se guarda al cambiarlo, sin botón global, con «✔ Guardado» unos segundos. Si falla, vuelve al valor anterior con el error al lado. Junto a la política, la marca «Propuesta» (FR-7) o, si el administrador la cambió, «Manual». Al cambiar la clasificación, la política se recalcula solo si sigue siendo «Propuesta» (FR-8). En el MVP, una política o una clasificación manual no vuelve a la propuesta: no hay opción para quitarla. |
 | Línea de tiempo | Sesión | Orden cronológico. El objetivo declarado y cada cambio de objetivo (FR-9) se intercalan en el momento en que ocurren; entre ellos, un grupo por llamada con hasta cuatro etiquetas (**Política**, **Veredicto**, **Decisión**, **Resultado**) según cómo acabó: ver [Finales de llamada](#finales-de-llamada-en-la-línea-de-tiempo). Cada llamada muestra el objetivo con el que se evaluó; el resumen, el último. Argumentos y respuesta, plegados y desplegables uno a uno. Arriba, el resumen en pares etiqueta/valor: agente, último objetivo, inicio, número de llamadas y porcentaje de llamadas retenidas con «n de m llamadas retenidas», y la etiqueta «En curso» si la sesión sigue activa. |
-| Alta de servidor | Alta de servidor | Nombre, URL y credencial (campo de contraseña), con 100, 2048 y 4096 caracteres como máximo. «Registrar» se activa con los tres rellenos y muestra «Conectando…» mientras la pasarela prueba. Si va bien, lleva al servidor. Si falla, muestra el motivo, conserva lo escrito salvo la credencial y no guarda nada (FR-3). Después, la credencial nunca se muestra: solo «Credencial guardada». |
-| Volver a leer herramientas | Servidor | Relee las herramientas (FR-5) y resume «{n} nuevas, {n} retiradas, {n} cambiadas», nombrando solo las partes que no son cero (por ejemplo «2 nuevas, 1 retirada»); las cambiadas son las que cambiaron de clasificación derivada. Si no cambia nada: «Sin cambios». Las nuevas llegan con su política propuesta; las retiradas salen de la tabla y se conservan para las sesiones pasadas. Una herramienta retirada que reaparece vuelve con sus ajustes (clasificación y política). |
+| Alta de servidor | Alta de servidor | Diálogo modal sobre la lista, con el foco en «Nombre». Nombre, URL y credencial opcional (campo de contraseña), con 100, 2048 y 4096 caracteres como máximo. Bajo la credencial, «Opcional. Déjala vacía si el servidor no la pide.»; tras un fallo que la llevaba, «La credencial se ha borrado. Escríbela de nuevo si el servidor la pide.». «Registrar» se activa con el nombre y la URL rellenos y muestra «Conectando…» mientras la pasarela prueba. Si va bien, lleva al servidor. Si falla, muestra el motivo, conserva lo escrito salvo la credencial y no guarda nada (FR-3). Después, la credencial nunca se muestra: solo «Credencial guardada» o «Sin credencial». |
+| Volver a leer herramientas | Servidor | Relee las herramientas (FR-5) y resume «{n} nuevas, {n} retiradas, {n} cambiadas», nombrando solo las partes que no son cero (por ejemplo «2 nuevas, 1 retirada»); las cambiadas son las que cambiaron de clasificación derivada. Si no cambia nada: «Sin cambios». El resumen sale en un diálogo, «Herramientas leídas», con «Cerrar» (con el foco; `Esc` hace lo mismo); al cerrarlo, el foco vuelve a «Volver a leer herramientas». Un clic fuera no lo cierra. Si falla, no hay diálogo: el error sale en la página. Las nuevas llegan con su política propuesta; las retiradas salen de la tabla y se conservan para las sesiones pasadas. Una herramienta retirada que reaparece vuelve con sus ajustes (clasificación y política). |
 | Espera máxima | Ajustes | Campo numérico en minutos, de 1 a 30 (5 por defecto), con «Guardar». Fuera de rango: «Escribe un número de 1 a 30.». Se aplica a las llamadas que se retengan después; las pendientes conservan su plazo. |
 | Indicador de conexión | Cabecera de la Bandeja | «● En vivo» con la conexión en tiempo real; «● Reconectando» al perderla. |
 | Contador de pendientes | Título y navegación | Ver [Notificaciones](#notificaciones). |
@@ -144,6 +145,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | --- | --- | --- |
 | Vacío | Bandeja | «No hay llamadas esperando. Las nuevas aparecerán aquí sin recargar.» |
 | Vacío | Servidores | «Todavía no hay servidores. Registra el primero.» y «Registrar servidor». |
+| Vacío | Servidor | «Este servidor no ofrece herramientas.», en lugar de la tabla. |
 | Vacío | Sesiones | «Todavía no hay sesiones. Aparecerán cuando un agente use la pasarela.» (La sesión la abre el agente al declarar su objetivo o con su primera llamada: [arquitectura, AD-6](../../architecture/architecture-holdpoint-2026-11-28/ARCHITECTURE-SPINE.md#ad-6--sesión-con-identificador-emitido-por-la-gateway-transporte-sin-estado).) |
 | Cargando | Todas | Filas esqueleto con la forma de la lista. |
 | Error al cargar | Todas | Motivo y «Reintentar» en la zona de contenido; la navegación sigue disponible. |
@@ -164,7 +166,10 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 | Veredicto no disponible | Bandeja, Sesión | «? No disponible» con una de tres explicaciones: «Sin objetivo declarado», «El supervisor no respondió a tiempo.» (tiempo agotado) o «El supervisor falló al evaluar la llamada.». |
 | Porcentaje de retenidas sin llamadas | Sesiones, Sesión | «0 %» y «0 de 0 llamadas retenidas». El porcentaje se redondea a entero. |
 | Guardado | Ajustes | Tras «Guardar», «✔ Guardado» junto al botón unos segundos. |
-| Cancelar el alta | Alta de servidor | «Cancelar» vuelve a Servidores sin guardar nada. |
+| Cancelar el alta | Alta de servidor | «Cancelar», `Esc` o «Atrás» cierran el diálogo sin guardar nada, el foco vuelve a «Registrar servidor» y la lista se recarga. Un clic fuera no lo cierra. |
+| Salir mientras conecta | Alta de servidor | Al pulsar «Cancelar», `Esc` o «Atrás», un segundo diálogo encima: «¿Salir del alta?», «Se interrumpirá el intento de conexión con el servidor.», con «Seguir esperando» (con el foco; `Esc` hace lo mismo) e «Interrumpir y salir». Si llega la respuesta, se cierra solo. Si la sesión caduca, se va a Entrar sin preguntar. |
+| Campo demasiado largo | Alta de servidor | «Máximo {n} caracteres.» bajo el campo, y «Registrar» desactivado. |
+| URL sin `http://` o `https://` | Alta de servidor | Al pulsar «Registrar», «Escribe una URL que empiece por http:// o https://.» bajo el campo URL, con el foco en él. No se envía nada y la credencial se conserva. El aviso desaparece al cambiar la URL. |
 | Avisos del navegador | Bandeja | «Activar avisos» solo aparece mientras el navegador no tiene permiso de notificaciones (ni concedido ni denegado). |
 | Sin permiso | Ruta de otro rol | No aparece en la navegación. Con la URL escrita: «No tienes permiso para ver esta pantalla.» y enlace a la pantalla inicial del rol. |
 
@@ -172,7 +177,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 
 - **Aprobar:** un clic, sin confirmación.
 - **Rechazar:** abre en la petición «Motivo del rechazo (opcional)», de 500 caracteres como máximo, con «Confirmar rechazo» y «Cancelar»; `Intro` confirma y `Esc` cancela. Sin motivo, el agente recibe el genérico (FR-14).
-- **Aprobar para toda la sesión:** solo en las peticiones con objetivo. Confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). No hay diálogos en el MVP.
+- **Aprobar para toda la sesión:** solo en las peticiones con objetivo. Confirmación en la propia petición: «La herramienta {herramienta} quedará permitida el resto de esta sesión. El supervisor seguirá revisando cada llamada.», con «Aprobar para la sesión» y «Cancelar» (FR-15). En la Bandeja no hay diálogos; los únicos del MVP son el alta de servidor, el de [salir de ella mientras conecta](#state-patterns) y el del resultado de volver a leer las herramientas.
 - **Sin deshacer:** una decisión es definitiva.
 - **Teclado:** todo se hace con el teclado, con el orden de tabulación de la lectura. Sin atajos propios.
 
@@ -180,7 +185,7 @@ Si la política pedía aprobación sin permiso de sesión y además el veredicto
 
 Tres avisos de llamada retenida nueva, que se suman:
 
-1. **Título de la pestaña:** «({n}) {Pantalla} · Holdpoint» en todas las pantallas, con `n` pendientes si el usuario tiene el rol de responsable; sin pendientes, «{Pantalla} · Holdpoint». `{Pantalla}` es el nombre de la columna «Pantalla» de la tabla de pantallas (por ejemplo «Alta de servidor»), que es también su `h1`. El número sale de `GET /api/calls?status=1` al entrar en el panel y se actualiza con los avisos.
+1. **Título de la pestaña:** «({n}) {Pantalla} · Holdpoint» en todas las pantallas, con `n` pendientes si el usuario tiene el rol de responsable; sin pendientes, «{Pantalla} · Holdpoint». `{Pantalla}` es el nombre de la columna «Pantalla» de la tabla de pantallas (por ejemplo «Alta de servidor»), que es también su `h1`, salvo en el alta de servidor, donde el `h1` es el de la lista de debajo. El número sale de `GET /api/calls?status=1` al entrar en el panel y se actualiza con los avisos.
 2. **Insignia** con el mismo número junto a «Bandeja».
 3. **Notificación del navegador** (Notification API) por cada llamada retenida nueva: título «Llamada retenida: {herramienta}» y cuerpo «{agente} · {veredicto}», con `tag` = id de la llamada para que varias pestañas no la repitan.
    - **Permiso:** nunca por sorpresa. En la Bandeja, el responsable ve «Activar avisos» y el navegador pregunta solo al pulsarlo. Si lo deniega, queda «Avisos del navegador desactivados» y siguen el título y la insignia.
@@ -204,7 +209,7 @@ Recorridos completos en el [PRD, §2.3](../../prds/prd-holdpoint-2026-11-26/prd.
 ### UJ-1. Lucía pone el gestor de tareas detrás de la pasarela
 
 1. Lucía entra y llega a la Bandeja; va a Servidores y pulsa «Registrar servidor».
-2. Escribe nombre, URL y credencial y pulsa «Registrar»; ve «Conectando…».
+2. Escribe nombre, URL y, si el servidor la pide, credencial, y pulsa «Registrar»; ve «Conectando…».
 3. En `/servers/{id}` ve `list_tasks` de solo lectura con «permitir · Propuesta»; `delete_task`, destructiva con «pedir aprobación · Propuesta»; `edit_task`, sin anotar con «pedir aprobación · Propuesta».
 4. **Momento culminante:** clasifica `edit_task` como normal; ve «✔ Guardado» y su política pasa sola a «permitir». Aceptar la propuesta es no tocar nada más.
 
@@ -249,7 +254,7 @@ Lo que un rol no puede usar no se muestra; nada se desactiva por rol (FR-2). La 
 | Ajustes | Visible, editable | Oculto | Oculto |
 | Sesiones y Sesión | Oculto | Solo lectura | Solo lectura |
 
-Solo se desactiva por estado: «Registrar» mientras conecta o con campos vacíos, y las acciones de una petición mientras se envía la decisión.
+Solo se desactiva por estado: «Registrar» mientras conecta o con campos vacíos o demasiado largos, y las acciones de una petición mientras se envía la decisión.
 
 ## Preguntas abiertas
 

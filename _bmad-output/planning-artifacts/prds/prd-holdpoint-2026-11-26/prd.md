@@ -101,14 +101,15 @@ El administrador gestiona servidores, políticas y la espera máxima; el respons
 
 ### 4.2 Registrar un servidor (historia 1)
 
-**Descripción:** el administrador da de alta un servidor por su URL HTTP y su credencial. La pasarela se conecta, lee sus herramientas con sus anotaciones y las guarda. La credencial solo la guarda y la usa la pasarela. Realiza UJ-1.
+**Descripción:** el administrador da de alta un servidor por su URL HTTP y, si el servidor la pide, su credencial. La pasarela se conecta, lee sus herramientas con sus anotaciones y las guarda. La credencial solo la guarda y la usa la pasarela. Realiza UJ-1.
 
 #### FR-3: Registrar un servidor
 
-El administrador puede registrar un servidor indicando nombre, URL y credencial.
+El administrador puede registrar un servidor indicando nombre, URL y, si el servidor la pide, credencial.
 
 **Consecuencias (comprobables):**
 - Si la pasarela no puede conectarse o el servidor no responde como servidor MCP, el alta falla con el motivo y no se guarda nada.
+- Sin credencial, la pasarela se conecta sin presentar ninguna. Si el servidor la pide, el alta falla y el panel lo dice.
 - La credencial no se muestra en el panel después de guardarla ni aparece en el registro de eventos.
 - Si una herramienta del servidor tiene el mismo nombre que otra ya ofrecida, o un nombre reservado de Holdpoint, el alta falla con el motivo y no se guarda nada.
 
@@ -365,6 +366,8 @@ El corte de la entrega 2 es la validación de AD-5 y AD-6, Docker Compose, migra
 - Credenciales por usuario: la política depende de quién pide; puede ahorrar la aprobación de una persona, nunca la revisión del supervisor.
 - Política propuesta configurable: que el administrador cambie qué política corresponde a cada clasificación (por ejemplo, bloquear por defecto las destructivas). En el MVP es una regla fija de FR-7.
 - Gestión completa de servidores: editarlos, cambiar su credencial y darlos de baja.
+- Más formas de autenticarse ante los servidores MCP: OAuth con Microsoft Entra, con renovación del token (servidor remoto de Azure DevOps), y `Basic` (token personal de Jira). En el MVP, la pasarela solo envía una credencial fija como `Authorization: Bearer`.
+- Conservar el nombre y la URL del alta de un servidor si la sesión caduca al registrarlo. En el MVP hay que volver a escribirlos.
 - Inspección de lo que devuelven las herramientas.
 - Torre local para los servidores MCP del portátil.
 - Corregir la clasificación de una herramienta (FR-8) y que la política propuesta se recalcule sola. Recortado el 2026-12-25 (§7.4).

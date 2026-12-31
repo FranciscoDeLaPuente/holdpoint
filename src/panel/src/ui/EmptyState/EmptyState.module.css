@@ -1,0 +1,11 @@
+.empty {
+  padding: var(--espacio-4);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-md);
+  color: var(--texto-tenue);
+  text-align: center;
+}
+
+.message {
+  margin: 0 0 var(--espacio-3);
+}

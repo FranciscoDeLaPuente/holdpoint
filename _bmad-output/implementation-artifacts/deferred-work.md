@@ -40,3 +40,6 @@
 - source_spec: revisión adversarial de `epic/14-base` (2026-12-20)
   summary: Las claves de Data Protection del bff (cookie `hp_session`) se guardan sin cifrar en su volumen.
   evidence: Hallazgo menor de `/revision-adversarial`, ya anotado como pendiente al empezar la 0.6. Decidir si se cifran (certificado o DPAPI) o se llevan a las líneas futuras del PRD junto al despliegue en red.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-2-ver-las-herramientas-de-un-servidor.md`
+  summary: El enlace «Ir a {pantalla}» de «Sin permiso» sale con el azul por defecto del navegador, casi ilegible en modo oscuro.
+  evidence: Hallazgo 1 de la revisión de la 1.2, que lo corrigió solo en la pantalla Servidor. `Forbidden.tsx` pinta un `<Link>` sin clase y ningún CSS del panel da estilo a `a`. Arreglo - una clase con `color: var(--acento)`.

@@ -12,3 +12,5 @@ export const Focused: Story = {
     canvasElement.querySelectorAll('button').forEach((button) => button.focus());
   },
 };
+export const Secondary: Story = { args: { variant: 'secondary' } };
+export const Danger: Story = { args: { variant: 'danger' } };

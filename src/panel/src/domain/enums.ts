@@ -25,5 +25,5 @@ export const CancellationCause = { AgentAborted: 1, LeaseExpired: 2 } as const;
 export type CancellationCause = (typeof CancellationCause)[keyof typeof CancellationCause];
 export const ErrorCode = { InvalidCredentials: 1, ServerUnreachable: 2, NotAnMcpServer: 3, ServerNameTaken: 4, ToolConflict: 5, ServerNotFound: 6, ToolNotFound: 7, CallNotFound: 8, SessionNotFound: 9, MaxWaitOutOfRange: 10, AlreadyResolved: 11, Forbidden: 12, Unauthenticated: 13, BlockedByPolicy: 14, Rejected: 15, RejectedNoReason: 16, Expired: 17, ServerUnavailable: 18, InvalidRequest: 19, GatewayUnavailable: 20, ServerHttpError: 21, ServerCredentialRejected: 22 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
-export const ConnectionFailureReason = { Timeout: 1, ConnectionRefused: 2, DnsFailure: 3, TlsFailure: 4, HttpError: 5, Protocol: 6, Other: 7 } as const;
+export const ConnectionFailureReason = { Timeout: 1, ConnectionRefused: 2, DnsFailure: 3, TlsFailure: 4, HttpError: 5, Protocol: 6, Other: 7, UnsupportedVersion: 8 } as const;
 export type ConnectionFailureReason = (typeof ConnectionFailureReason)[keyof typeof ConnectionFailureReason];

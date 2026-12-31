@@ -43,6 +43,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       HP_BFF_DB_PASSWORD: ${HP_BFF_DB_PASSWORD}
       HP_LOG_DIRECTORY: /logs
+      HP_SERVICE_KEY: ${HP_SERVICE_KEY}
+      HP_GATEWAY_INTERNAL_URL: ${HP_GATEWAY_INTERNAL_URL}
+      HP_BFF_GATEWAY_TIMEOUT_SECONDS: ${HP_BFF_GATEWAY_TIMEOUT_SECONDS:-30}
       HP_USERS__0__NAME: ${HP_USERS__0__NAME}
       HP_USERS__0__DISPLAY_NAME: ${HP_USERS__0__DISPLAY_NAME}
       HP_USERS__0__PASSWORD: ${HP_USERS__0__PASSWORD}
@@ -71,6 +74,27 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  gateway:
+    build:
+      context: .
+      dockerfile: src/Holdpoint.Gateway/Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      HP_GATEWAY_DB_PASSWORD: ${HP_GATEWAY_DB_PASSWORD}
+      HP_SERVICE_KEY: ${HP_SERVICE_KEY}
+      HP_GATEWAY_CREDENTIAL_KEY: ${HP_GATEWAY_CREDENTIAL_KEY}
+      HP_GATEWAY_CONNECT_TIMEOUT_SECONDS: ${HP_GATEWAY_CONNECT_TIMEOUT_SECONDS}
+      HP_LOG_DIRECTORY: /logs
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - logs:/logs
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    networks: [internal, servers]
 
   panel:
     build:

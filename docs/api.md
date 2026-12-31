@@ -16,7 +16,7 @@ Convenciones:
 - Errores con `ProblemDetails` (RFC 9457): `{ type, title, status, detail, code, codeDesc }`, más `reason` y `reasonDesc` en los fallos de conexión. `code` y `reason` son números y `codeDesc` y `reasonDesc` su texto declarado ([Códigos de error](#códigos-de-error)). El panel traduce por el número; `detail` es solo para diagnóstico.
 
   ```json
-  { "type": "about:blank", "title": "No se pudo conectar con el servidor", "status": 422,
+  { "type": "about:blank", "title": "Could not connect to the server", "status": 422,
     "code": 2, "codeDesc": "server_unreachable", "reason": 1, "reasonDesc": "timeout",
     "detail": "Timeout after 10 s connecting to http://sample-server:8080/mcp" }
   ```
@@ -54,7 +54,7 @@ La política solo se aplica a `tools/call` de las herramientas de los servidores
 | `notifications/cancelled` | Pasa la llamada retenida a `CancelledByAgent` (AD-5) | No |
 | `resources/*`, `prompts/*`, `completion/complete` y cualquier otro | No los declara: responde «método no encontrado» (`-32601`). Fuera del alcance del MVP | No |
 
-Hacia los servidores MCP, la gateway actúa como cliente. Envía la credencial como `Authorization: Bearer <credencial>`, y en el alta y la relectura espera la conexión 10 s como máximo (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`). Además sigue dos reglas:
+Hacia los servidores MCP, la gateway actúa como cliente. Envía la credencial como `Authorization: Bearer <credencial>` (sin credencial, no envía la cabecera), y en el alta y la relectura espera la conexión 10 s como máximo (`HP_GATEWAY_CONNECT_TIMEOUT_SECONDS`). Además sigue dos reglas:
 - **No declara capacidades de cliente** (`sampling`, `elicitation`, `roots`). Si un servidor las pide, recibe «método no encontrado». Así un servidor no puede pedir al agente que genere texto o pregunte al usuario saltándose la política.
 - **Ignora `notifications/tools/list_changed`.** Las herramientas solo se releen cuando lo pide el administrador (FR-5).
 
@@ -108,7 +108,7 @@ Los usuarios vienen de la configuración (AD-14); los de prueba, de `.env.exampl
 | Método y ruta | Rol | Cuerpo → respuesta |
 | --- | --- | --- |
 | `GET /api/servers` | Admin | → `[{ id, name, url, toolCount, toolsReadAt }]` (`toolCount` cuenta solo las herramientas activas) |
-| `POST /api/servers` | Admin | `{ name, url, credential }` → `201 Server`. Errores: `400 invalid_request`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`, o `422 server_credential_rejected`; `409 server_name_taken` o `tool_conflict`; `503 gateway_unavailable`. Si falla, no se guarda nada (FR-3) |
+| `POST /api/servers` | Admin | `{ name, url, credential? }` → `201 Server`. Sin `credential`, o con `null`, el servidor se registra sin credencial; vacía no vale. Errores: `400 invalid_request`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`, o `422 server_credential_rejected`; `409 server_name_taken` o `tool_conflict`; `503 gateway_unavailable`. Si falla, no se guarda nada (FR-3) |
 | `GET /api/servers/{id}` | Admin | → `Server`. `404 server_not_found` |
 | `POST /api/servers/{id}/refresh` | Admin | → `{ added: [name], retired: [name], changed: [name], server: Server }`. Errores: `404 server_not_found`; `422 server_unreachable` o `not_an_mcp_server`, con `reason`, o `422 server_credential_rejected`; `409 tool_conflict`; `503 gateway_unavailable` (FR-5) |
 | `PUT /api/tools/{id}/classification` | Admin | `{ classification }`, obligatorio → `Tool` (FR-8). `400 invalid_request`; `404 tool_not_found`, también si la herramienta está retirada |
@@ -116,7 +116,7 @@ Los usuarios vienen de la configuración (AD-14); los de prueba, de `.env.exampl
 
 Ninguno de los dos admite `null`: en el MVP, una política o una clasificación manual no vuelve a «Propuesta» ni a la derivada.
 
-`Server = { id, name, url, hasCredential: true, toolsReadAt, tools: [Tool] }`, solo con las herramientas activas. La credencial nunca se devuelve (AD-10).
+`Server = { id, name, url, hasCredential: boolean, toolsReadAt, tools: [Tool] }`, solo con las herramientas activas. La credencial nunca se devuelve (AD-10).
 
 `Tool = { id, name, description, classification: Classification, classificationSource: ClassificationSource, policy: Policy, policySource: PolicySource }`.
 
@@ -191,9 +191,9 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 19 | `InvalidRequest` | `invalid_request` | 400 | La petición no es válida: falta un campo, tiene un tipo incorrecto, supera su longitud máxima o los parámetros no encajan |
 | 20 | `GatewayUnavailable` | `gateway_unavailable` | 503 | El bff no llega a la gateway en el alta o la relectura de un servidor, o no responde en `HP_BFF_GATEWAY_TIMEOUT_SECONDS` (AD-10) |
 | 21 | `ServerHttpError` | `server_http_error` | MCP | Al agente: el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código (AD-17) |
-| 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial. Sin `reason` |
+| 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial, o la pide y no se indicó. También en la relectura, sin llegar a conectar, si la gateway no puede descifrar la credencial guardada (cambió `HP_GATEWAY_CREDENTIAL_KEY`). Sin `reason` |
 
-**`ConnectionFailureReason`.** Acompaña a `server_unreachable` y `not_an_mcp_server`.
+**`ConnectionFailureReason`.** Acompaña a `server_unreachable` (`code` 2) con los motivos 1 a 5, 7 y 8, y a `not_an_mcp_server` (`code` 3) con el motivo 6.
 
 | `reason` | Nombre en `Domain` | `reasonDesc` | Cuándo lo pone la gateway |
 | --- | --- | --- | --- |
@@ -202,8 +202,9 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 3 | `DnsFailure` | `dns_failure` | El nombre no resuelve |
 | 4 | `TlsFailure` | `tls_failure` | Falla el certificado o el TLS |
 | 5 | `HttpError` | `http_error` | Cualquier respuesta HTTP que no sea 2xx, salvo 401 y 403, que dan `server_credential_rejected` |
-| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `initialize` o el JSON-RPC no es válido |
+| 6 | `Protocol` | `protocol` | Responde, pero no como servidor MCP: falla `server/discover` o `initialize`, el JSON-RPC no es válido o declara herramientas con datos que no se pueden guardar |
 | 7 | `Other` | `other` | Cualquier otro fallo no previsto; el detalle va en `detail` y en el log |
+| 8 | `UnsupportedVersion` | `unsupported_version` | Habla MCP, pero no hay ninguna versión del protocolo común con la gateway |
 
 ## Tiempo real
 
@@ -231,7 +232,7 @@ El bff la llama en `HP_GATEWAY_INTERNAL_URL` y la espera `HP_BFF_GATEWAY_TIMEOUT
 
 | Método y ruta | Cuerpo → respuesta |
 | --- | --- |
-| `POST /internal/servers` | `{ name, url, credential }` → `201 { id }`. `422` con `code` y `reason` si no conecta o no es MCP, y `422 server_credential_rejected`, sin `reason`, si el servidor responde `401` o `403` a la credencial; `409 server_name_taken` o `tool_conflict` |
+| `POST /internal/servers` | `{ name, url, credential? }` → `201 { id }`. `422` con `code` y `reason` si no conecta o no es MCP, y `422 server_credential_rejected`, sin `reason`, si el servidor responde `401` o `403` a la credencial; `409 server_name_taken` o `tool_conflict` |
 | `POST /internal/servers/{id}/refresh` | → `{ added: [name], retired: [name], changed: [name] }`. Los mismos errores, más `404 server_not_found` |
 
 ### Supervisor

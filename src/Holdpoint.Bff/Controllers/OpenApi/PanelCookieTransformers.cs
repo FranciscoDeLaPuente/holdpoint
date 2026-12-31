@@ -16,7 +16,7 @@ public sealed class PanelCookieDocumentTransformer : IOpenApiDocumentTransformer
     {
         // Sin servidores: el endpoint de Development añadiría el de la petición y el contrato dejaría de ser estable.
         document.Servers = [];
-        document.Info.Title = "Holdpoint, API REST del panel";
+        document.Info.Title = "Holdpoint, panel REST API";
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
         document.Components.SecuritySchemes[SchemeName] = new OpenApiSecurityScheme
@@ -24,7 +24,7 @@ public sealed class PanelCookieDocumentTransformer : IOpenApiDocumentTransformer
             Type = SecuritySchemeType.ApiKey,
             In = ParameterLocation.Cookie,
             Name = PanelCookie.Name,
-            Description = "Cookie de sesión del panel",
+            Description = "Panel session cookie",
         };
         return Task.CompletedTask;
     }

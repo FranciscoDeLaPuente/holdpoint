@@ -1,0 +1,5 @@
+/* DESIGN.md → marca-politica: tenue y sin color propio. */
+.mark {
+  color: var(--texto-tenue);
+  font-size: var(--tam-meta);
+}
