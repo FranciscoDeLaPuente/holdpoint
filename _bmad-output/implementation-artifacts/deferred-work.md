@@ -43,6 +43,3 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-2-ver-las-herramientas-de-un-servidor.md`
   summary: El enlace «Ir a {pantalla}» de «Sin permiso» sale con el azul por defecto del navegador, casi ilegible en modo oscuro.
   evidence: Hallazgo 1 de la revisión de la 1.2, que lo corrigió solo en la pantalla Servidor. `Forbidden.tsx` pinta un `<Link>` sin clase y ningún CSS del panel da estilo a `a`. Arreglo - una clase con `color: var(--acento)`.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-2-ver-las-herramientas-de-un-servidor.md`
-  summary: Historia 1.3 - el bff lee el servidor y sus herramientas en dos consultas con conexiones distintas; con la relectura, un `GET /api/servers/{id}` podría devolver el `toolsReadAt` anterior con las herramientas nuevas.
-  evidence: Hallazgo 8 de la revisión de la 1.2. `ServersController.ReadAsync` llama a `FindAsync` y a `ListToolsAsync`. Hoy no puede pasar, porque nada actualiza `servers` ni `tools`; la 1.3 introduce ese `UPDATE`. Arreglo posible - leer las dos en una transacción `REPEATABLE READ` o en una sola consulta.
