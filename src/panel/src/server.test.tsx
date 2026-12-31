@@ -55,9 +55,11 @@ test('AC3_un_Admin_ve_el_servidor_de_ejemplo_con_su_credencial_y_cada_herramient
   ];
   for (const [name, description, classification, policy] of expected) {
     const cells = within(await row(name));
-    for (const text of [description, classification, policy, 'Propuesta']) {
+    for (const text of [description, classification, 'Propuesta']) {
       expect(cells.getByText(text), `${name}: ${text}`).toBeTruthy();
     }
+    const select = cells.getByRole('combobox', { name: `Política de ${name}` }) as HTMLSelectElement;
+    expect(select.selectedOptions[0].textContent, `${name}: política`).toBe(policy);
   }
   expect(screen.getByText('Gestor de tareas')).toBeTruthy();
   expect(screen.getByText(url)).toBeTruthy();
