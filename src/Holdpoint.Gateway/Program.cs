@@ -59,13 +59,15 @@ builder.Services.AddSingleton(_ => new NpgsqlDataSourceBuilder(new NpgsqlConnect
 builder.Services.AddSingleton<ServerRepository>();
 builder.Services.AddSingleton(new CredentialCipher(credentialKey));
 builder.Services.AddSingleton<IMcpProbe, McpProbe>();
-builder.Services.AddSingleton(sp =>
-{
-    var seconds = int.TryParse(configuration["HP_GATEWAY_CONNECT_TIMEOUT_SECONDS"], out var s) && s > 0 ? s : 10;
-    return new RegistrationService(
-        sp.GetRequiredService<ServerRepository>(), sp.GetRequiredService<IMcpProbe>(),
-        sp.GetRequiredService<CredentialCipher>(), TimeSpan.FromSeconds(seconds));
-});
+// El alta y la relectura comparten el plazo de conexión.
+var connectTimeout = TimeSpan.FromSeconds(
+    int.TryParse(configuration["HP_GATEWAY_CONNECT_TIMEOUT_SECONDS"], out var seconds) && seconds > 0 ? seconds : 10);
+builder.Services.AddSingleton(sp => new RegistrationService(
+    sp.GetRequiredService<ServerRepository>(), sp.GetRequiredService<IMcpProbe>(),
+    sp.GetRequiredService<CredentialCipher>(), connectTimeout));
+builder.Services.AddSingleton(sp => new RefreshService(
+    sp.GetRequiredService<ServerRepository>(), sp.GetRequiredService<IMcpProbe>(),
+    sp.GetRequiredService<CredentialCipher>(), connectTimeout, sp.GetRequiredService<ILogger<RefreshService>>()));
 
 var app = builder.Build();
 
@@ -116,6 +118,13 @@ app.MapPost("/internal/servers", async (HttpContext context, RegistrationService
     return Problem(result);
 });
 
+// Relectura de las herramientas de un servidor: sin cuerpo.
+app.MapPost("/internal/servers/{id:guid}/refresh", async (Guid id, RefreshService refresh, CancellationToken cancellationToken) =>
+{
+    var result = await refresh.RefreshAsync(id, cancellationToken);
+    return result.Changes is { } changes ? Results.Ok(changes) : Problem(result.Failure!);
+});
+
 app.Run();
 
 // Traduce el resultado fallido a ProblemDetails con code/codeDesc y, en fallos de conexión, reason/reasonDesc.
@@ -125,6 +134,7 @@ static IResult Problem(RegisterResult result)
     var status = code switch
     {
         ErrorCode.InvalidRequest => StatusCodes.Status400BadRequest,
+        ErrorCode.ServerNotFound => StatusCodes.Status404NotFound,
         ErrorCode.ServerNameTaken or ErrorCode.ToolConflict => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status422UnprocessableEntity,
     };
@@ -140,6 +150,7 @@ static IResult Problem(RegisterResult result)
 static string Title(ErrorCode code) => code switch
 {
     ErrorCode.InvalidRequest => "Invalid request",
+    ErrorCode.ServerNotFound => "Server not found",
     ErrorCode.ServerNameTaken => "A server with that name already exists",
     ErrorCode.ToolConflict => "Tool name conflict",
     ErrorCode.ServerCredentialRejected => "The server requires a valid credential",

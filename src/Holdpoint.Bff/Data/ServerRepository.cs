@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using Npgsql;
 
@@ -45,26 +46,27 @@ public sealed class ServerRepository(NpgsqlDataSource dataSource, SqlCatalog cat
         return rows.AsList();
     }
 
-    /// <summary>Lee un servidor por su id.</summary>
+    /// <summary>
+    /// Lee un servidor y sus herramientas activas, por nombre y con los ajustes manuales del administrador, de una
+    /// misma instantánea: una relectura simultánea no deja ver la fecha de antes con las herramientas de después.
+    /// </summary>
     /// <param name="id">Identificador del servidor.</param>
-    /// <param name="cancellationToken">Cancela la consulta.</param>
-    /// <returns>La fila, o <see langword="null"/> si no existe.</returns>
-    public async Task<ServerRow?> FindAsync(Guid id, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Cancela las consultas.</param>
+    /// <returns>El servidor y sus herramientas, o <see langword="null"/> si no existe.</returns>
+    public async Task<(ServerRow Server, IReadOnlyList<ToolRow> Tools)?> ReadAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ServerRow>(
-            new CommandDefinition(catalog.Get("servers_read"), new { id }, cancellationToken: cancellationToken));
-    }
-
-    /// <summary>Lista las herramientas activas de un servidor, por nombre, con los ajustes manuales del administrador si los hay.</summary>
-    /// <param name="serversId">Identificador del servidor.</param>
-    /// <param name="cancellationToken">Cancela la consulta.</param>
-    /// <returns>Una fila por herramienta activa.</returns>
-    public async Task<IReadOnlyList<ToolRow>> ListToolsAsync(Guid serversId, CancellationToken cancellationToken)
-    {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        var rows = await connection.QueryAsync<ToolRow>(
-            new CommandDefinition(catalog.Get("tools_list_by_server"), new { serversId }, cancellationToken: cancellationToken));
-        return rows.AsList();
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition(
+            catalog.Get("transactions_set_read_only"), transaction: transaction, cancellationToken: cancellationToken));
+        var server = await connection.QuerySingleOrDefaultAsync<ServerRow>(new CommandDefinition(
+            catalog.Get("servers_read"), new { id }, transaction, cancellationToken: cancellationToken));
+        if (server is null)
+        {
+            return null;
+        }
+        var tools = await connection.QueryAsync<ToolRow>(new CommandDefinition(
+            catalog.Get("tools_list_by_server"), new { serversId = id }, transaction, cancellationToken: cancellationToken));
+        return (server, tools.AsList());
     }
 }

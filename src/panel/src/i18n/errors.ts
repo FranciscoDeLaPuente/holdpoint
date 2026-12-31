@@ -27,27 +27,29 @@ function reasonText(reason: number | undefined): string {
  * Texto de un error de la API según su `code`; sin `code` (o sin texto propio) sale el genérico.
  * @param code - Código de error de Holdpoint, si la respuesta lo traía.
  * @param reason - Motivo del fallo de conexión, para los códigos que lo llevan.
- * @param sentCredential - `false` si el alta se envió sin credencial: un rechazo significa que el servidor pide una.
+ * @param sentCredential - `false` si se conectó sin credencial: un rechazo significa que el servidor pide una.
+ * @param refreshing - `true` si el error es de una relectura: el texto dice que no se ha cambiado nada, no guardado.
  * @returns El texto traducido para mostrar al usuario.
  */
-export function errorText(code: number | undefined, reason?: number, sentCredential = true): string {
+export function errorText(code: number | undefined, reason?: number, sentCredential = true, refreshing = false): string {
+  const outcome = t(refreshing ? 'error.nothingChanged' : 'error.nothingSaved');
   switch (code) {
     case ErrorCode.InvalidCredentials:
       return t('error.invalidCredentials');
     case ErrorCode.ServerUnreachable:
-      return t('error.serverUnreachable', { reason: reasonText(reason) });
+      return t('error.serverUnreachable', { reason: reasonText(reason), outcome });
     case ErrorCode.NotAnMcpServer:
-      return t('error.notAnMcpServer', { reason: reasonText(reason) });
+      return t('error.notAnMcpServer', { reason: reasonText(reason), outcome });
     case ErrorCode.ServerNameTaken:
       return t('error.serverNameTaken');
     case ErrorCode.ToolConflict:
-      return t('error.toolConflict');
+      return t('error.toolConflict', { outcome });
     case ErrorCode.InvalidRequest:
       return t('error.invalidRequest');
     case ErrorCode.GatewayUnavailable:
-      return t('error.gatewayUnavailable');
+      return t('error.gatewayUnavailable', { outcome });
     case ErrorCode.ServerCredentialRejected:
-      return sentCredential ? t('error.serverCredentialRejected') : t('error.serverCredentialRequired');
+      return t(sentCredential ? 'error.serverCredentialRejected' : 'error.serverCredentialRequired', { outcome });
     default:
       return t('error.generic');
   }

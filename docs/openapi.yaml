@@ -191,6 +191,64 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - panelCookie: [ ]
+  '/api/servers/{id}/refresh':
+    post:
+      tags:
+        - Servers
+      summary: Reads the tools of a server again
+      description: 'Admin only. The gateway connects to the server, compares its tools by name and saves the changes atomically: on any error nothing changes. An id that is not a UUID also answers 404 server_not_found.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
 components:
   schemas:
     Classification:
@@ -337,6 +395,32 @@ components:
           $ref: '#/components/schemas/ConnectionFailureReason'
         reasonDesc:
           type: string
+    RefreshResult:
+      required:
+        - added
+        - retired
+        - changed
+        - server
+      type: object
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+          description: Names of new tools and of retired tools that are offered again.
+        retired:
+          type: array
+          items:
+            type: string
+          description: Names of tools the server no longer offers.
+        changed:
+          type: array
+          items:
+            type: string
+          description: Names of tools whose derived classification changed.
+        server:
+          $ref: '#/components/schemas/Server'
+      description: 'Outcome of reading the tools again: what changed and the server as it is now.'
     RegisterServerRequest:
       required:
         - name

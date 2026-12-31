@@ -191,7 +191,7 @@ Siguen el modelo de HTTP: un número estable (`code`) y su texto declarado (`cod
 | 19 | `InvalidRequest` | `invalid_request` | 400 | La petición no es válida: falta un campo, tiene un tipo incorrecto, supera su longitud máxima o los parámetros no encajan |
 | 20 | `GatewayUnavailable` | `gateway_unavailable` | 503 | El bff no llega a la gateway en el alta o la relectura de un servidor, o no responde en `HP_BFF_GATEWAY_TIMEOUT_SECONDS` (AD-10) |
 | 21 | `ServerHttpError` | `server_http_error` | MCP | Al agente: el servidor respondió al reenvío con un HTTP que no es 2xx; el texto lleva el código (AD-17) |
-| 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial, o la pide y no se indicó. Sin `reason` |
+| 22 | `ServerCredentialRejected` | `server_credential_rejected` | 422 | En el alta o la relectura, el servidor responde 401 o 403: no acepta la credencial, o la pide y no se indicó. También en la relectura, sin llegar a conectar, si la gateway no puede descifrar la credencial guardada (cambió `HP_GATEWAY_CREDENTIAL_KEY`). Sin `reason` |
 
 **`ConnectionFailureReason`.** Acompaña a `server_unreachable` (`code` 2) con los motivos 1 a 5, 7 y 8, y a `not_an_mcp_server` (`code` 3) con el motivo 6.
 

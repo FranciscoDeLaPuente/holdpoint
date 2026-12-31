@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Holdpoint.Bff.Controllers;
 
-/// <summary>Servidores MCP registrados (FR-3, AD-10): alta a través de la gateway, lista y lectura. Solo para administradores.</summary>
+/// <summary>Servidores MCP registrados (FR-3, AD-10): alta y relectura a través de la gateway, lista y lectura. Solo para administradores.</summary>
 /// <param name="gateway">Cliente de la gateway.</param>
 /// <param name="servers">Lecturas de servidores y herramientas.</param>
 [Route("api/servers")]
@@ -42,14 +42,14 @@ public sealed class ServersController(GatewayClient gateway, ServerRepository se
 
         switch (await gateway.RegisterAsync(request, cancellationToken))
         {
-            case GatewayRegisterResult.Registered registered:
+            case GatewayResult.Registered registered:
                 // La gateway ya hizo COMMIT: el bff lee con su propia conexión.
                 var server = await ReadAsync(registered.Id, cancellationToken)
                     ?? throw new InvalidOperationException($"The gateway created server {registered.Id} but the bff cannot find it.");
                 return Created($"/api/servers/{registered.Id}", server);
-            case GatewayRegisterResult.Rejected { Code: ErrorCode.InvalidRequest }:
+            case GatewayResult.Rejected { Code: ErrorCode.InvalidRequest }:
                 return ProblemFactory.InvalidRequest("The gateway rejected the body.");
-            case GatewayRegisterResult.Rejected rejected:
+            case GatewayResult.Rejected rejected:
                 return ProblemFactory.FromGateway(rejected.Status, rejected.Code, rejected.Reason);
             default:
                 return ProblemFactory.GatewayUnavailable();
@@ -89,14 +89,45 @@ public sealed class ServersController(GatewayClient gateway, ServerRepository se
         return server is null ? ProblemFactory.ServerNotFound() : Ok(server);
     }
 
-    /// <summary>Lee el servidor y sus herramientas; <see langword="null"/> si no existe.</summary>
-    private async Task<ServerDto?> ReadAsync(Guid id, CancellationToken cancellationToken)
+    /// <summary>Vuelve a leer las herramientas de un servidor a través de la gateway.</summary>
+    /// <param name="id">Identificador del servidor.</param>
+    /// <param name="cancellationToken">Se activa si el cliente corta la petición.</param>
+    /// <returns>200 con lo que cambió y el servidor; el error de la gateway traducido; 404 si no existe; 503 si no hay gateway.</returns>
+    [HttpPost("{id}/refresh")]
+    [EndpointSummary("Reads the tools of a server again")]
+    [EndpointDescription("Admin only. The gateway connects to the server, compares its tools by name and saves the changes atomically: on any error nothing changes. An id that is not a UUID also answers 404 server_not_found.")]
+    [ProducesResponseType<RefreshResultDto>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, ProblemFactory.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, ProblemFactory.ContentType)]
+    public async Task<IActionResult> Refresh([FromRoute] Guid id, CancellationToken cancellationToken)
     {
-        if (await servers.FindAsync(id, cancellationToken) is not { } server)
+        if (!ModelState.IsValid)
         {
-            return null;
+            return ProblemFactory.ServerNotFound();
         }
-        var tools = await servers.ListToolsAsync(id, cancellationToken);
-        return ServerTransformer.ToServerDto(server, tools);
+
+        switch (await gateway.RefreshAsync(id, cancellationToken))
+        {
+            case GatewayResult.Refreshed refreshed:
+                var server = await ReadAsync(id, cancellationToken)
+                    ?? throw new InvalidOperationException($"The gateway refreshed server {id} but the bff cannot find it.");
+                return Ok(new RefreshResultDto(refreshed.Added, refreshed.Retired, refreshed.Changed, server));
+            case GatewayResult.Rejected { Code: ErrorCode.ServerNotFound }:
+                return ProblemFactory.ServerNotFound();
+            case GatewayResult.Rejected { Code: not ErrorCode.InvalidRequest } rejected:
+                return ProblemFactory.FromGateway(rejected.Status, rejected.Code, rejected.Reason);
+            default:
+                return ProblemFactory.GatewayUnavailable();
+        }
     }
+
+    /// <summary>Lee el servidor y sus herramientas; <see langword="null"/> si no existe.</summary>
+    private async Task<ServerDto?> ReadAsync(Guid id, CancellationToken cancellationToken) =>
+        await servers.ReadAsync(id, cancellationToken) is { } read
+            ? ServerTransformer.ToServerDto(read.Server, read.Tools)
+            : null;
 }

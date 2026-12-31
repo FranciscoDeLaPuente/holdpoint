@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-30-2026 20:30
-last_updated: 12-30-2026 22:39
+last_updated: 12-31-2026 14:04
 project: holdpoint
 project_key: NOKEY
 tracking_system: file-system
@@ -48,7 +48,7 @@ development_status:
   epic-1: in-progress
   1-1-registrar-un-servidor: done
   1-2-ver-las-herramientas-de-un-servidor: done
-  1-3-volver-a-leer-las-herramientas: backlog
+  1-3-volver-a-leer-las-herramientas: done
   epic-1-retrospective: optional
 
   epic-3: backlog

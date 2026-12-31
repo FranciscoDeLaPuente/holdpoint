@@ -12,14 +12,16 @@
   "error": {
     "invalidCredentials": "Usuario o contraseña incorrectos.",
     "generic": "No se pudo completar. Inténtalo de nuevo.",
-    "serverUnreachable": "No se pudo conectar con el servidor: {reason}. No se ha guardado nada.",
-    "notAnMcpServer": "El servidor respondió, pero no como servidor MCP: {reason}. No se ha guardado nada.",
+    "serverUnreachable": "No se pudo conectar con el servidor: {reason}. {outcome}",
+    "notAnMcpServer": "El servidor respondió, pero no como servidor MCP: {reason}. {outcome}",
     "serverNameTaken": "Ya hay un servidor con ese nombre.",
-    "toolConflict": "El servidor ofrece una herramienta con un nombre que ya está en uso en la pasarela. No se ha guardado nada.",
+    "toolConflict": "El servidor ofrece una herramienta con un nombre que ya está en uso en la pasarela. {outcome}",
+    "nothingSaved": "No se ha guardado nada.",
+    "nothingChanged": "No se ha cambiado nada.",
     "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
-    "gatewayUnavailable": "No se pudo llegar a la pasarela. No se ha guardado nada.",
-    "serverCredentialRejected": "El servidor no aceptó la credencial. No se ha guardado nada.",
-    "serverCredentialRequired": "El servidor pide una credencial. No se ha guardado nada."
+    "gatewayUnavailable": "No se pudo llegar a la pasarela. {outcome}",
+    "serverCredentialRejected": "El servidor no aceptó la credencial. {outcome}",
+    "serverCredentialRequired": "El servidor pide una credencial. {outcome}"
   },
   "screen": {
     "inbox": "Bandeja",
@@ -80,6 +82,16 @@
     "noCredential": "Sin credencial",
     "notFound": "No existe este servidor",
     "noTools": "Este servidor no ofrece herramientas."
+  },
+  "refresh": {
+    "button": "Volver a leer herramientas",
+    "unchanged": "Sin cambios",
+    "addedOne": "1 nueva",
+    "addedMany": "{n} nuevas",
+    "retiredOne": "1 retirada",
+    "retiredMany": "{n} retiradas",
+    "changedOne": "1 cambiada",
+    "changedMany": "{n} cambiadas"
   },
   "toolTable": {
     "tool": "Herramienta",
