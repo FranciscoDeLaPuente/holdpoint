@@ -15,11 +15,26 @@ public sealed class ToolRepository(NpgsqlDataSource dataSource, SqlCatalog catal
     /// <param name="updatedBy">Nombre para mostrar de quien la pone.</param>
     /// <param name="cancellationToken">Cancela la consulta.</param>
     /// <returns>La herramienta como queda, o <see langword="null"/> si no existe o está retirada.</returns>
-    public async Task<ToolRow?> SetPolicyAsync(Guid id, Policy policy, string updatedBy, CancellationToken cancellationToken)
+    public Task<ToolRow?> SetPolicyAsync(Guid id, Policy policy, string updatedBy, CancellationToken cancellationToken) =>
+        UpsertAsync(catalog.Get("tool_settings_upsert_policy"), new { id, policy = (short)policy, updatedBy }, cancellationToken);
+
+    /// <summary>Guarda la clasificación manual de una herramienta activa, sin tocar su política.</summary>
+    /// <param name="id">Identificador de la herramienta.</param>
+    /// <param name="classification">Clasificación que pone el administrador.</param>
+    /// <param name="updatedBy">Nombre para mostrar de quien la pone.</param>
+    /// <param name="cancellationToken">Cancela la consulta.</param>
+    /// <returns>La herramienta como queda, o <see langword="null"/> si no existe o está retirada.</returns>
+    public Task<ToolRow?> SetClassificationAsync(
+        Guid id, Classification classification, string updatedBy, CancellationToken cancellationToken) =>
+        UpsertAsync(
+            catalog.Get("tool_settings_upsert_classification"),
+            new { id, classification = (short)classification, updatedBy }, cancellationToken);
+
+    // Cada consulta escribe solo la columna de su ajuste y devuelve la herramienta, o nada si no está activa.
+    private async Task<ToolRow?> UpsertAsync(string sql, object parameters, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ToolRow>(new CommandDefinition(
-            catalog.Get("tool_settings_upsert_policy"), new { id, policy = (short)policy, updatedBy },
-            cancellationToken: cancellationToken));
+        return await connection.QuerySingleOrDefaultAsync<ToolRow>(
+            new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
     }
 }
