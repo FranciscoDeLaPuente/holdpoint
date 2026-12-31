@@ -14,7 +14,7 @@ test('AC2_al_cambiar_el_selector_se_guarda_la_marca_pasa_a_Manual_y_Guardado_dur
   renderApp(`/servers/${serverId}`);
   await screen.findByText('delete_task');
   // La región existe, vacía, antes de cambiar nada.
-  const region = within(row('delete_task')).getByRole('status');
+  const region = within(select('delete_task').closest('td')!).getByRole('status');
   expect(region.textContent).toBe('');
   expect(mark('delete_task')).toBe('Propuesta');
 
@@ -78,7 +78,7 @@ test('AC6_cada_selector_se_llama_Politica_de_su_herramienta_con_las_tres_opcione
   renderApp(`/servers/${serverId}`);
   await screen.findByRole('table');
 
-  expect(screen.getAllByRole('combobox')).toHaveLength(3);
+  expect(screen.getAllByRole('combobox', { name: /^Política de / })).toHaveLength(3);
   for (const [name, policy] of [
     ['delete_task', 'pedir aprobación'],
     ['edit_task', 'bloquear'],

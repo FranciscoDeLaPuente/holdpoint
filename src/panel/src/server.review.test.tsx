@@ -38,9 +38,13 @@ test('Revision_una_herramienta_normal_bloqueada_a_mano_muestra_normal_bloquear_y
   renderApp(`/servers/${id}`);
 
   const cells = within((await screen.findByText('create_task')).closest('tr')!);
-  for (const text of ['normal', 'Manual']) expect(cells.getByText(text), text).toBeTruthy();
+  const kind = cells.getByRole('combobox', { name: 'Clasificación de create_task' }) as HTMLSelectElement;
+  expect(kind.selectedOptions[0].textContent).toBe('normal');
   const select = cells.getByRole('combobox', { name: 'Política de create_task' }) as HTMLSelectElement;
   expect(select.selectedOptions[0].textContent).toBe('bloquear');
+  for (const control of [kind, select]) {
+    expect(within(control.closest('td')!).getByText('Manual'), control.getAttribute('aria-label')!).toBeTruthy();
+  }
   expect(cells.queryByText('Propuesta')).toBeNull();
 });
 

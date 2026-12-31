@@ -1,7 +1,7 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { json, problem, renderApp } from './test/renderApp';
-import { choose, chosen, flush, mark, row, serverId, status, stubPolicyBff, tool } from './test/policy';
+import { choose, chosen, flush, mark, serverId, status, stubPolicyBff, tool } from './test/policy';
 
 // Huecos de pruebas de la revisión de la historia 2.1: concurrencia del guardado de la política en el panel.
 const tools = () => [tool('delete_task'), tool('list_tasks', 1)];
@@ -15,6 +15,11 @@ async function open() {
 }
 
 const refreshButton = () => screen.getByRole('button', { name: 'Volver a leer herramientas' });
+
+/** Texto de la opción elegida del selector de clasificación de una herramienta. */
+const classification = (name: string) =>
+  (screen.getByRole('combobox', { name: `Clasificación de ${name}` }) as HTMLSelectElement).selectedOptions[0]
+    .textContent;
 
 /** Cuerpo de una relectura que deja el servidor como se diga. */
 const refreshed = (server: unknown) => json(200, { added: [], retired: [], changed: [], server });
@@ -70,7 +75,7 @@ test('Revision_la_respuesta_del_PUT_no_pisa_la_clasificacion_que_trajo_una_relec
   bff.state.tools = [{ ...before, classification: 2 }, bff.state.tools[1]];
   bff.refreshes[0].respond(refreshed(bff.server()));
   await flush();
-  expect(within(row('delete_task')).getByText('normal')).toBeTruthy();
+  expect(classification('delete_task')).toBe('normal');
 
   // El PUT responde con la herramienta tal como estaba antes de la relectura.
   bff.puts[0].respond(json(200, { ...before, policy: 2, policySource: 2 }));
@@ -78,8 +83,7 @@ test('Revision_la_respuesta_del_PUT_no_pisa_la_clasificacion_que_trajo_una_relec
 
   expect(chosen('delete_task')).toBe('bloquear');
   expect(mark('delete_task')).toBe('Manual');
-  expect(within(row('delete_task')).getByText('normal')).toBeTruthy();
-  expect(within(row('delete_task')).queryByText('destructiva')).toBeNull();
+  expect(classification('delete_task')).toBe('normal');
 });
 
 test('Revision_al_salir_y_volver_el_cambio_nuevo_sigue_esperando_al_PUT_en_vuelo', async () => {

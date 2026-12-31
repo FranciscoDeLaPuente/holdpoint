@@ -121,6 +121,13 @@
     "label": "Política de {tool}",
     "saved": "✔ Guardado"
   },
+  "classificationSelect": {
+    "label": "Clasificación de {tool}",
+    "saved": "✔ Guardado"
+  },
+  "classificationSource": {
+    "2": "Manual"
+  },
   "policySource": {
     "1": "Propuesta",
     "2": "Manual"

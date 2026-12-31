@@ -1,35 +1,40 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type Tool } from '../../api/client';
-import { policyMutationKey, withPolicies } from './useToolPolicies';
+import { api } from '../../api/client';
+import { settingMutationKey, withSaved, type Saved, type Setting } from './useToolSettings';
 
 /**
  * Relectura de las herramientas de un servidor. Si va bien, la respuesta sustituye al servidor en caché y la lista
  * de Servidores se invalida. Si falla, se invalidan los dos: la gateway puede haber confirmado antes del error.
- * Las políticas guardadas mientras leía se conservan: la respuesta puede ser anterior a ellas. Si algún envío de
- * política terminó mientras leía, también con error (pudo guardarse), se vuelve a pedir el servidor.
+ * Los ajustes guardados mientras leía se conservan: la respuesta puede ser anterior a ellos. Si algún envío de
+ * ajustes terminó mientras leía, también con error (pudo guardarse), se vuelve a pedir el servidor.
  * @param id - Servidor que está en pantalla.
  * @param onRead - Se llama cuando una relectura de ese servidor va bien.
  * @returns El envío, lo que toca a ese servidor (si está leyendo, su resultado y su error) y cómo descartarlo.
  */
 export function useRefreshServer(id: string, onRead: () => void) {
   const queryClient = useQueryClient();
-  const settledPolicies = (serverId: string) =>
+  const settledSettings = (serverId: string) =>
     queryClient
       .getMutationCache()
-      .findAll({ mutationKey: policyMutationKey(serverId) })
+      .findAll({ mutationKey: settingMutationKey(serverId) })
       .filter((mutation) => mutation.state.status === 'success' || mutation.state.status === 'error');
   const { mutate, reset, variables, isPending, data, error } = useMutation({
     mutationFn: api.refreshServer,
     networkMode: 'always',
-    onMutate: (serverId) => new Set(settledPolicies(serverId)),
+    onMutate: (serverId) => new Set(settledSettings(serverId)),
     onSuccess: async (result, serverId, settledBefore) => {
       // Un GET que saliera antes no debe pisar lo que acaba de llegar.
       await queryClient.cancelQueries({ queryKey: ['server', serverId] });
-      const settledMeanwhile = settledPolicies(serverId).filter((mutation) => !settledBefore.has(mutation));
+      const settledMeanwhile = settledSettings(serverId).filter((mutation) => !settledBefore.has(mutation));
+      // `withSaved` las aplica en orden: `findAll` las da por orden de creación, que en cada herramienta es el de
+      // guardado porque comparten cola.
       const saved = settledMeanwhile
         .filter((mutation) => mutation.state.status === 'success')
-        .map((mutation) => mutation.state.data as Tool);
-      queryClient.setQueryData(['server', serverId], withPolicies(result.server, saved));
+        .map((mutation) => {
+          const { setting } = mutation.state.variables as { setting: Setting };
+          return { setting, tool: mutation.state.data } as Saved;
+        });
+      queryClient.setQueryData(['server', serverId], withSaved(result.server, saved));
       if (settledMeanwhile.length > 0) void queryClient.invalidateQueries({ queryKey: ['server', serverId] });
       onRead();
       void queryClient.invalidateQueries({ queryKey: ['servers'] });

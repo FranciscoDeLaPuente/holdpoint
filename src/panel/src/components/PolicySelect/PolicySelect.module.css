@@ -3,15 +3,3 @@
   align-items: baseline;
   gap: var(--espacio-2);
 }
-
-/* Ocupa el ancho de la fila del selector sin ensanchar la columna: un error largo salta de línea. */
-.error {
-  display: block;
-  width: 0;
-  min-width: 100%;
-  margin-top: var(--espacio-1);
-  white-space: normal;
-  color: var(--no-encaja);
-  font-size: var(--tam-meta);
-  font-weight: var(--peso-medio);
-}
