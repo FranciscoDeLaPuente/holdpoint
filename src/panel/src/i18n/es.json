@@ -78,6 +78,9 @@
     "cancel": "Cancelar"
   },
   "server": {
+    "toolsOne": "1 herramienta",
+    "toolsMany": "{n} herramientas",
+    "toolsReadAt": "Última lectura: {date}",
     "hasCredential": "Credencial guardada",
     "noCredential": "Sin credencial",
     "notFound": "No existe este servidor",

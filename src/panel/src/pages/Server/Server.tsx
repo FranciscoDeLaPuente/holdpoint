@@ -5,6 +5,7 @@ import { ToolTable } from '../../components/ToolTable/ToolTable';
 import { ErrorCode } from '../../domain/enums';
 import { t } from '../../i18n';
 import { errorText } from '../../i18n/errors';
+import { formatDateTime } from '../../i18n/format';
 import { screens } from '../../navigation/screens';
 import { usePageTitle } from '../../navigation/usePageTitle';
 import { Button } from '../../ui/Button/Button';
@@ -61,6 +62,10 @@ export function Server() {
           </div>
           <p className={styles.meta}>
             <code className={styles.url}>{server.url}</code>
+            <span>
+              {t(server.tools.length === 1 ? 'server.toolsOne' : 'server.toolsMany', { n: server.tools.length })}
+            </span>
+            <span>{t('server.toolsReadAt', { date: formatDateTime(server.toolsReadAt) })}</span>
             <span>{server.hasCredential ? t('server.hasCredential') : t('server.noCredential')}</span>
           </p>
           {/* Siempre en la página, para que se anuncie cuando llega el resumen. */}
