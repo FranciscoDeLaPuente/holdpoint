@@ -34,7 +34,7 @@ context:
 **Never:**
 - Ni efecto en el agente (épica 3), ni opción para volver a la clasificación derivada.
 - Ni migraciones (`V005` ya tiene la columna y los permisos), dependencias, códigos de error o avisos emergentes nuevos.
-- Ni cambios en los tres comportamientos que la 2.1 dejó sin resolver: el selector nuevo los hereda tal cual.
+- Ni cambios en los comportamientos que la 2.1 dejó sin resolver, salvo el del guardado que da error y sí se hizo (ver la ampliación).
 - Ni cambios en `docs/entregas/`, en `deferred-work.md` o en pruebas congeladas, salvo los aprobados abajo.
 
 ## I/O & Edge-Case Matrix
@@ -45,8 +45,8 @@ context:
 | Ya tenía ajustes | Fila con los dos valores puestos | Se actualiza la fila; la política no cambia | — |
 | Cuerpo no válido | `classification` 0, 5, 1.5, `"2"` o `"Normal"`; sin cuerpo; cuerpo `null`; otro `Content-Type` | No se guarda nada | `400`, `code` 19 |
 | `id` desconocido o que no es un UUID | Cuerpo válido | No se crea ninguna fila | `404`, `code` 7 |
-| Política y después clasificación, sin esperar | El segundo cambio llega antes de la primera respuesta | El `PUT` de clasificación sale tras la respuesta del de política. Cada selector muestra siempre lo elegido, y al final la política es la elegida, `Manual` | Si falla el primero, el segundo sale igual y el error queda junto al suyo |
-| Clasificación y después política, sin esperar | Ídem | Ídem: la política recalculada no se ve en el selector de política, que tiene un cambio pendiente | Si falla el de política, vuelve a la política recalculada, «Propuesta» |
+| Política y después clasificación, sin esperar | El segundo cambio llega antes de la primera respuesta | El `PUT` de clasificación sale tras la respuesta del de política. Cada selector muestra siempre lo elegido, y al final la política es la elegida, `Manual` | Si falla el primero, el segundo sale igual. Al cambiar la política por el recálculo, el error de la política desaparece y sale «Recalculada: …» |
+| Clasificación y después política, sin esperar | Ídem | Ídem: la política recalculada no se ve en el selector de política, que tiene un cambio pendiente | Si falla el de política, vuelve a la recalculada, «Propuesta», con el error y con «Recalculada: …» |
 | La clasificación dos veces | Ídem | Se ve lo último elegido; «✔ Guardado», solo tras el último | Si falla el último, vuelve a la última clasificación guardada, con su política |
 | Relectura con un cambio de clasificación en vuelo | El `PUT` termina antes que la relectura | La tabla conserva la clasificación guardada y su política, y se vuelve a pedir el servidor | — |
 | Durante una relectura se guardan los dos ajustes | Terminan los dos antes que ella | Se conservan los dos | — |
@@ -67,6 +67,15 @@ context:
   - `server.review.test.tsx`, `Revision_una_herramienta_normal_bloqueada_a_mano_…`: ídem, y «Manual» se comprueba en cada una de las dos celdas.
   - `test/policy.ts`, ayudantes `status` y `alert`: se limitan a la celda del selector de política.
 - La spec se mantiene entera, aunque pasa de 1.600 tokens.
+
+**Ampliación (Francisco, 2026-12-31, con la historia ya integrada):** el usuario tiene que saber si una acción suya recalcula la política, y a cuál.
+- **Aviso visible.** Bajo el selector de política, «Recalculada: {política}», si la política propuesta de esa herramienta ha cambiado por corregir la clasificación o por una relectura que cambió su clasificación derivada (está en `changed`). Dura hasta el siguiente cambio en cualquiera de los dos selectores de esa herramienta, la siguiente relectura o salir de la pantalla. No mueve filas ni columnas.
+- **Cuándo no sale.** Si la política es `Manual`, si la propuesta es la misma que antes o mientras hay un cambio de política pendiente en esa herramienta.
+- **Lector de pantalla.** Una sola región `role="status"` de la pantalla, fuera de la tabla, invisible y siempre presente, dice «Política recalculada: {política}», o «{n} políticas recalculadas. Están marcadas en la tabla.» si son varias. Sin el nombre técnico de la herramienta. Tras una relectura, se rellena al cerrar el diálogo del resultado, porque lo que queda detrás de un diálogo modal no se anuncia.
+- **Error de la política.** Solo se ve, con su borde rojo, mientras siga activa la política que había al fallar. Si cambia, desaparece.
+- **Guardado que da error y sí se hizo.** En los dos selectores: cuando el servidor trae como `Manual` el valor elegido, el error se quita y sale «✔ Guardado» durante 3 segundos. Si con ello cambió la política propuesta, sale también «Recalculada: …».
+- **Fuera.** Los cambios de otros administradores que lleguen con un `GET` no se avisan.
+- Cambio aprobado en una prueba congelada más: `classification.matrix.test.tsx`, `Matriz_politica_y_despues_clasificacion_…`, caso «falla el primero»: el error de la política ya no se ve.
 
 </frozen-after-approval>
 
@@ -110,6 +119,18 @@ context:
 - AC-7. Given una herramienta con la clasificación derivada, cuya celda no lleva marca, when se guarda una clasificación, then su celda pasa a mostrar «Manual», y la marca de la política no cambia. Si el `PUT` falla, no aparece.
 - AC-8. Given las historias de Storybook, when se pintan, then existen, en claro y oscuro, `ClassificationSelect` `Default`, `Saved` (con la marca «Manual») y `WithError`.
 
+- AC-9. Given `edit_task` sin anotar y con política «Propuesta», when se guarda como «normal», then bajo su selector de política se ve «Recalculada: permitir», y la región invisible de la pantalla, que ya existía vacía, dice «Política recalculada: permitir». El aviso visible sigue pasados los 3 segundos de «✔ Guardado» y desaparece con el siguiente cambio en esa herramienta.
+- AC-10. Given una herramienta con política `Manual`, u otra cuya política propuesta es la misma con la nueva clasificación, when se guarda la clasificación, then no sale ningún aviso de recálculo, ni visible ni en la región.
+- AC-11. Given un cambio de política que falló y dejó su error a la vista, when se corrige la clasificación y la política recalculada es otra, then el error desaparece, el selector ya no es `aria-invalid` y se ve «Recalculada: …». Si la política activa no cambia, el error sigue.
+- AC-12. Given un `PUT`, de política o de clasificación, que responde `500` pero sí se guardó, when llega el servidor con el valor elegido, then el error desaparece y sale «✔ Guardado» en ese selector; en el de clasificación, además, «Recalculada: …» si la política propuesta cambió.
+- AC-13. Given una relectura que cambia la clasificación derivada de una herramienta con política «Propuesta», when termina, then su fila muestra «Recalculada: …» y, al cerrar el diálogo, la región dice a cuál; con dos o más, dice cuántas. Una herramienta con política `Manual` no lleva aviso.
+
+**Execution, ampliación (#39):**
+- [x] `src/panel/src/pages/Server/{useToolSettings,useRefreshServer}.ts`, `Server.tsx` -- recálculo, error ligado a la política activa, guardado confirmado y región invisible.
+- [x] `src/panel/src/components/{ToolTable,PolicySelect}/`, `i18n/es.json` -- aviso visible y textos.
+- [x] `_bmad-output/planning-artifacts/ux-designs/ux-holdpoint-2026-11-27/EXPERIENCE.md` -- la fila de los selectores y la de «Volver a leer herramientas» recogen los avisos.
+- [x] Pruebas del autor en un fichero nuevo, `src/panel/src/recalculated.test.tsx`: AC-9 a AC-13, el aviso con un cambio de política pendiente que después falla, y el cambio aprobado en la congelada.
+
 ## Implementation Notes
 
 - Red: 29 pruebas en rojo (11 del bff y 18 del panel, con 3 de las congeladas que se aprobó cambiar). Green: 247 de .NET y 200 del panel, con los hashes de las pruebas sin cambios.
@@ -118,7 +139,12 @@ context:
 - `SavedHint` reserva 10ch en vez de 11: también la columna de la política mide 8 px menos.
 - `useToolPolicies.ts` pasa a `useToolSettings.ts`, y `withPolicies`, a `withSaved`.
 - Chromium 1248 con el build de producción y un bff simulado, en claro y oscuro, a 1024 y 1280 px, al momento y a los 2 s: el foco, el orden de los envíos, la relectura con un cambio en vuelo y el ancho de las columnas son correctos, también con un error largo. No se ha probado contra el compose ni se han ejecutado los humos, para no tocar el Holdpoint en marcha.
-- Queda sin resolver, por decisión de la revisión: que la política cambie sola no se anuncia al lector de pantalla, y el error de un cambio de política fallido sigue en su celda aunque después se recalcule la política.
+- La primera integración (merge 5fffddd) no avisaba del recálculo. Francisco pidió la ampliación, que se hace sobre ella.
+- Ampliación, Red y Green: 7 pruebas en rojo, y después 210 del panel en verde. El aviso se compara también con la política que había al hacer el cambio, porque un `GET` puede traer la nueva antes que la respuesta (`recalculated.review.test.tsx`, 3 en rojo).
+- Ampliación, revisión (filas 18 a 39): cuatro fallos arreglados con su prueba y seis comportamientos que ninguna prueba vigilaba (`recalculated.gaps.test.tsx`, 6 en rojo y 6 en verde, comprobadas con roturas a propósito). Suite final del panel: 226. El bff no cambia, así que la suite de .NET no se ha repetido.
+- Añadido en la revisión, sin estar en los criterios: una relectura que da error pero sí se aplicó también avisa de las políticas que recalcula. Sale del encargo («cualquier cambio tiene que ser advertido»).
+- Límites de la ampliación: si la relectura de un servidor responde con otro en pantalla, sus recálculos no se avisan al volver. Y si coinciden el error de la política y el aviso, la fila crece; las columnas no se mueven.
+- Chromium, ampliación: mismas ocho combinaciones, con el aviso, la región invisible, el error y el aviso juntos y la relectura con 500. Tampoco se ha probado con un lector de pantalla real.
 
 ## Spec Change Log
 
@@ -143,6 +169,28 @@ context:
 | 15 | verificación | Sin prueba de que la respuesta de clasificación no copia el nombre ni la descripción | medium | patch (autor de pruebas) | Copiar la herramienta entera no rompe ninguna prueba |
 | 16 | secretos | Sin hallazgos | — | — | — |
 | 17 | Chromium | A 1024 px la descripción mide 105 px, no 118, y parte palabras | low | patch | El hueco de «✔ Guardado» reserva 11ch y el texto ocupa menos de 10ch |
+| 18 | ampliación: ciega, casos límite, verificación | Al pasar directamente de un servidor a otro con una relectura en vuelo o su diálogo abierto, los anuncios del segundo quedan callados y se borran sus avisos | medium | patch, con prueba | `onRead` no mira qué servidor está en pantalla y `held` solo se suelta al cerrar un diálogo que ahí no existe. Reproducido por la capa de verificación |
+| 19 | ampliación: ciega, casos límite | Una relectura que da error pero sí se aplicó recalcula políticas sin avisar | medium | patch, con prueba | `onError` solo vuelve a pedir el servidor, y la gateway puede haber confirmado antes. Lo pedido admite una sola lectura: «cualquier cambio tiene que ser advertido» |
+| 20 | ampliación: ciega | El aviso visible no está asociado a su selector | low | patch, con prueba | La región dice «Están marcadas en la tabla», y al recorrer los selectores no se oye cuáles |
+| 21 | ampliación: casos límite | Dos clasificaciones seguidas con la misma política la anuncian dos veces | low | patch, con prueba | La segunda respuesta difiere de `policyWhenChosen` y vuelve a poner el aviso sin anunciar. Con las flechas del teclado es fácil de provocar |
+| 22 | ampliación: ciega | Un error antiguo puede pasar a «✔ Guardado» si otro administrador guarda después el mismo valor | low | rechazado | Es así, pero hace falta la misma herramienta y el mismo valor con el error aún a la vista; lo elegido queda guardado de verdad. El arreglo exige distinguir lecturas |
+| 23 | ampliación: ciega | `failure.reads` también cuenta las escrituras en caché, y su comentario dice otra cosa | low | patch | `dataUpdateCount` sube con `setQueryData`. Se corrige el comentario; el `GET` que sigue al fallo deja el valor bueno |
+| 24 | ampliación: ciega | Se avisa de la política intermedia con otra clasificación pendiente | low | rechazado | La política cambia de verdad en pantalla, y se pidió avisar de cualquier cambio |
+| 25 | ampliación: ciega | Se avisa aunque la política acabe siendo la del principio | low | rechazado | Ya se había anunciado la intermedia: sin el segundo aviso, lo último que se oye sería falso. Lo fija `Revision_dos_clasificaciones_seguidas_…` |
+| 26 | ampliación: ciega, casos límite | Un aviso oculto reaparece si la política se va y vuelve | low | rechazado | Hacen falta dos cambios de otro administrador en la misma herramienta con la pantalla abierta |
+| 27 | ampliación: ciega | Cambiar una herramienta vacía el anuncio de otra | low | rechazado | El aviso visible sigue, y la región ya había cambiado antes. No consta que un lector lo pierda |
+| 28 | ampliación: ciega | Faltan pruebas de varios comportamientos prometidos | medium | patch (autor de pruebas) | Las filas 33 a 38 los recogen. Que el error siga si no se guardó ya lo prueban las de la matriz |
+| 29 | ampliación: ciega | DESIGN.md y la sección de accesibilidad de EXPERIENCE.md no nombran «Recalculada» | low | patch | Líneas 361 y 202. Sin historia nueva de Storybook: van las variantes principales |
+| 30 | ampliación: ciega | `PolicySelect` repite el texto de cada política que ya da `policyText`; ayudantes repetidos y esperas reales en las pruebas | low | patch lo primero; rechazado el resto | Dos sitios con la misma correspondencia. Las pruebas están congeladas y funcionan |
+| 31 | ampliación: casos límite | De dos clasificaciones que fallan, si solo se guardó la primera no se avisa | low | rechazado | Exige dos fallos seguidos con distinto resultado |
+| 32 | ampliación: casos límite | Una relectura anterior puede borrar el error de un guardado que sí se hizo, y luego no sale «✔ Guardado» | low | rechazado | La política queda bien y como «Manual»; solo falta la confirmación |
+| 33 | ampliación: verificación | Sin prueba de que el anuncio se vacía con el siguiente cambio | medium | patch (autor de pruebas) | Quitarlo no rompe ninguna prueba |
+| 34 | ampliación: verificación | Sin prueba de que una relectura quita los avisos anteriores | medium | patch (autor de pruebas) | Dos mutaciones sin detectar |
+| 35 | ampliación: verificación | Sin prueba de que la relectura no avisa de lo que cambió otro administrador | medium | patch (autor de pruebas) | Quitar la condición de `changed` no rompe ninguna prueba |
+| 36 | ampliación: verificación | Sin prueba de que el aviso desaparece si un `GET` trae otra política | medium | patch (autor de pruebas) | Mutación sin detectar, también en las propias |
+| 37 | ampliación: verificación | Sin prueba de que una propuesta igual a lo elegido no se da por guardada | medium | patch (autor de pruebas) | Quitar la condición `Manual` de `isStored` no rompe ninguna prueba |
+| 38 | ampliación: verificación | Sin prueba de que el mismo texto se anuncia dos veces | medium | patch (autor de pruebas) | Quitar la `key` no rompe ninguna prueba |
+| 39 | ampliación: secretos | Sin hallazgos | — | — | Tampoco gitleaks sobre el diff |
 
 ## Design Notes
 
