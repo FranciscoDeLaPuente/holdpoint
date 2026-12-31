@@ -10,7 +10,7 @@ su contenido ya está en los Issues #2 a #78.
 - Épica: tipo Feature. Historia: tipo Task, sub-issue de su épica. Ticket: tipo Ticket,
   sub-issue de su historia, con el campo de issue «Capa».
 - El cuerpo de cada historia se extrae de epics.md (enunciado, criterios y cabecera).
-- Cada Issue se añade al Project «Holdpoint» con Status = Todo.
+- Cada Issue se asigna a Francisco y se añade al Project «Holdpoint» con Status = Todo.
 - Es idempotente: guarda lo creado en issues-state.json (junto a este script) y no
   vuelve a crear una clave que ya esté ahí.
 """
@@ -28,6 +28,7 @@ EPICS_REL = "_bmad-output/planning-artifacts/epics.md"
 STATE = pathlib.Path(__file__).with_name("issues-state.json")
 
 REPO_ID = "R_kgDOV5KUTw"
+ASSIGNEE_ID = "U_kgDOCfV_wQ"  # FranciscoDeLaPuente
 PROJECT_ID = "PVT_kwHOCfV_wc4BtFdu"
 STATUS_FIELD = "PVTSSF_lAHOCfV_wc4BtFduzhrQkX4"
 STATUS_TODO = "f75ad846"
@@ -134,7 +135,8 @@ def create(state, key, title, body, type_name, milestone, parent=None, layer=Non
     if key in state:
         print(f"= {key} ya existe: #{state[key]['number']}")
         return state[key]
-    inp = {"repositoryId": REPO_ID, "title": title, "body": body, "issueTypeId": TYPES[type_name], "milestoneId": MILESTONES[milestone]}
+    inp = {"repositoryId": REPO_ID, "title": title, "body": body, "issueTypeId": TYPES[type_name], "milestoneId": MILESTONES[milestone],
+           "assigneeIds": [ASSIGNEE_ID]}
     if parent:
         inp["parentIssueId"] = parent["id"]
     if layer:
