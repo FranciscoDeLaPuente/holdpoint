@@ -249,6 +249,58 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - panelCookie: [ ]
+  '/api/tools/{id}/policy':
+    put:
+      tags:
+        - Tools
+      summary: Sets the policy of a tool
+      description: 'Admin only. Saves the manual policy of an active tool; its classification does not change. The last change wins. A retired tool, or an id that is not a UUID, answers 404 tool_not_found.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetToolPolicyRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tool'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
 components:
   schemas:
     Classification:
@@ -516,6 +568,14 @@ components:
           description: Last time the tools were read.
           format: date-time
       description: An item of the server list.
+    SetToolPolicyRequest:
+      required:
+        - policy
+      type: object
+      properties:
+        policy:
+          $ref: '#/components/schemas/Policy'
+      description: 'Body of PUT /api/tools/{id}/policy (FR-6).'
     Tool:
       required:
         - id
@@ -576,3 +636,4 @@ components:
 tags:
   - name: Auth
   - name: Servers
+  - name: Tools
