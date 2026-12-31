@@ -31,11 +31,16 @@ export function Server() {
   // `always`: sin red, la petición falla y se ve el error, en vez de quedarse cargando.
   const {
     data: server,
+    dataUpdatedAt,
     error,
     refetch,
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
-  const settings = useToolSettings(id);
-  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id, settings.forgetRetired);
+  const settings = useToolSettings(id, server?.tools, dataUpdatedAt);
+  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(
+    id,
+    settings.reread,
+    settings.addRecalculated,
+  );
   const refreshButton = useRef<HTMLButtonElement>(null);
   // El botón pierde el foco al desactivarse mientras lee. Tras un fallo se le devuelve, salvo que ya esté en otro sitio.
   useEffect(() => {
@@ -84,6 +89,7 @@ export function Server() {
               closeLabel={t('refresh.close')}
               onClose={() => {
                 dismiss();
+                settings.dialogClosed();
                 // El navegador no lo devuelve: el botón perdió el foco al desactivarse mientras leía.
                 refreshButton.current?.focus();
               }}
@@ -113,6 +119,10 @@ export function Server() {
     <>
       <h1 className={styles.title}>{title}</h1>
       {content()}
+      {/* Siempre presente y fuera de la tabla: lo que aparece en ella se anuncia. */}
+      <div role="status" className={styles.announcer}>
+        <span key={settings.announcement.id}>{settings.announcement.text}</span>
+      </div>
     </>
   );
 }

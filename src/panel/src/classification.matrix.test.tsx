@@ -41,7 +41,7 @@ test('Matriz_politica_y_despues_clasificacion_sin_esperar_salen_en_orden_y_queda
     expect(classification.chosen('edit_task'), scenario).toBe('normal');
     expect(classification.alert('edit_task'), scenario).toBe('');
     if (firstFails) {
-      expect(policy.alert('edit_task'), scenario).toBe(generic);
+      expect(policy.alert('edit_task'), scenario).toBe('');
       expect(policy.chosen('edit_task'), scenario).toBe('permitir');
       expect(policy.mark('edit_task'), scenario).toBe('Propuesta');
     } else {

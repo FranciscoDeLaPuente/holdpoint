@@ -86,7 +86,9 @@
     "hasCredential": "Credencial guardada",
     "noCredential": "Sin credencial",
     "notFound": "No existe este servidor",
-    "noTools": "Este servidor no ofrece herramientas."
+    "noTools": "Este servidor no ofrece herramientas.",
+    "recalculatedOne": "Política recalculada: {policy}",
+    "recalculatedMany": "{n} políticas recalculadas. Están marcadas en la tabla."
   },
   "refresh": {
     "button": "Volver a leer herramientas",
@@ -119,7 +121,8 @@
   },
   "policySelect": {
     "label": "Política de {tool}",
-    "saved": "✔ Guardado"
+    "saved": "✔ Guardado",
+    "recalculated": "Recalculada: {policy}"
   },
   "classificationSelect": {
     "label": "Clasificación de {tool}",

@@ -2,19 +2,35 @@ import { notifyManager, useMutation, useQueryClient, type QueryClient } from '@t
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Server, type Tool } from '../../api/client';
 import type { SelectorState } from '../../components/ToolTable/ToolTable';
-import { ErrorCode, type Classification, type Policy } from '../../domain/enums';
+import { ClassificationSource, ErrorCode, PolicySource, type Classification, type Policy } from '../../domain/enums';
 import { errorText } from '../../i18n/errors';
+import { isRecalculated, useRecalculated } from './useRecalculated';
 
 /** Ajuste de una herramienta que cambia el administrador. */
 export type Setting = 'classification' | 'policy';
 
+/** Lo que había al fallar un envío. */
+type Failure = {
+  value: Classification | Policy;
+  /** Política activa en ese momento: el error de la política solo vale mientras siga siendo esta. */
+  policy: Policy;
+  /** Política que había al hacer el cambio, para saber si se ha recalculado. */
+  policyWhenChosen?: Policy;
+  /** `dataUpdateCount` del servidor en caché: sube con cada lectura y con cada `setQueryData`. */
+  reads: number;
+  /** El fallo no dice si se guardó: lo dirá el servidor. */
+  mayBeSaved: boolean;
+};
+
 /** Estado de un selector. `retired`: el fallo es que la herramienta ya no existe, y se olvida al volver a leer. */
-type State<T> = SelectorState<T> & { retired?: boolean };
+type State<T> = SelectorState<T> & { retired?: boolean; failure?: Failure };
 
 /** Lo que los selectores de una herramienta muestran además de lo que hay en caché. */
 export type ToolState = { classification?: State<Classification>; policy?: State<Policy> };
 
-type Change = { serverId: string; toolId: string } & (
+// `policyWhenChosen`: la política que tenía la herramienta cuando el usuario hizo el cambio. Un `GET` puede traer la
+// nueva antes que la respuesta, y entonces la caché ya no dice que se ha recalculado.
+type Change = { serverId: string; toolId: string; policyWhenChosen?: Policy } & (
   | { setting: 'classification'; value: Classification }
   | { setting: 'policy'; value: Policy }
 );
@@ -68,7 +84,13 @@ const send = (change: Change) =>
     ? api.setToolPolicy(change.toolId, change.value)
     : api.setToolClassification(change.toolId, change.value);
 
-const selectorKey = ({ toolId, setting }: Change) => `${toolId}/${setting}`;
+const selectorKey = (toolId: string, setting: Setting) => `${toolId}/${setting}`;
+
+// Si el servidor trae como manual lo que se eligió, el envío que falló sí se hizo.
+const isStored = (tool: Tool, setting: Setting, value: Classification | Policy) =>
+  setting === 'policy'
+    ? tool.policySource === PolicySource.Manual && tool.policy === value
+    : tool.classificationSource === ClassificationSource.Manual && tool.classification === value;
 
 // `sent`: el último envío de cada herramienta, de cualquiera de sus ajustes. `last`: el último cambio de cada
 // selector. Va por cliente y no por pantalla: al salir y volver, el cambio nuevo sigue esperando al anterior.
@@ -84,22 +106,59 @@ function queueOf(queryClient: QueryClient) {
 /**
  * Guardado de la clasificación y la política de las herramientas de un servidor. Los envíos de una herramienta salen
  * de uno en uno y en orden; los de herramientas distintas, en paralelo. Solo el último de cada selector cambia lo que
- * ese selector muestra.
+ * ese selector muestra. Un envío que da error y sí se guardó se da por bueno cuando lo trae el servidor.
  * @param serverId - Servidor que está en pantalla.
- * @returns El estado de los selectores por id de herramienta, el envío de cada ajuste y cómo olvidar los errores de
- * herramientas retiradas.
+ * @param tools - Sus herramientas tal como están en caché.
+ * @param readAt - Cuándo se recibieron (`dataUpdatedAt`).
+ * @returns El estado de los selectores y la política recalculada de cada herramienta, lo que hay que anunciar, el
+ * envío de cada ajuste y lo que toca hacer tras una relectura, haya ido bien o no, y al cerrar su diálogo.
  */
-export function useToolSettings(serverId: string) {
+export function useToolSettings(serverId: string, tools: Tool[] | undefined, readAt: number) {
   const queryClient = useQueryClient();
   const [states, setStates] = useState<Record<string, ToolState>>({});
+  const recalculated = useRecalculated(serverId, tools, (toolId) => states[toolId]?.policy?.choice !== undefined);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const pending = timers.current;
     return () => pending.forEach(clearTimeout);
   }, []);
-  const show = ({ toolId, setting }: Change, state: State<Change['value']>) =>
+  const show = (toolId: string, setting: Setting, state: State<Classification | Policy>) =>
     setStates((all) => ({ ...all, [toolId]: { ...all[toolId], [setting]: state } }));
-  const isLast = (change: Change) => queueOf(queryClient).last.get(selectorKey(change)) === change;
+  const showSaved = (toolId: string, setting: Setting) => {
+    const key = selectorKey(toolId, setting);
+    clearTimeout(timers.current.get(key));
+    show(toolId, setting, { saved: true });
+    timers.current.set(key, setTimeout(() => show(toolId, setting, {}), SAVED_MILLISECONDS));
+  };
+  const isLast = (change: Change) =>
+    queueOf(queryClient).last.get(selectorKey(change.toolId, change.setting)) === change;
+  const cached = (id: string, toolId: string) =>
+    queryClient.getQueryData<Server>(['server', id])?.tools.find((tool) => tool.id === toolId);
+  const reads = (id: string) => queryClient.getQueryState(['server', id])?.dataUpdateCount ?? 0;
+  // Se compara con las dos: con la del momento del cambio, por si un `GET` se adelantó; y con la de justo antes de la
+  // respuesta, porque un segundo cambio puede devolver la política a la que había al principio.
+  const notice = (tool: Tool, ...befores: (Policy | undefined)[]) => {
+    if (befores.some((before) => before !== undefined && isRecalculated(tool, before))) {
+      recalculated.add(tool.id, tool.policy);
+    }
+  };
+
+  // Con cada lectura del servidor: se confirman los envíos que sí se hicieron y se quitan los errores de una política
+  // que ya no es la activa.
+  useEffect(() => {
+    for (const tool of tools ?? []) {
+      for (const setting of ['classification', 'policy'] as const) {
+        const failure = states[tool.id]?.[setting]?.failure;
+        if (!failure) continue;
+        if (failure.mayBeSaved && reads(serverId) > failure.reads && isStored(tool, setting, failure.value)) {
+          showSaved(tool.id, setting);
+          if (setting === 'classification') notice(tool, failure.policy, failure.policyWhenChosen);
+        } else if (setting === 'policy' && tool.policy !== failure.policy) {
+          show(tool.id, setting, {});
+        }
+      }
+    }
+  }, [tools, readAt, states]);
 
   const { mutate } = useMutation({
     mutationKey: settingMutationKey(serverId),
@@ -111,7 +170,7 @@ export function useToolSettings(serverId: string) {
       const previous = queue.sent.get(change.toolId) ?? Promise.resolve();
       const sent = previous.catch(() => undefined).then(() => send(change));
       queue.sent.set(change.toolId, sent);
-      queue.last.set(selectorKey(change), change);
+      queue.last.set(selectorKey(change.toolId, change.setting), change);
       return sent;
     },
     onSuccess: async (tool, change) => {
@@ -119,41 +178,62 @@ export function useToolSettings(serverId: string) {
       // Un GET que saliera antes traería lo anterior: se descarta y se vuelve a pedir.
       const fetching = queryClient.isFetching({ queryKey }) > 0;
       if (fetching) await queryClient.cancelQueries({ queryKey });
+      const before = cached(change.serverId, change.toolId);
       queryClient.setQueryData<Server>(
         queryKey,
         (server) => server && withSaved(server, [{ setting: change.setting, tool }]),
       );
+      if (change.setting === 'classification') notice(tool, before?.policy, change.policyWhenChosen);
       if (fetching) void queryClient.invalidateQueries({ queryKey });
       // Detrás del aviso de la caché: si no, el selector enseñaría un momento el valor anterior.
       notifyManager.schedule(() => {
         // Se mira aquí: entre la respuesta y este aviso puede haber otro cambio.
-        if (!isLast(change)) return;
-        show(change, { saved: true });
-        timers.current.set(selectorKey(change), setTimeout(() => show(change, {}), SAVED_MILLISECONDS));
+        if (isLast(change)) showSaved(change.toolId, change.setting);
       });
     },
     onError: (failure, change) => {
       const code = failure instanceof ApiError ? failure.code : undefined;
-      // Con otro fallo puede haberse guardado igualmente: lo dice el servidor.
-      if (code !== ErrorCode.ToolNotFound && code !== ErrorCode.Forbidden) {
-        void queryClient.invalidateQueries({ queryKey: ['server', change.serverId] });
+      const rejected = code === ErrorCode.ToolNotFound || code === ErrorCode.Forbidden;
+      const tool = cached(change.serverId, change.toolId);
+      if (isLast(change)) {
+        show(change.toolId, change.setting, {
+          error: errorText(code),
+          retired: code === ErrorCode.ToolNotFound,
+          failure: tool && {
+            value: change.value,
+            policy: tool.policy,
+            policyWhenChosen: change.policyWhenChosen,
+            reads: reads(change.serverId),
+            mayBeSaved: !rejected && code !== ErrorCode.InvalidRequest,
+          },
+        });
       }
-      if (isLast(change)) show(change, { error: errorText(code), retired: code === ErrorCode.ToolNotFound });
+      // Con otro fallo puede haberse guardado igualmente: lo dice el servidor.
+      if (!rejected) void queryClient.invalidateQueries({ queryKey: ['server', change.serverId] });
     },
   });
 
   function save(change: Change) {
-    clearTimeout(timers.current.get(selectorKey(change)));
-    show(change, { choice: change.value });
-    mutate(change);
+    clearTimeout(timers.current.get(selectorKey(change.toolId, change.setting)));
+    show(change.toolId, change.setting, { choice: change.value });
+    recalculated.forget(change.toolId);
+    mutate({ ...change, policyWhenChosen: cached(change.serverId, change.toolId)?.policy });
   }
 
   return {
-    states,
+    states: Object.fromEntries(
+      (tools ?? []).map((tool) => [tool.id, { ...states[tool.id], recalculated: recalculated.visible[tool.id] }]),
+    ),
+    announcement: recalculated.announcement,
     changeClassification: (toolId: string, value: Classification) =>
       save({ serverId, toolId, setting: 'classification', value }),
     changePolicy: (toolId: string, value: Policy) => save({ serverId, toolId, setting: 'policy', value }),
-    forgetRetired: () =>
+    /**
+     * Tras una relectura: olvida los errores de herramientas retiradas y, si es del servidor en pantalla, avisa de lo
+     * que haya recalculado.
+     */
+    reread: (readServerId: string, policies: Record<string, Policy>) => {
+      if (readServerId === serverId) recalculated.replace(policies);
       setStates((all) =>
         Object.fromEntries(
           Object.entries(all).map(([toolId, state]) => [
@@ -164,6 +244,11 @@ export function useToolSettings(serverId: string) {
             },
           ]),
         ),
-      ),
+      );
+    },
+    dialogClosed: recalculated.release,
+    /** Suma avisos sin quitar los que hay, para una relectura que dio error y sí se aplicó (no tiene diálogo). */
+    addRecalculated: (policies: Record<string, Policy>) =>
+      Object.entries(policies).forEach(([toolId, policy]) => recalculated.add(toolId, policy)),
   };
 }

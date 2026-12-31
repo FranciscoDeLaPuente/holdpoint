@@ -11,7 +11,10 @@ export type SelectorState<T> = { choice?: T; saved?: boolean; error?: string };
 
 type Props = {
   tools: Tool[];
-  settings?: Record<string, { classification?: SelectorState<Classification>; policy?: SelectorState<Policy> }>;
+  settings?: Record<
+    string,
+    { classification?: SelectorState<Classification>; policy?: SelectorState<Policy>; recalculated?: Policy }
+  >;
   onClassificationChange: (toolId: string, classification: Classification) => void;
   onPolicyChange: (toolId: string, policy: Policy) => void;
 };
@@ -19,8 +22,9 @@ type Props = {
 /**
  * Tabla de las herramientas de un servidor con su clasificación y su política efectivas; cada una se cambia en su
  * celda.
- * @param props - `tools` son las herramientas a mostrar; `settings`, lo que los selectores muestran además, por id de
- * herramienta; `onClassificationChange` y `onPolicyChange` reciben lo elegido.
+ * @param props - `tools` son las herramientas a mostrar; `settings`, lo que los selectores muestran además y la
+ * política recalculada que hay que avisar, por id de herramienta; `onClassificationChange` y `onPolicyChange` reciben
+ * lo elegido.
  * @returns La tabla.
  */
 export function ToolTable({ tools, settings = {}, onClassificationChange, onPolicyChange }: Props) {
@@ -58,6 +62,7 @@ export function ToolTable({ tools, settings = {}, onClassificationChange, onPoli
                 source={tool.policySource}
                 saved={settings[tool.id]?.policy?.saved}
                 error={settings[tool.id]?.policy?.error}
+                recalculated={settings[tool.id]?.recalculated}
                 onChange={(policy) => onPolicyChange(tool.id, policy)}
               />
             </td>

@@ -3,3 +3,14 @@
   align-items: baseline;
   gap: var(--espacio-2);
 }
+
+/* Bajo el selector, a la altura de la marca de la clasificación: la fila no crece. Tampoco ensancha la columna. */
+.recalculated {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  margin-top: var(--espacio-1);
+  white-space: normal;
+  font-size: var(--tam-meta);
+  font-weight: var(--peso-medio);
+}
