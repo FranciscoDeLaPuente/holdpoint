@@ -100,8 +100,8 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 | FR-4 | 1 | Herramientas con clasificación y política efectiva |
 | FR-5 | 1 (efecto en el agente: 3) | Relectura de herramientas |
 | FR-6 | 2 (efecto en el agente: 3) | Política manual |
-| FR-7 | 1 (regla, en `Domain`) y 2 (marca «Propuesta» o «Manual»; el recálculo, recortado con FR-8) | Política propuesta |
-| FR-8 | Recortado el 2026-12-25 (PRD, §7.4) | Corregir la clasificación |
+| FR-7 | 1 (regla, en `Domain`) y 2 (marca «Propuesta» o «Manual», y recálculo al cambiar la clasificación) | Política propuesta |
+| FR-8 | 2 | Corregir la clasificación |
 | FR-9 | 3 | `declare_goal` y sesión declarada |
 | FR-10 | 3 | Agente autenticado y sesión implícita |
 | FR-11 | 3 | Motor de decisión |
@@ -122,7 +122,7 @@ Texto completo y consecuencias en el PRD, §4. Resumen:
 
 ## Lista de épicas
 
-Orden fijo: 0, 1, 3, 2, 4 y 5 (PRD, §7.1). Cada épica usa lo de las anteriores y no necesita las siguientes. La 3 va antes que la 2 (cambio del 2026-12-20): decide con la política propuesta de FR-7, y sus pruebas escriben los ajustes de `tool_settings`, que la historia 1.2 ya crea.
+Orden fijo: 0, 1, 2, 3, 4 y 5 (PRD, §7.1). Cada épica usa lo de las anteriores y no necesita las siguientes. La 2 vuelve a ir antes que la 3 (cambio del 2026-12-31): escribe los ajustes en `tool_settings`, que la historia 1.2 ya crea, y la 3 decide con ellos.
 
 ### Épica 0: Base
 
@@ -137,7 +137,7 @@ El administrador pone un servidor MCP detrás de la pasarela y ve sus herramient
 ### Épica 2: Políticas
 
 El administrador decide qué puede hacer cada herramienta, partiendo de la propuesta según el riesgo.
-**Cubre:** FR-6 y FR-7 (marca). FR-8, recortado el 2026-12-25.
+**Cubre:** FR-6, FR-7 (marca y recálculo) y FR-8.
 
 ### Épica 3: Aprobación en tiempo real
 
@@ -390,7 +390,7 @@ So that decido qué puede hacer el agente con ella.
 
 ### Story 2.2: Corregir la clasificación de una herramienta
 
-**Recortada el 2026-12-25** (PRD, §7.4, paso 3): FR-8 pasa a las líneas futuras. Se conserva como referencia; su Issue se cierra como no planificado.
+Recortada el 2026-12-25 y recuperada el 2026-12-31, porque el calendario va bien.
 
 **Milestone:** Entrega final · **Covers:** FR-8, FR-7 (recálculo), FR-2 · **AD:** AD-7, AD-9 · **Layers:** Backend, Frontend
 
