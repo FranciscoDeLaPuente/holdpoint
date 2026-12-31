@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ApiError } from '../../api/client';
 import { ToolTable } from '../../components/ToolTable/ToolTable';
@@ -11,6 +12,7 @@ import { usePageTitle } from '../../navigation/usePageTitle';
 import { Button } from '../../ui/Button/Button';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { ErrorState } from '../../ui/ErrorState/ErrorState';
+import { MessageDialog } from '../../ui/MessageDialog/MessageDialog';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { refreshSummary } from './refreshSummary';
 import styles from './Server.module.css';
@@ -31,7 +33,8 @@ export function Server() {
     error,
     refetch,
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
-  const { refresh, refreshing, result, refreshError } = useRefreshServer(id);
+  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const isNotFound = (failure: Error | null) =>
     failure instanceof ApiError && failure.status === 404 && failure.code === ErrorCode.ServerNotFound;
   const notFound = isNotFound(error) || isNotFound(refreshError);
@@ -56,7 +59,7 @@ export function Server() {
         <>
           <div className={styles.head}>
             <h2 className={styles.name}>{server.name}</h2>
-            <Button variant="secondary" disabled={refreshing} onClick={refresh}>
+            <Button ref={refreshButton} variant="secondary" disabled={refreshing} onClick={refresh}>
               {t('refresh.button')}
             </Button>
           </div>
@@ -68,10 +71,18 @@ export function Server() {
             <span>{t('server.toolsReadAt', { date: formatDateTime(server.toolsReadAt) })}</span>
             <span>{server.hasCredential ? t('server.hasCredential') : t('server.noCredential')}</span>
           </p>
-          {/* Siempre en la página, para que se anuncie cuando llega el resumen. */}
-          <p className={styles.summary} role="status">
-            {result ? refreshSummary(result) : ''}
-          </p>
+          {result && (
+            <MessageDialog
+              title={t('refresh.done')}
+              message={refreshSummary(result)}
+              closeLabel={t('refresh.close')}
+              onClose={() => {
+                dismiss();
+                // El navegador no lo devuelve: el botón perdió el foco al desactivarse mientras leía.
+                refreshButton.current?.focus();
+              }}
+            />
+          )}
           {refreshError && <ErrorState message={refreshErrorText(refreshError, server.hasCredential)} />}
           {server.tools.length === 0 ? <EmptyState message={t('server.noTools')} /> : <ToolTable tools={server.tools} />}
         </>

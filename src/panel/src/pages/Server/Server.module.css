@@ -24,14 +24,6 @@
   flex-shrink: 0;
 }
 
-.summary {
-  margin: 0 0 var(--espacio-3);
-}
-
-.summary:empty {
-  margin: 0;
-}
-
 .meta {
   display: flex;
   flex-wrap: wrap;
