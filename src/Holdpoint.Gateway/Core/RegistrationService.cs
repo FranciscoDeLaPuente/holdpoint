@@ -26,6 +26,10 @@ public sealed record RegisterResult(Guid? Id, ErrorCode? Error, ConnectionFailur
     /// <param name="detail">Detalle para el diagnóstico, si lo hay.</param>
     public static RegisterResult Fail(ErrorCode error, ConnectionFailureReason? reason = null, string? detail = null) =>
         new(null, error, reason, detail);
+
+    /// <summary>El servidor declara datos que PostgreSQL no puede guardar: es un fallo de protocolo.</summary>
+    internal static RegisterResult InvalidTools() => Fail(
+        ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "the server declares tool data that cannot be stored");
 }
 
 /// <summary>Orquesta el alta de un servidor: valida, conecta, clasifica y guarda de forma atómica (AD-10).</summary>
@@ -72,16 +76,11 @@ public sealed class RegistrationService(
             return RegisterResult.Fail(e.Code, e.Reason, e.Message);
         }
 
-        // Se comprueba aquí, antes de guardar, el conflicto dentro del propio servidor; el índice único cubre el resto.
-        var names = discovered.Select(t => t.Name).ToList();
-        if (names.Contains(ToolClassifier.DeclareGoalToolName) || names.Distinct(StringComparer.Ordinal).Count() != names.Count)
+        if (DeclaredTools.Classify(discovered) is not { } tools)
         {
             return RegisterResult.Fail(ErrorCode.ToolConflict);
         }
 
-        var tools = discovered.Select(t => new NewTool(
-            t.Name, t.Description, t.InputSchemaJson, t.AnnotationsJson,
-            (short)ToolClassifier.Classify(t.ReadOnlyHint, t.DestructiveHint))).ToList();
         var id = Guid.CreateVersion7();
         var outcome = await repository.InsertAsync(id, name, url, credential is null ? null : cipher.Encrypt(credential), tools, cancellationToken);
         return outcome switch
@@ -89,8 +88,7 @@ public sealed class RegistrationService(
             InsertOutcome.Created => RegisterResult.Ok(id),
             InsertOutcome.ServerNameTaken => RegisterResult.Fail(ErrorCode.ServerNameTaken),
             InsertOutcome.ToolConflict => RegisterResult.Fail(ErrorCode.ToolConflict),
-            InsertOutcome.InvalidTools => RegisterResult.Fail(
-                ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "the server declares tool data that cannot be stored"),
+            InsertOutcome.InvalidTools => RegisterResult.InvalidTools(),
             _ => throw new UnreachableException($"Unexpected insert outcome: {outcome}"),
         };
     }
