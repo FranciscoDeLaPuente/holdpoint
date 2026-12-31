@@ -7,13 +7,17 @@ import { t } from '../../i18n';
 import { errorText } from '../../i18n/errors';
 import { screens } from '../../navigation/screens';
 import { usePageTitle } from '../../navigation/usePageTitle';
+import { Button } from '../../ui/Button/Button';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { ErrorState } from '../../ui/ErrorState/ErrorState';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
+import { refreshSummary } from './refreshSummary';
 import styles from './Server.module.css';
+import { useRefreshServer } from './useRefreshServer';
 
 /**
- * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas.
+ * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas, y
+ * el botón para volver a leerlas.
  * @returns La pantalla.
  */
 export function Server() {
@@ -26,7 +30,15 @@ export function Server() {
     error,
     refetch,
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
-  const notFound = error instanceof ApiError && error.status === 404 && error.code === ErrorCode.ServerNotFound;
+  const { refresh, refreshing, result, refreshError } = useRefreshServer(id);
+  const isNotFound = (failure: Error | null) =>
+    failure instanceof ApiError && failure.status === 404 && failure.code === ErrorCode.ServerNotFound;
+  const notFound = isNotFound(error) || isNotFound(refreshError);
+
+  function refreshErrorText(failure: Error, hasCredential: boolean) {
+    const { code, reason } = failure instanceof ApiError ? failure : {};
+    return errorText(code, reason, hasCredential, true);
+  }
 
   function content() {
     if (notFound) {
@@ -41,11 +53,21 @@ export function Server() {
     if (server) {
       return (
         <>
-          <h2 className={styles.name}>{server.name}</h2>
+          <div className={styles.head}>
+            <h2 className={styles.name}>{server.name}</h2>
+            <Button variant="secondary" disabled={refreshing} onClick={refresh}>
+              {t('refresh.button')}
+            </Button>
+          </div>
           <p className={styles.meta}>
             <code className={styles.url}>{server.url}</code>
             <span>{server.hasCredential ? t('server.hasCredential') : t('server.noCredential')}</span>
           </p>
+          {/* Siempre en la página, para que se anuncie cuando llega el resumen. */}
+          <p className={styles.summary} role="status">
+            {result ? refreshSummary(result) : ''}
+          </p>
+          {refreshError && <ErrorState message={refreshErrorText(refreshError, server.hasCredential)} />}
           {server.tools.length === 0 ? <EmptyState message={t('server.noTools')} /> : <ToolTable tools={server.tools} />}
         </>
       );

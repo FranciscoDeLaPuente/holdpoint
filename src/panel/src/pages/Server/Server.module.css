@@ -13,6 +13,25 @@
   overflow-wrap: anywhere;
 }
 
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.head button {
+  flex-shrink: 0;
+}
+
+.summary {
+  margin: 0 0 var(--espacio-3);
+}
+
+.summary:empty {
+  margin: 0;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;

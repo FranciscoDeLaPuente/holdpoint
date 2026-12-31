@@ -39,6 +39,17 @@ export type Server = {
   tools: Tool[];
 };
 
+/** Resultado de volver a leer las herramientas: nombres de lo que cambió y el servidor como queda. */
+export type RefreshResult = {
+  /** Nuevas y reaparecidas. */
+  added: string[];
+  /** Las que el servidor ya no ofrece. */
+  retired: string[];
+  /** Las que cambian de clasificación. */
+  changed: string[];
+  server: Server;
+};
+
 /** Datos del alta de un servidor; `credential` es `null` si no pide ninguna. */
 export type RegisterServerRequest = { name: string; url: string; credential: string | null };
 
@@ -108,6 +119,13 @@ export const api = {
     const server = await request<Server>(`/api/servers/${encodeURIComponent(id)}`);
     if (!Array.isArray(server?.tools)) throw new Error('The server response has no tool list.');
     return server;
+  },
+  /** Vuelve a leer las herramientas (POST /api/servers/{id}/refresh). Falla si la respuesta no trae las listas. */
+  refreshServer: async (id: string) => {
+    const result = await request<RefreshResult>(`/api/servers/${encodeURIComponent(id)}/refresh`, { method: 'POST' });
+    const lists = [result?.added, result?.retired, result?.changed, result?.server?.tools];
+    if (!lists.every(Array.isArray)) throw new Error('The refresh response has missing lists.');
+    return result;
   },
   /** Registra un servidor (POST /api/servers); `signal` permite interrumpir el intento. */
   registerServer: (body: RegisterServerRequest, signal?: AbortSignal) =>
