@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, ApiError } from '../../api/client';
 import { ToolTable } from '../../components/ToolTable/ToolTable';
@@ -35,6 +35,10 @@ export function Server() {
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
   const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  // El botón pierde el foco al desactivarse mientras lee. Tras un fallo se le devuelve, salvo que ya esté en otro sitio.
+  useEffect(() => {
+    if (refreshError && document.activeElement === document.body) refreshButton.current?.focus();
+  }, [refreshError]);
   const isNotFound = (failure: Error | null) =>
     failure instanceof ApiError && failure.status === 404 && failure.code === ErrorCode.ServerNotFound;
   const notFound = isNotFound(error) || isNotFound(refreshError);
