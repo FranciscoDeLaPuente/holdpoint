@@ -17,7 +17,7 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
     public async Task<IReadOnlyList<DiscoveredTool>> ListToolsAsync(
         Uri url, string? credential, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        // El plazo es único para la conexión, initialize y tools/list.
+        // El plazo es único para la conexión, initialize, tools/list y el cierre de la sesión.
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(timeout);
         try
@@ -44,12 +44,14 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
     private static async Task<IReadOnlyList<DiscoveredTool>> ReadToolsAsync(
         Uri url, string? credential, CancellationToken cancellationToken)
     {
-        await using var transport = new HttpClientTransport(new HttpClientTransportOptions
+        using var http = new HttpClient(new DeadlineHandler(cancellationToken));
+        var options = new HttpClientTransportOptions
         {
             Endpoint = url,
             TransportMode = HttpTransportMode.StreamableHttp,
             AdditionalHeaders = credential is null ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + credential },
-        });
+        };
+        await using var transport = new HttpClientTransport(options, http);
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: cancellationToken);
         try
         {
@@ -61,6 +63,22 @@ public sealed class McpProbe(ILogger<McpProbe> logger) : IMcpProbe
         catch (Exception e) when (e is ArgumentException or NullReferenceException)
         {
             throw new ProbeException(ErrorCode.NotAnMcpServer, ConnectionFailureReason.Protocol, "The server declares a malformed tool list", e);
+        }
+    }
+
+    /// <summary>
+    /// Aplica el plazo de la sonda a todas las peticiones. Hace falta por el <c>DELETE</c> con el que el SDK cierra la
+    /// sesión: no recibe ningún token y, sin respuesta, esperaría los 100 s de <see cref="HttpClient"/>.
+    /// </summary>
+    /// <param name="deadline">Token del plazo, enlazado con la cancelación de quien llama.</param>
+    private sealed class DeadlineHandler(CancellationToken deadline) : DelegatingHandler(new HttpClientHandler())
+    {
+        /// <inheritdoc />
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline);
+            return await base.SendAsync(request, linked.Token);
         }
     }
 
