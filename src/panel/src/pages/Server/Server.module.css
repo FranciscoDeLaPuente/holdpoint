@@ -38,6 +38,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Solo para el lector de pantalla: está en la página, pero no se ve ni ocupa sitio. */
+.announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .link {
   color: var(--acento);
 }

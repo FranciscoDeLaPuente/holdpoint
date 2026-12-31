@@ -13,4 +13,5 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Saved: Story = { args: { policy: Policy.Block, source: PolicySource.Manual, saved: true } };
+export const Recalculated: Story = { args: { policy: Policy.Allow, recalculated: Policy.Allow } };
 export const WithError: Story = { args: { error: t('error.toolNotFound') } };
