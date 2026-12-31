@@ -21,7 +21,9 @@
     "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
     "gatewayUnavailable": "No se pudo llegar a la pasarela. {outcome}",
     "serverCredentialRejected": "El servidor no aceptó la credencial. {outcome}",
-    "serverCredentialRequired": "El servidor pide una credencial. {outcome}"
+    "serverCredentialRequired": "El servidor pide una credencial. {outcome}",
+    "toolNotFound": "Esta herramienta ya no existe. Vuelve a leer las herramientas.",
+    "forbidden": "No tienes permiso para hacer esto."
   },
   "screen": {
     "inbox": "Bandeja",
@@ -114,6 +116,10 @@
     "1": "permitir",
     "2": "bloquear",
     "3": "pedir aprobación"
+  },
+  "policySelect": {
+    "label": "Política de {tool}",
+    "saved": "✔ Guardado"
   },
   "policySource": {
     "1": "Propuesta",

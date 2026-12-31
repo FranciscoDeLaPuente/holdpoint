@@ -1,7 +1,7 @@
 import type { Tool } from '../../api/client';
-import { Classification, Policy } from '../../domain/enums';
+import { Classification, type Policy } from '../../domain/enums';
 import { t } from '../../i18n';
-import { PolicyMark } from '../PolicyMark/PolicyMark';
+import { PolicySelect } from '../PolicySelect/PolicySelect';
 import tableStyles from '../../ui/table.module.css';
 import styles from './ToolTable.module.css';
 
@@ -13,19 +13,20 @@ const classificationText = (classification: Classification) =>
     [Classification.Unannotated]: t('classification.4'),
   })[classification];
 
-const policyText = (policy: Policy) =>
-  ({
-    [Policy.Allow]: t('policy.1'),
-    [Policy.Block]: t('policy.2'),
-    [Policy.RequireApproval]: t('policy.3'),
-  })[policy];
+type Props = {
+  tools: Tool[];
+  policies?: Record<string, { choice?: Policy; saved?: boolean; error?: string }>;
+  onPolicyChange: (toolId: string, policy: Policy) => void;
+};
 
 /**
- * Tabla de las herramientas de un servidor, de solo lectura, con su clasificación y su política efectivas.
- * @param props - `tools` son las herramientas a mostrar.
+ * Tabla de las herramientas de un servidor con su clasificación y su política efectivas; la política se cambia en
+ * su celda.
+ * @param props - `tools` son las herramientas a mostrar; `policies`, lo que cada selector muestra además, por id de
+ * herramienta; `onPolicyChange` recibe la política elegida.
  * @returns La tabla.
  */
-export function ToolTable({ tools }: { tools: Tool[] }) {
+export function ToolTable({ tools, policies = {}, onPolicyChange }: Props) {
   return (
     <table className={tableStyles.table}>
       <thead>
@@ -45,10 +46,14 @@ export function ToolTable({ tools }: { tools: Tool[] }) {
             <td className={styles.description}>{tool.description}</td>
             <td className={styles.nowrap}>{classificationText(tool.classification)}</td>
             <td className={styles.nowrap}>
-              <span className={styles.policy}>
-                <span>{policyText(tool.policy)}</span>
-                <PolicyMark source={tool.policySource} />
-              </span>
+              <PolicySelect
+                toolName={tool.name}
+                policy={policies[tool.id]?.choice ?? tool.policy}
+                source={tool.policySource}
+                saved={policies[tool.id]?.saved}
+                error={policies[tool.id]?.error}
+                onChange={(policy) => onPolicyChange(tool.id, policy)}
+              />
             </td>
           </tr>
         ))}

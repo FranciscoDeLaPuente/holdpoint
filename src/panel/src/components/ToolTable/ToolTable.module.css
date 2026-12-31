@@ -17,9 +17,3 @@
 .nowrap {
   white-space: nowrap;
 }
-
-.policy {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--espacio-2);
-}
