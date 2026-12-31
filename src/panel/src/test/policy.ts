@@ -154,12 +154,12 @@ export function mark(name: string) {
 }
 
 /**
- * Lo que dicen las regiones `role="status"` de la fila de una herramienta.
+ * Lo que dicen las regiones `role="status"` de la celda de la política de una herramienta.
  * @param name - Herramienta.
  * @returns El texto, o cadena vacía.
  */
 export function status(name: string) {
-  return within(row(name))
+  return within(select(name).closest('td')!)
     .queryAllByRole('status')
     .map((e) => e.textContent)
     .join('')
@@ -167,12 +167,12 @@ export function status(name: string) {
 }
 
 /**
- * Lo que dicen las alertas de la fila de una herramienta.
+ * Lo que dicen las alertas de la celda de la política de una herramienta.
  * @param name - Herramienta.
  * @returns El texto, o cadena vacía.
  */
 export function alert(name: string) {
-  return within(row(name))
+  return within(select(name).closest('td')!)
     .queryAllByRole('alert')
     .map((e) => e.textContent)
     .join('')

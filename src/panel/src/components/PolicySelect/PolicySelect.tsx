@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { SavedHint } from '../../ui/SavedHint/SavedHint';
 import { Select } from '../../ui/Select/Select';
 import { PolicyMark } from '../PolicyMark/PolicyMark';
+import errorStyles from '../../ui/settingError.module.css';
 import styles from './PolicySelect.module.css';
 
 type Props = {
@@ -43,7 +44,7 @@ export function PolicySelect({ toolName, policy, source, saved = false, error, o
         <SavedHint text={saved ? t('policySelect.saved') : ''} />
       </span>
       {error !== undefined && (
-        <span id={errorId} role="alert" className={styles.error}>
+        <span id={errorId} role="alert" className={errorStyles.error}>
           {error}
         </span>
       )}

@@ -17,11 +17,11 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { refreshSummary } from './refreshSummary';
 import styles from './Server.module.css';
 import { useRefreshServer } from './useRefreshServer';
-import { useToolPolicies } from './useToolPolicies';
+import { useToolSettings } from './useToolSettings';
 
 /**
- * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas, el
- * selector que cambia la política de cada una y el botón para volver a leerlas.
+ * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas, los
+ * selectores que cambian cada una y el botón para volver a leerlas.
  * @returns La pantalla.
  */
 export function Server() {
@@ -34,8 +34,8 @@ export function Server() {
     error,
     refetch,
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
-  const policies = useToolPolicies(id);
-  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id, policies.forgetRetired);
+  const settings = useToolSettings(id);
+  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id, settings.forgetRetired);
   const refreshButton = useRef<HTMLButtonElement>(null);
   // El botón pierde el foco al desactivarse mientras lee. Tras un fallo se le devuelve, salvo que ya esté en otro sitio.
   useEffect(() => {
@@ -93,7 +93,12 @@ export function Server() {
           {server.tools.length === 0 ? (
             <EmptyState message={t('server.noTools')} />
           ) : (
-            <ToolTable tools={server.tools} policies={policies.states} onPolicyChange={policies.change} />
+            <ToolTable
+              tools={server.tools}
+              settings={settings.states}
+              onClassificationChange={settings.changeClassification}
+              onPolicyChange={settings.changePolicy}
+            />
           )}
         </>
       );

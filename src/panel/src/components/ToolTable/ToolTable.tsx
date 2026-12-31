@@ -1,32 +1,29 @@
 import type { Tool } from '../../api/client';
-import { Classification, type Policy } from '../../domain/enums';
+import type { Classification, Policy } from '../../domain/enums';
 import { t } from '../../i18n';
+import { ClassificationSelect } from '../ClassificationSelect/ClassificationSelect';
 import { PolicySelect } from '../PolicySelect/PolicySelect';
 import tableStyles from '../../ui/table.module.css';
 import styles from './ToolTable.module.css';
 
-const classificationText = (classification: Classification) =>
-  ({
-    [Classification.ReadOnly]: t('classification.1'),
-    [Classification.Normal]: t('classification.2'),
-    [Classification.Destructive]: t('classification.3'),
-    [Classification.Unannotated]: t('classification.4'),
-  })[classification];
+/** Lo que un selector muestra además de la herramienta: lo elegido sin responder, el aviso y el error. */
+export type SelectorState<T> = { choice?: T; saved?: boolean; error?: string };
 
 type Props = {
   tools: Tool[];
-  policies?: Record<string, { choice?: Policy; saved?: boolean; error?: string }>;
+  settings?: Record<string, { classification?: SelectorState<Classification>; policy?: SelectorState<Policy> }>;
+  onClassificationChange: (toolId: string, classification: Classification) => void;
   onPolicyChange: (toolId: string, policy: Policy) => void;
 };
 
 /**
- * Tabla de las herramientas de un servidor con su clasificación y su política efectivas; la política se cambia en
- * su celda.
- * @param props - `tools` son las herramientas a mostrar; `policies`, lo que cada selector muestra además, por id de
- * herramienta; `onPolicyChange` recibe la política elegida.
+ * Tabla de las herramientas de un servidor con su clasificación y su política efectivas; cada una se cambia en su
+ * celda.
+ * @param props - `tools` son las herramientas a mostrar; `settings`, lo que los selectores muestran además, por id de
+ * herramienta; `onClassificationChange` y `onPolicyChange` reciben lo elegido.
  * @returns La tabla.
  */
-export function ToolTable({ tools, policies = {}, onPolicyChange }: Props) {
+export function ToolTable({ tools, settings = {}, onClassificationChange, onPolicyChange }: Props) {
   return (
     <table className={tableStyles.table}>
       <thead>
@@ -44,14 +41,23 @@ export function ToolTable({ tools, policies = {}, onPolicyChange }: Props) {
               <code className={styles.name}>{tool.name}</code>
             </td>
             <td className={styles.description}>{tool.description}</td>
-            <td className={styles.nowrap}>{classificationText(tool.classification)}</td>
+            <td className={styles.nowrap}>
+              <ClassificationSelect
+                toolName={tool.name}
+                classification={settings[tool.id]?.classification?.choice ?? tool.classification}
+                source={tool.classificationSource}
+                saved={settings[tool.id]?.classification?.saved}
+                error={settings[tool.id]?.classification?.error}
+                onChange={(classification) => onClassificationChange(tool.id, classification)}
+              />
+            </td>
             <td className={styles.nowrap}>
               <PolicySelect
                 toolName={tool.name}
-                policy={policies[tool.id]?.choice ?? tool.policy}
+                policy={settings[tool.id]?.policy?.choice ?? tool.policy}
                 source={tool.policySource}
-                saved={policies[tool.id]?.saved}
-                error={policies[tool.id]?.error}
+                saved={settings[tool.id]?.policy?.saved}
+                error={settings[tool.id]?.policy?.error}
                 onChange={(policy) => onPolicyChange(tool.id, policy)}
               />
             </td>

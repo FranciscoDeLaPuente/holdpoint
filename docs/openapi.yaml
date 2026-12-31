@@ -301,6 +301,58 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - panelCookie: [ ]
+  '/api/tools/{id}/classification':
+    put:
+      tags:
+        - Tools
+      summary: Sets the classification of a tool
+      description: 'Admin only. Saves the manual classification of an active tool; the proposed policy follows it and a manual policy does not change. The last change wins. A retired tool, or an id that is not a UUID, answers 404 tool_not_found.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetToolClassificationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tool'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - panelCookie: [ ]
 components:
   schemas:
     Classification:
@@ -568,6 +620,14 @@ components:
           description: Last time the tools were read.
           format: date-time
       description: An item of the server list.
+    SetToolClassificationRequest:
+      required:
+        - classification
+      type: object
+      properties:
+        classification:
+          $ref: '#/components/schemas/Classification'
+      description: 'Body of PUT /api/tools/{id}/classification (FR-8).'
     SetToolPolicyRequest:
       required:
         - policy
