@@ -21,7 +21,9 @@
     "invalidRequest": "No se pudo guardar: faltan datos o no son válidos.",
     "gatewayUnavailable": "No se pudo llegar a la pasarela. {outcome}",
     "serverCredentialRejected": "El servidor no aceptó la credencial. {outcome}",
-    "serverCredentialRequired": "El servidor pide una credencial. {outcome}"
+    "serverCredentialRequired": "El servidor pide una credencial. {outcome}",
+    "toolNotFound": "Esta herramienta ya no existe. Vuelve a leer las herramientas.",
+    "forbidden": "No tienes permiso para hacer esto."
   },
   "screen": {
     "inbox": "Bandeja",
@@ -84,7 +86,9 @@
     "hasCredential": "Credencial guardada",
     "noCredential": "Sin credencial",
     "notFound": "No existe este servidor",
-    "noTools": "Este servidor no ofrece herramientas."
+    "noTools": "Este servidor no ofrece herramientas.",
+    "recalculatedOne": "Política recalculada: {policy}",
+    "recalculatedMany": "{n} políticas recalculadas. Están marcadas en la tabla."
   },
   "refresh": {
     "button": "Volver a leer herramientas",
@@ -114,6 +118,18 @@
     "1": "permitir",
     "2": "bloquear",
     "3": "pedir aprobación"
+  },
+  "policySelect": {
+    "label": "Política de {tool}",
+    "saved": "✔ Guardado",
+    "recalculated": "Recalculada: {policy}"
+  },
+  "classificationSelect": {
+    "label": "Clasificación de {tool}",
+    "saved": "✔ Guardado"
+  },
+  "classificationSource": {
+    "2": "Manual"
   },
   "policySource": {
     "1": "Propuesta",

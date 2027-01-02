@@ -45,6 +45,8 @@ builder.Services.AddSingleton(_ =>
 });
 builder.Services.AddSingleton<DataProtectionKeyRepository>();
 builder.Services.AddSingleton<ServerRepository>();
+builder.Services.AddSingleton<ToolRepository>();
+builder.Services.AddSingleton<ToolService>();
 
 // Cliente de la gateway (AD-10). Sin HP_GATEWAY_INTERNAL_URL o HP_SERVICE_KEY el bff arranca igual
 // (el contrato se genera sin ellas) y el alta responde 503.

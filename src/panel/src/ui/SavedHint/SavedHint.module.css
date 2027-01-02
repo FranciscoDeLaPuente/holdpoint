@@ -1,0 +1,7 @@
+/* Ancho reservado: al aparecer el aviso, las columnas de la tabla no se mueven. */
+.hint {
+  display: inline-block;
+  min-width: 10ch;
+  color: var(--encaja);
+  font-size: var(--tam-meta);
+}

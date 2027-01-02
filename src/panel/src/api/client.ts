@@ -127,6 +127,29 @@ export const api = {
     if (!lists.every(Array.isArray)) throw new Error('The refresh response has missing lists.');
     return result;
   },
+  /** Pone la política de una herramienta (PUT /api/tools/{id}/policy). Falla si la respuesta no trae la herramienta. */
+  setToolPolicy: async (id: string, policy: Policy) => {
+    const tool = await request<Tool>(`/api/tools/${encodeURIComponent(id)}/policy`, {
+      method: 'PUT',
+      body: JSON.stringify({ policy }),
+    });
+    if (typeof tool?.policy !== 'number') throw new Error('The policy response is not a tool.');
+    return tool;
+  },
+  /**
+   * Corrige la clasificación de una herramienta (PUT /api/tools/{id}/classification). Falla si la respuesta no trae
+   * la herramienta.
+   */
+  setToolClassification: async (id: string, classification: Classification) => {
+    const tool = await request<Tool>(`/api/tools/${encodeURIComponent(id)}/classification`, {
+      method: 'PUT',
+      body: JSON.stringify({ classification }),
+    });
+    if (typeof tool?.classification !== 'number' || typeof tool.policy !== 'number') {
+      throw new Error('The classification response is not a tool.');
+    }
+    return tool;
+  },
   /** Registra un servidor (POST /api/servers); `signal` permite interrumpir el intento. */
   registerServer: (body: RegisterServerRequest, signal?: AbortSignal) =>
     request<{ id: string }>('/api/servers', { method: 'POST', body: JSON.stringify(body), signal }),

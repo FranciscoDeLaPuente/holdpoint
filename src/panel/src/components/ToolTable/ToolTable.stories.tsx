@@ -6,6 +6,8 @@ const meta = {
   title: 'components/ToolTable',
   component: ToolTable,
   args: {
+    onClassificationChange: () => {},
+    onPolicyChange: () => {},
     tools: [
       {
         id: '0198c000-0000-7000-8000-00000000000b',

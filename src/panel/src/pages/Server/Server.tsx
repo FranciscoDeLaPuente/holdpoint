@@ -17,10 +17,11 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { refreshSummary } from './refreshSummary';
 import styles from './Server.module.css';
 import { useRefreshServer } from './useRefreshServer';
+import { useToolSettings } from './useToolSettings';
 
 /**
- * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas, y
- * el botón para volver a leerlas.
+ * Pantalla Servidor (/servers/:id): sus datos y sus herramientas con la clasificación y la política efectivas, los
+ * selectores que cambian cada una y el botón para volver a leerlas.
  * @returns La pantalla.
  */
 export function Server() {
@@ -30,10 +31,16 @@ export function Server() {
   // `always`: sin red, la petición falla y se ve el error, en vez de quedarse cargando.
   const {
     data: server,
+    dataUpdatedAt,
     error,
     refetch,
   } = useQuery({ queryKey: ['server', id], queryFn: () => api.server(id), networkMode: 'always' });
-  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(id);
+  const settings = useToolSettings(id, server?.tools, dataUpdatedAt);
+  const { refresh, refreshing, result, refreshError, dismiss } = useRefreshServer(
+    id,
+    settings.reread,
+    settings.addRecalculated,
+  );
   const refreshButton = useRef<HTMLButtonElement>(null);
   // El botón pierde el foco al desactivarse mientras lee. Tras un fallo se le devuelve, salvo que ya esté en otro sitio.
   useEffect(() => {
@@ -82,13 +89,23 @@ export function Server() {
               closeLabel={t('refresh.close')}
               onClose={() => {
                 dismiss();
+                settings.dialogClosed();
                 // El navegador no lo devuelve: el botón perdió el foco al desactivarse mientras leía.
                 refreshButton.current?.focus();
               }}
             />
           )}
           {refreshError && <ErrorState message={refreshErrorText(refreshError, server.hasCredential)} />}
-          {server.tools.length === 0 ? <EmptyState message={t('server.noTools')} /> : <ToolTable tools={server.tools} />}
+          {server.tools.length === 0 ? (
+            <EmptyState message={t('server.noTools')} />
+          ) : (
+            <ToolTable
+              tools={server.tools}
+              settings={settings.states}
+              onClassificationChange={settings.changeClassification}
+              onPolicyChange={settings.changePolicy}
+            />
+          )}
         </>
       );
     }
@@ -102,6 +119,10 @@ export function Server() {
     <>
       <h1 className={styles.title}>{title}</h1>
       {content()}
+      {/* Siempre presente y fuera de la tabla: lo que aparece en ella se anuncia. */}
+      <div role="status" className={styles.announcer}>
+        <span key={settings.announcement.id}>{settings.announcement.text}</span>
+      </div>
     </>
   );
 }

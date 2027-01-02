@@ -1,0 +1,11 @@
+/* Error bajo un selector. Ocupa el ancho de lo que tiene encima sin ensanchar la columna: un error largo salta de línea. */
+.error {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  margin-top: var(--espacio-1);
+  white-space: normal;
+  color: var(--no-encaja);
+  font-size: var(--tam-meta);
+  font-weight: var(--peso-medio);
+}

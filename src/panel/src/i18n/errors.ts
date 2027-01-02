@@ -44,6 +44,10 @@ export function errorText(code: number | undefined, reason?: number, sentCredent
       return t('error.serverNameTaken');
     case ErrorCode.ToolConflict:
       return t('error.toolConflict', { outcome });
+    case ErrorCode.ToolNotFound:
+      return t('error.toolNotFound');
+    case ErrorCode.Forbidden:
+      return t('error.forbidden');
     case ErrorCode.InvalidRequest:
       return t('error.invalidRequest');
     case ErrorCode.GatewayUnavailable:

@@ -1,0 +1,15 @@
+/* Línea de la marca y el aviso, con su hueco reservado: al aparecer, ni la fila ni las columnas se mueven. */
+.below {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espacio-2);
+  min-height: 1lh;
+  margin-top: var(--espacio-1);
+  font-size: var(--tam-meta);
+}
+
+/* Como marca-politica (DESIGN.md): tenue y sin color propio. */
+.mark {
+  min-width: 6ch;
+  color: var(--texto-tenue);
+}
