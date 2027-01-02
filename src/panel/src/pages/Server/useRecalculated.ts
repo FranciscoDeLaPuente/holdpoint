@@ -67,11 +67,23 @@ export function useRecalculated(
       announce('');
       setNotices(({ [toolId]: _, ...rest }) => rest);
     },
-    /** Una relectura sustituye todos los avisos; quedan sin anunciar hasta que se cierre su diálogo. */
-    replace: (policies: Record<string, Policy>) => {
+    /**
+     * Una relectura sustituye los avisos por los suyos, que quedan sin anunciar hasta que se cierre su diálogo. Los de
+     * `kept` se conservan como estaban, sin volver a anunciarse, salvo que la relectura traiga otra política.
+     */
+    replace: (policies: Record<string, Policy>, kept: string[]) => {
       setHeldServer(serverId);
       announce('');
-      setNotices(Object.fromEntries(Object.entries(policies).map(([toolId, policy]) => [toolId, { policy }])));
+      setNotices((all) => {
+        const next: Record<string, Notice> = Object.fromEntries(
+          Object.entries(policies).map(([toolId, policy]) => [toolId, { policy }]),
+        );
+        for (const toolId of kept) {
+          const notice = all[toolId];
+          if (notice && (policies[toolId] ?? notice.policy) === notice.policy) next[toolId] = notice;
+        }
+        return next;
+      });
     },
     /** Se ha cerrado el diálogo de la relectura. */
     release: () => setHeldServer(undefined),
