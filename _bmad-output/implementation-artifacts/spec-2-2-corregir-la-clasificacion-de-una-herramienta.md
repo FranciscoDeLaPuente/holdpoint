@@ -145,6 +145,7 @@ context:
 - Añadido en la revisión, sin estar en los criterios: una relectura que da error pero sí se aplicó también avisa de las políticas que recalcula. Sale del encargo («cualquier cambio tiene que ser advertido»).
 - Límites de la ampliación: si la relectura de un servidor responde con otro en pantalla, sus recálculos no se avisan al volver. Y si coinciden el error de la política y el aviso, la fila crece; las columnas no se mueven.
 - Chromium, ampliación: mismas ocho combinaciones, con el aviso, la región invisible, el error y el aviso juntos y la relectura con 500. Tampoco se ha probado con un lector de pantalla real.
+- Revisión de la épica 2: el aviso de un cambio hecho durante una relectura se conserva (`recalculated.reread.test.tsx`, 3 en rojo). Suite del panel: 229.
 
 ## Spec Change Log
 
@@ -191,6 +192,8 @@ context:
 | 37 | ampliación: verificación | Sin prueba de que una propuesta igual a lo elegido no se da por guardada | medium | patch (autor de pruebas) | Quitar la condición `Manual` de `isStored` no rompe ninguna prueba |
 | 38 | ampliación: verificación | Sin prueba de que el mismo texto se anuncia dos veces | medium | patch (autor de pruebas) | Quitar la `key` no rompe ninguna prueba |
 | 39 | ampliación: secretos | Sin hallazgos | — | — | Tampoco gitleaks sobre el diff |
+| 40 | revisión de la épica 2 | Una relectura en marcha borra el aviso «Recalculada» de lo guardado mientras leía | low | patch, con prueba | `replace` sustituía todos los avisos. Aprobado por Francisco el 2027-01-02 |
+| 41 | revisión de la épica 2 | Con dos cambios de política seguidos, el primero con error pero guardado y el segundo fallido, el error desaparece sin explicación | low | rechazado | Hacen falta dos fallos seguidos con distinto resultado, el valor que se ve es el real y cumple AC-11. Francisco decide dejarlo |
 
 ## Design Notes
 
