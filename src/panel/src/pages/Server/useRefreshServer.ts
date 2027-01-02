@@ -13,14 +13,15 @@ const policiesById = (tools: Tool[]) => Object.fromEntries(tools.map((tool) => [
  * ajustes terminó mientras leía, también con error (pudo guardarse), se vuelve a pedir el servidor.
  * @param id - Servidor que está en pantalla.
  * @param onRead - Se llama cuando una relectura va bien, con el servidor que se leyó (puede que ya no esté en
- * pantalla) y la política propuesta nueva de las herramientas en las que la relectura la cambió, por id.
+ * pantalla), la política propuesta nueva de las herramientas en las que la relectura la cambió, por id, y los ids de
+ * las herramientas con un envío terminado mientras leía.
  * @param onFailedRead - Se llama cuando una relectura da error y el servidor que se vuelve a pedir trae políticas
  * propuestas nuevas por un cambio de clasificación derivada: sí se había aplicado.
  * @returns El envío, lo que toca a ese servidor (si está leyendo, su resultado y su error) y cómo descartarlo.
  */
 export function useRefreshServer(
   id: string,
-  onRead: (serverId: string, recalculated: Record<string, Policy>) => void,
+  onRead: (serverId: string, recalculated: Record<string, Policy>, changedMeanwhile: string[]) => void,
   onFailedRead: (recalculated: Record<string, Policy>) => void,
 ) {
   const queryClient = useQueryClient();
@@ -60,7 +61,11 @@ export function useRefreshServer(
           result.changed.includes(tool.name) &&
           befores.some((before) => before.id === tool.id && isRecalculated(tool, before.policy)),
       );
-      onRead(serverId, policiesById(recalculated));
+      // Con error también cuentan: el ajuste pudo guardarse.
+      const changedMeanwhile = settledMeanwhile.map(
+        (mutation) => (mutation.state.variables as { toolId: string }).toolId,
+      );
+      onRead(serverId, policiesById(recalculated), changedMeanwhile);
       void queryClient.invalidateQueries({ queryKey: ['servers'] });
     },
     onError: (_, serverId, atStart) => {

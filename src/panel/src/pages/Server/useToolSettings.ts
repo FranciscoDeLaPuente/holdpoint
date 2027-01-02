@@ -230,10 +230,10 @@ export function useToolSettings(serverId: string, tools: Tool[] | undefined, rea
     changePolicy: (toolId: string, value: Policy) => save({ serverId, toolId, setting: 'policy', value }),
     /**
      * Tras una relectura: olvida los errores de herramientas retiradas y, si es del servidor en pantalla, avisa de lo
-     * que haya recalculado.
+     * que haya recalculado. Los avisos de `changedMeanwhile`, cambiadas por el usuario mientras leía, se conservan.
      */
-    reread: (readServerId: string, policies: Record<string, Policy>) => {
-      if (readServerId === serverId) recalculated.replace(policies);
+    reread: (readServerId: string, policies: Record<string, Policy>, changedMeanwhile: string[]) => {
+      if (readServerId === serverId) recalculated.replace(policies, changedMeanwhile);
       setStates((all) =>
         Object.fromEntries(
           Object.entries(all).map(([toolId, state]) => [
